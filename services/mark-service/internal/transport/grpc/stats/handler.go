@@ -61,6 +61,24 @@ func (h *Handler) GetPopularUserCategories(ctx context.Context, req *markstat.Po
 	return toPopularCategoriesResponse(categories), nil
 }
 
+func (h *Handler) GetUserLikesReceived(ctx context.Context, req *markstat.UserEngagementRequest) (*markstat.LikesReceivedResponse, error) {
+	count, err := h.useCase.GetLikes.Handle(ctx, uint(req.GetUserId()))
+	if err != nil {
+		h.logger.Error("GetUserLikesReceived error", zap.Error(err))
+		return nil, status.Error(codes.Internal, "internal err")
+	}
+	return &markstat.LikesReceivedResponse{Count: count}, nil
+}
+
+func (h *Handler) GetUserSharesReceived(ctx context.Context, req *markstat.UserEngagementRequest) (*markstat.SharesReceivedResponse, error) {
+	count, err := h.useCase.GetShares.Handle(ctx, uint(req.GetUserId()))
+	if err != nil {
+		h.logger.Error("GetUserSharesReceived error", zap.Error(err))
+		return nil, status.Error(codes.Internal, "internal err")
+	}
+	return &markstat.SharesReceivedResponse{Count: count}, nil
+}
+
 func toDayActivity(data []mark_stat.DayActivityResult) *markstat.MarksHeatMapResponse {
 	result := make([]*markstat.MarkHeatMapResponse, 0, len(data))
 	for _, d := range data {

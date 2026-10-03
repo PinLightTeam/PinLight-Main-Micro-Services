@@ -20,6 +20,15 @@ var (
 		return apperror.NewAlreadyExistsError("categoryName", name)
 	}
 
+	// Категорию с метками не удаляем: ссылки остались бы битыми.
+	ErrCategoryInUse = func(id uint, marks int64) error {
+		return apperror.NewConflictError(
+			"categoryId",
+			fmt.Sprintf("категория используется в %d метках", marks),
+			id,
+		)
+	}
+
 	ErrCategoryColorRequired = func() error {
 		return apperror.NewRequiredError("color")
 	}

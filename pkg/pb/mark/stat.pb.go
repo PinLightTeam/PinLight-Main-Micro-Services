@@ -32,7 +32,7 @@ type MarksMonthlyActivityRequest struct {
 
 func (x *MarksMonthlyActivityRequest) Reset() {
 	*x = MarksMonthlyActivityRequest{}
-	mi := &file_mark_stat_proto_msgTypes[0]
+	mi := &file_mark_action_stat_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -44,7 +44,7 @@ func (x *MarksMonthlyActivityRequest) String() string {
 func (*MarksMonthlyActivityRequest) ProtoMessage() {}
 
 func (x *MarksMonthlyActivityRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mark_stat_proto_msgTypes[0]
+	mi := &file_mark_action_stat_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -57,7 +57,7 @@ func (x *MarksMonthlyActivityRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarksMonthlyActivityRequest.ProtoReflect.Descriptor instead.
 func (*MarksMonthlyActivityRequest) Descriptor() ([]byte, []int) {
-	return file_mark_stat_proto_rawDescGZIP(), []int{0}
+	return file_mark_action_stat_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *MarksMonthlyActivityRequest) GetUserId() uint64 {
@@ -84,7 +84,7 @@ type MarkMonthResponse struct {
 
 func (x *MarkMonthResponse) Reset() {
 	*x = MarkMonthResponse{}
-	mi := &file_mark_stat_proto_msgTypes[1]
+	mi := &file_mark_action_stat_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -96,7 +96,7 @@ func (x *MarkMonthResponse) String() string {
 func (*MarkMonthResponse) ProtoMessage() {}
 
 func (x *MarkMonthResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mark_stat_proto_msgTypes[1]
+	mi := &file_mark_action_stat_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -109,7 +109,7 @@ func (x *MarkMonthResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkMonthResponse.ProtoReflect.Descriptor instead.
 func (*MarkMonthResponse) Descriptor() ([]byte, []int) {
-	return file_mark_stat_proto_rawDescGZIP(), []int{1}
+	return file_mark_action_stat_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *MarkMonthResponse) GetMonth() string {
@@ -135,7 +135,7 @@ type UserMarksActivityResponse struct {
 
 func (x *UserMarksActivityResponse) Reset() {
 	*x = UserMarksActivityResponse{}
-	mi := &file_mark_stat_proto_msgTypes[2]
+	mi := &file_mark_action_stat_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -147,7 +147,7 @@ func (x *UserMarksActivityResponse) String() string {
 func (*UserMarksActivityResponse) ProtoMessage() {}
 
 func (x *UserMarksActivityResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mark_stat_proto_msgTypes[2]
+	mi := &file_mark_action_stat_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -160,7 +160,7 @@ func (x *UserMarksActivityResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserMarksActivityResponse.ProtoReflect.Descriptor instead.
 func (*UserMarksActivityResponse) Descriptor() ([]byte, []int) {
-	return file_mark_stat_proto_rawDescGZIP(), []int{2}
+	return file_mark_action_stat_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *UserMarksActivityResponse) GetActivities() []*MarkMonthResponse {
@@ -179,7 +179,7 @@ type MarksCountRequest struct {
 
 func (x *MarksCountRequest) Reset() {
 	*x = MarksCountRequest{}
-	mi := &file_mark_stat_proto_msgTypes[3]
+	mi := &file_mark_action_stat_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -191,7 +191,7 @@ func (x *MarksCountRequest) String() string {
 func (*MarksCountRequest) ProtoMessage() {}
 
 func (x *MarksCountRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mark_stat_proto_msgTypes[3]
+	mi := &file_mark_action_stat_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -204,7 +204,7 @@ func (x *MarksCountRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarksCountRequest.ProtoReflect.Descriptor instead.
 func (*MarksCountRequest) Descriptor() ([]byte, []int) {
-	return file_mark_stat_proto_rawDescGZIP(), []int{3}
+	return file_mark_action_stat_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *MarksCountRequest) GetUserId() uint64 {
@@ -223,7 +223,7 @@ type MarksCountResponse struct {
 
 func (x *MarksCountResponse) Reset() {
 	*x = MarksCountResponse{}
-	mi := &file_mark_stat_proto_msgTypes[4]
+	mi := &file_mark_action_stat_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -235,7 +235,7 @@ func (x *MarksCountResponse) String() string {
 func (*MarksCountResponse) ProtoMessage() {}
 
 func (x *MarksCountResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mark_stat_proto_msgTypes[4]
+	mi := &file_mark_action_stat_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -248,7 +248,7 @@ func (x *MarksCountResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarksCountResponse.ProtoReflect.Descriptor instead.
 func (*MarksCountResponse) Descriptor() ([]byte, []int) {
-	return file_mark_stat_proto_rawDescGZIP(), []int{4}
+	return file_mark_action_stat_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *MarksCountResponse) GetCount() int64 {
@@ -269,7 +269,7 @@ type MarksHeatMapRequest struct {
 
 func (x *MarksHeatMapRequest) Reset() {
 	*x = MarksHeatMapRequest{}
-	mi := &file_mark_stat_proto_msgTypes[5]
+	mi := &file_mark_action_stat_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -281,7 +281,7 @@ func (x *MarksHeatMapRequest) String() string {
 func (*MarksHeatMapRequest) ProtoMessage() {}
 
 func (x *MarksHeatMapRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mark_stat_proto_msgTypes[5]
+	mi := &file_mark_action_stat_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -294,7 +294,7 @@ func (x *MarksHeatMapRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarksHeatMapRequest.ProtoReflect.Descriptor instead.
 func (*MarksHeatMapRequest) Descriptor() ([]byte, []int) {
-	return file_mark_stat_proto_rawDescGZIP(), []int{5}
+	return file_mark_action_stat_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *MarksHeatMapRequest) GetUserId() uint64 {
@@ -328,7 +328,7 @@ type MarkHeatMapResponse struct {
 
 func (x *MarkHeatMapResponse) Reset() {
 	*x = MarkHeatMapResponse{}
-	mi := &file_mark_stat_proto_msgTypes[6]
+	mi := &file_mark_action_stat_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -340,7 +340,7 @@ func (x *MarkHeatMapResponse) String() string {
 func (*MarkHeatMapResponse) ProtoMessage() {}
 
 func (x *MarkHeatMapResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mark_stat_proto_msgTypes[6]
+	mi := &file_mark_action_stat_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -353,7 +353,7 @@ func (x *MarkHeatMapResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkHeatMapResponse.ProtoReflect.Descriptor instead.
 func (*MarkHeatMapResponse) Descriptor() ([]byte, []int) {
-	return file_mark_stat_proto_rawDescGZIP(), []int{6}
+	return file_mark_action_stat_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *MarkHeatMapResponse) GetDay() *timestamppb.Timestamp {
@@ -379,7 +379,7 @@ type MarksHeatMapResponse struct {
 
 func (x *MarksHeatMapResponse) Reset() {
 	*x = MarksHeatMapResponse{}
-	mi := &file_mark_stat_proto_msgTypes[7]
+	mi := &file_mark_action_stat_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -391,7 +391,7 @@ func (x *MarksHeatMapResponse) String() string {
 func (*MarksHeatMapResponse) ProtoMessage() {}
 
 func (x *MarksHeatMapResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mark_stat_proto_msgTypes[7]
+	mi := &file_mark_action_stat_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -404,7 +404,7 @@ func (x *MarksHeatMapResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarksHeatMapResponse.ProtoReflect.Descriptor instead.
 func (*MarksHeatMapResponse) Descriptor() ([]byte, []int) {
-	return file_mark_stat_proto_rawDescGZIP(), []int{7}
+	return file_mark_action_stat_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *MarksHeatMapResponse) GetActivity() []*MarkHeatMapResponse {
@@ -424,7 +424,7 @@ type PopularCategoriesRequest struct {
 
 func (x *PopularCategoriesRequest) Reset() {
 	*x = PopularCategoriesRequest{}
-	mi := &file_mark_stat_proto_msgTypes[8]
+	mi := &file_mark_action_stat_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -436,7 +436,7 @@ func (x *PopularCategoriesRequest) String() string {
 func (*PopularCategoriesRequest) ProtoMessage() {}
 
 func (x *PopularCategoriesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mark_stat_proto_msgTypes[8]
+	mi := &file_mark_action_stat_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -449,7 +449,7 @@ func (x *PopularCategoriesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PopularCategoriesRequest.ProtoReflect.Descriptor instead.
 func (*PopularCategoriesRequest) Descriptor() ([]byte, []int) {
-	return file_mark_stat_proto_rawDescGZIP(), []int{8}
+	return file_mark_action_stat_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *PopularCategoriesRequest) GetUserId() uint64 {
@@ -477,7 +477,7 @@ type PopularCategoriesItem struct {
 
 func (x *PopularCategoriesItem) Reset() {
 	*x = PopularCategoriesItem{}
-	mi := &file_mark_stat_proto_msgTypes[9]
+	mi := &file_mark_action_stat_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -489,7 +489,7 @@ func (x *PopularCategoriesItem) String() string {
 func (*PopularCategoriesItem) ProtoMessage() {}
 
 func (x *PopularCategoriesItem) ProtoReflect() protoreflect.Message {
-	mi := &file_mark_stat_proto_msgTypes[9]
+	mi := &file_mark_action_stat_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -502,7 +502,7 @@ func (x *PopularCategoriesItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PopularCategoriesItem.ProtoReflect.Descriptor instead.
 func (*PopularCategoriesItem) Descriptor() ([]byte, []int) {
-	return file_mark_stat_proto_rawDescGZIP(), []int{9}
+	return file_mark_action_stat_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *PopularCategoriesItem) GetCategoryName() string {
@@ -535,7 +535,7 @@ type PopularCategoriesResponse struct {
 
 func (x *PopularCategoriesResponse) Reset() {
 	*x = PopularCategoriesResponse{}
-	mi := &file_mark_stat_proto_msgTypes[10]
+	mi := &file_mark_action_stat_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -547,7 +547,7 @@ func (x *PopularCategoriesResponse) String() string {
 func (*PopularCategoriesResponse) ProtoMessage() {}
 
 func (x *PopularCategoriesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mark_stat_proto_msgTypes[10]
+	mi := &file_mark_action_stat_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -560,7 +560,7 @@ func (x *PopularCategoriesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PopularCategoriesResponse.ProtoReflect.Descriptor instead.
 func (*PopularCategoriesResponse) Descriptor() ([]byte, []int) {
-	return file_mark_stat_proto_rawDescGZIP(), []int{10}
+	return file_mark_action_stat_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *PopularCategoriesResponse) GetCategories() []*PopularCategoriesItem {
@@ -570,11 +570,143 @@ func (x *PopularCategoriesResponse) GetCategories() []*PopularCategoriesItem {
 	return nil
 }
 
-var File_mark_stat_proto protoreflect.FileDescriptor
+type UserEngagementRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        uint64                 `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
 
-const file_mark_stat_proto_rawDesc = "" +
+func (x *UserEngagementRequest) Reset() {
+	*x = UserEngagementRequest{}
+	mi := &file_mark_action_stat_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UserEngagementRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UserEngagementRequest) ProtoMessage() {}
+
+func (x *UserEngagementRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_mark_action_stat_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UserEngagementRequest.ProtoReflect.Descriptor instead.
+func (*UserEngagementRequest) Descriptor() ([]byte, []int) {
+	return file_mark_action_stat_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *UserEngagementRequest) GetUserId() uint64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+type LikesReceivedResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Count         int64                  `protobuf:"varint,1,opt,name=count,proto3" json:"count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LikesReceivedResponse) Reset() {
+	*x = LikesReceivedResponse{}
+	mi := &file_mark_action_stat_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LikesReceivedResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LikesReceivedResponse) ProtoMessage() {}
+
+func (x *LikesReceivedResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_mark_action_stat_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LikesReceivedResponse.ProtoReflect.Descriptor instead.
+func (*LikesReceivedResponse) Descriptor() ([]byte, []int) {
+	return file_mark_action_stat_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *LikesReceivedResponse) GetCount() int64 {
+	if x != nil {
+		return x.Count
+	}
+	return 0
+}
+
+type SharesReceivedResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Count         int64                  `protobuf:"varint,1,opt,name=count,proto3" json:"count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SharesReceivedResponse) Reset() {
+	*x = SharesReceivedResponse{}
+	mi := &file_mark_action_stat_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SharesReceivedResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SharesReceivedResponse) ProtoMessage() {}
+
+func (x *SharesReceivedResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_mark_action_stat_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SharesReceivedResponse.ProtoReflect.Descriptor instead.
+func (*SharesReceivedResponse) Descriptor() ([]byte, []int) {
+	return file_mark_action_stat_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *SharesReceivedResponse) GetCount() int64 {
+	if x != nil {
+		return x.Count
+	}
+	return 0
+}
+
+var File_mark_action_stat_proto protoreflect.FileDescriptor
+
+const file_mark_action_stat_proto_rawDesc = "" +
 	"\n" +
-	"\x0fmark/stat.proto\x12\bmarkstat\x1a\x1fgoogle/protobuf/timestamp.proto\"J\n" +
+	"\x16mark_action/stat.proto\x12\bmarkstat\x1a\x1fgoogle/protobuf/timestamp.proto\"J\n" +
 	"\x1bMarksMonthlyActivityRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x04R\x06userId\x12\x12\n" +
 	"\x04year\x18\x02 \x01(\x03R\x04year\"?\n" +
@@ -609,27 +741,35 @@ const file_mark_stat_proto_rawDesc = "" +
 	"\x19PopularCategoriesResponse\x12?\n" +
 	"\n" +
 	"categories\x18\x01 \x03(\v2\x1f.markstat.PopularCategoriesItemR\n" +
-	"categories2\x88\x03\n" +
+	"categories\"0\n" +
+	"\x15UserEngagementRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x04R\x06userId\"-\n" +
+	"\x15LikesReceivedResponse\x12\x14\n" +
+	"\x05count\x18\x01 \x01(\x03R\x05count\".\n" +
+	"\x16SharesReceivedResponse\x12\x14\n" +
+	"\x05count\x18\x01 \x01(\x03R\x05count2\xbe\x04\n" +
 	"\x10MarkStatsService\x12N\n" +
 	"\x11GetUserMarksCount\x12\x1b.markstat.MarksCountRequest\x1a\x1c.markstat.MarksCountResponse\x12i\n" +
 	"\x1bGetUserMarksMonthlyActivity\x12%.markstat.MarksMonthlyActivityRequest\x1a#.markstat.UserMarksActivityResponse\x12T\n" +
 	"\x13GetUserMarksHeatMap\x12\x1d.markstat.MarksHeatMapRequest\x1a\x1e.markstat.MarksHeatMapResponse\x12c\n" +
-	"\x18GetPopularUserCategories\x12\".markstat.PopularCategoriesRequest\x1a#.markstat.PopularCategoriesResponseB<Z:github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/markstatb\x06proto3"
+	"\x18GetPopularUserCategories\x12\".markstat.PopularCategoriesRequest\x1a#.markstat.PopularCategoriesResponse\x12X\n" +
+	"\x14GetUserLikesReceived\x12\x1f.markstat.UserEngagementRequest\x1a\x1f.markstat.LikesReceivedResponse\x12Z\n" +
+	"\x15GetUserSharesReceived\x12\x1f.markstat.UserEngagementRequest\x1a .markstat.SharesReceivedResponseB<Z:github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/markstatb\x06proto3"
 
 var (
-	file_mark_stat_proto_rawDescOnce sync.Once
-	file_mark_stat_proto_rawDescData []byte
+	file_mark_action_stat_proto_rawDescOnce sync.Once
+	file_mark_action_stat_proto_rawDescData []byte
 )
 
-func file_mark_stat_proto_rawDescGZIP() []byte {
-	file_mark_stat_proto_rawDescOnce.Do(func() {
-		file_mark_stat_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_mark_stat_proto_rawDesc), len(file_mark_stat_proto_rawDesc)))
+func file_mark_action_stat_proto_rawDescGZIP() []byte {
+	file_mark_action_stat_proto_rawDescOnce.Do(func() {
+		file_mark_action_stat_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_mark_action_stat_proto_rawDesc), len(file_mark_action_stat_proto_rawDesc)))
 	})
-	return file_mark_stat_proto_rawDescData
+	return file_mark_action_stat_proto_rawDescData
 }
 
-var file_mark_stat_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
-var file_mark_stat_proto_goTypes = []any{
+var file_mark_action_stat_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_mark_action_stat_proto_goTypes = []any{
 	(*MarksMonthlyActivityRequest)(nil), // 0: markstat.MarksMonthlyActivityRequest
 	(*MarkMonthResponse)(nil),           // 1: markstat.MarkMonthResponse
 	(*UserMarksActivityResponse)(nil),   // 2: markstat.UserMarksActivityResponse
@@ -641,50 +781,57 @@ var file_mark_stat_proto_goTypes = []any{
 	(*PopularCategoriesRequest)(nil),    // 8: markstat.PopularCategoriesRequest
 	(*PopularCategoriesItem)(nil),       // 9: markstat.PopularCategoriesItem
 	(*PopularCategoriesResponse)(nil),   // 10: markstat.PopularCategoriesResponse
-	(*timestamppb.Timestamp)(nil),       // 11: google.protobuf.Timestamp
+	(*UserEngagementRequest)(nil),       // 11: markstat.UserEngagementRequest
+	(*LikesReceivedResponse)(nil),       // 12: markstat.LikesReceivedResponse
+	(*SharesReceivedResponse)(nil),      // 13: markstat.SharesReceivedResponse
+	(*timestamppb.Timestamp)(nil),       // 14: google.protobuf.Timestamp
 }
-var file_mark_stat_proto_depIdxs = []int32{
+var file_mark_action_stat_proto_depIdxs = []int32{
 	1,  // 0: markstat.UserMarksActivityResponse.activities:type_name -> markstat.MarkMonthResponse
-	11, // 1: markstat.MarksHeatMapRequest.start_date:type_name -> google.protobuf.Timestamp
-	11, // 2: markstat.MarksHeatMapRequest.end_date:type_name -> google.protobuf.Timestamp
-	11, // 3: markstat.MarkHeatMapResponse.day:type_name -> google.protobuf.Timestamp
+	14, // 1: markstat.MarksHeatMapRequest.start_date:type_name -> google.protobuf.Timestamp
+	14, // 2: markstat.MarksHeatMapRequest.end_date:type_name -> google.protobuf.Timestamp
+	14, // 3: markstat.MarkHeatMapResponse.day:type_name -> google.protobuf.Timestamp
 	6,  // 4: markstat.MarksHeatMapResponse.activity:type_name -> markstat.MarkHeatMapResponse
 	9,  // 5: markstat.PopularCategoriesResponse.categories:type_name -> markstat.PopularCategoriesItem
 	3,  // 6: markstat.MarkStatsService.GetUserMarksCount:input_type -> markstat.MarksCountRequest
 	0,  // 7: markstat.MarkStatsService.GetUserMarksMonthlyActivity:input_type -> markstat.MarksMonthlyActivityRequest
 	5,  // 8: markstat.MarkStatsService.GetUserMarksHeatMap:input_type -> markstat.MarksHeatMapRequest
 	8,  // 9: markstat.MarkStatsService.GetPopularUserCategories:input_type -> markstat.PopularCategoriesRequest
-	4,  // 10: markstat.MarkStatsService.GetUserMarksCount:output_type -> markstat.MarksCountResponse
-	2,  // 11: markstat.MarkStatsService.GetUserMarksMonthlyActivity:output_type -> markstat.UserMarksActivityResponse
-	7,  // 12: markstat.MarkStatsService.GetUserMarksHeatMap:output_type -> markstat.MarksHeatMapResponse
-	10, // 13: markstat.MarkStatsService.GetPopularUserCategories:output_type -> markstat.PopularCategoriesResponse
-	10, // [10:14] is the sub-list for method output_type
-	6,  // [6:10] is the sub-list for method input_type
+	11, // 10: markstat.MarkStatsService.GetUserLikesReceived:input_type -> markstat.UserEngagementRequest
+	11, // 11: markstat.MarkStatsService.GetUserSharesReceived:input_type -> markstat.UserEngagementRequest
+	4,  // 12: markstat.MarkStatsService.GetUserMarksCount:output_type -> markstat.MarksCountResponse
+	2,  // 13: markstat.MarkStatsService.GetUserMarksMonthlyActivity:output_type -> markstat.UserMarksActivityResponse
+	7,  // 14: markstat.MarkStatsService.GetUserMarksHeatMap:output_type -> markstat.MarksHeatMapResponse
+	10, // 15: markstat.MarkStatsService.GetPopularUserCategories:output_type -> markstat.PopularCategoriesResponse
+	12, // 16: markstat.MarkStatsService.GetUserLikesReceived:output_type -> markstat.LikesReceivedResponse
+	13, // 17: markstat.MarkStatsService.GetUserSharesReceived:output_type -> markstat.SharesReceivedResponse
+	12, // [12:18] is the sub-list for method output_type
+	6,  // [6:12] is the sub-list for method input_type
 	6,  // [6:6] is the sub-list for extension type_name
 	6,  // [6:6] is the sub-list for extension extendee
 	0,  // [0:6] is the sub-list for field type_name
 }
 
-func init() { file_mark_stat_proto_init() }
-func file_mark_stat_proto_init() {
-	if File_mark_stat_proto != nil {
+func init() { file_mark_action_stat_proto_init() }
+func file_mark_action_stat_proto_init() {
+	if File_mark_action_stat_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_mark_stat_proto_rawDesc), len(file_mark_stat_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_mark_action_stat_proto_rawDesc), len(file_mark_action_stat_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_mark_stat_proto_goTypes,
-		DependencyIndexes: file_mark_stat_proto_depIdxs,
-		MessageInfos:      file_mark_stat_proto_msgTypes,
+		GoTypes:           file_mark_action_stat_proto_goTypes,
+		DependencyIndexes: file_mark_action_stat_proto_depIdxs,
+		MessageInfos:      file_mark_action_stat_proto_msgTypes,
 	}.Build()
-	File_mark_stat_proto = out.File
-	file_mark_stat_proto_goTypes = nil
-	file_mark_stat_proto_depIdxs = nil
+	File_mark_action_stat_proto = out.File
+	file_mark_action_stat_proto_goTypes = nil
+	file_mark_action_stat_proto_depIdxs = nil
 }

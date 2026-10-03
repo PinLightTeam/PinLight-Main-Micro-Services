@@ -1,0 +1,17 @@
+{
+  "id": "admin-service",
+  "name": "admin-service",
+  "description": "Шлюз админ-панели: принимает HTTP-запросы панели, дробит их на мелкие gRPC-вызовы к сервисам-владельцам и собирает ответ.",
+  "fullDescription": "Единая точка входа админ-панели. Сам данных не хранит: каждый запрос панели раскладывается на gRPC-вызовы к сервисам, где эти данные живут, независимые вызовы выполняются параллельно поверх одного HTTP/2-соединения. Сейчас обслуживает пользователей — список и карточку (данные + бан + сессии) из auth-сервиса через UserAdminService. Все маршруты под /api/v2/admin; доступ решают права RBAC из X-User-Permissions (коды admin.*), которые сервис регистрирует в auth-бэкенде при старте через RegisterPermissions.",
+  "protocols": [
+    "http"
+  ],
+  "availableEnvs": [
+    "dev",
+    "staging",
+    "prod"
+  ],
+  "healthPath": "/admin/health",
+  "team": "Backend",
+  "repository": "https://github.com/RealTimeMap/RealTimeMap-services/tree/main/services/admin-service"
+}

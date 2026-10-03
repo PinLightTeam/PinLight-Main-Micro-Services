@@ -7,6 +7,7 @@ import (
 	"github.com/RealTimeMap/RealTimeMap-backend/pkg/date"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark/category"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark/like"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
 )
@@ -127,4 +128,35 @@ func (r *PgMarkStatRepository) GetPopularCategories(ctx context.Context, userID 
 		return nil, err
 	}
 	return rows, nil
+}
+
+// GetLikesReceived считает лайки на метках пользователя.
+//
+// Join по владельцу метки, а не по like.user_id: нас интересует, сколько
+// лайков получил автор, а не сколько он поставил сам. Удалённые метки
+// исключены — у Mark soft delete, и их реакции в базе остаются.
+func (r *PgMarkStatRepository) GetLikesReceived(ctx context.Context, userID uint) (int64, error) {
+	var count int64
+
+	err := r.db.WithContext(ctx).
+		Model(&like.Reaction{}).
+		Joins("JOIN marks ON marks.id = reactions.mark_id").
+		Where("marks.user_id = ? AND marks.deleted_at IS NULL", userID).
+		Count(&count).Error
+
+	return count, err
+}
+
+// GetSharesReceived суммирует счётчик репостов по меткам пользователя.
+// COALESCE нужен, потому что SUM по пустой выборке возвращает NULL.
+func (r *PgMarkStatRepository) GetSharesReceived(ctx context.Context, userID uint) (int64, error) {
+	var total int64
+
+	err := r.db.WithContext(ctx).
+		Model(&mark.Mark{}).
+		Where("user_id = ?", userID).
+		Select("COALESCE(SUM(shared_count), 0)").
+		Scan(&total).Error
+
+	return total, err
 }

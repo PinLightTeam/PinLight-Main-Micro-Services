@@ -31,7 +31,50 @@ http:
       priority: 100
       tls: {}
 
+    # --- Админ-панель: admin.realtimemap.ru ---
+    # Статику отдаёт контейнер admin-ui (роутер объявлен его labels),
+    # здесь — только API, которое панель дёргает с того же домена.
+
+    # Логин и RBAC: auth-check не вешаем — на логине токена ещё нет,
+    # а /rbac/me и /bans/* проверяют его сами через fastapi-users.
+    admin-ui-auth:
+      rule: "Host(`admin.realtimemap.ru`) && (PathPrefix(`/api/v2/auth/`) || PathPrefix(`/api/v2/rbac/`) || PathPrefix(`/api/v2/bans/`))"
+      entryPoints:
+        - websecure
+      service: auth-service
+      middlewares:
+        - cors-headers
+      priority: 100
+      tls: {}
+
+    # Данные админки — в admin-service
+    admin-ui-api:
+      rule: "Host(`admin.realtimemap.ru`) && PathPrefix(`/api/v2/admin/`)"
+      entryPoints:
+        - websecure
+      service: admin-service
+      middlewares:
+        - cors-headers
+        - auth-check
+      priority: 100
+      tls: {}
+
+    admin-ui-options:
+      rule: "Host(`admin.realtimemap.ru`) && PathPrefix(`/api/`) && Method(`OPTIONS`)"
+      entryPoints:
+        - websecure
+      service: auth-service
+      middlewares:
+        - cors-headers
+      priority: 200
+      tls: {}
+
   services:
+    admin-service:
+      loadBalancer:
+        servers:
+          - url: "http://admin-service:8080"
+
     auth-service:
       loadBalancer:
         servers:
@@ -63,6 +106,7 @@ http:
           - "capacitor://localhost"
           - "https://docs.realtimemap.ru"
           - "https://task.realtimemap.ru"
+          - "https://admin.realtimemap.ru"
           - "http://127.0.0.1:5173"
         accessControlAllowHeaders:
           - "Origin"
@@ -102,6 +146,8 @@ http:
           - "X-User-Ban-Reason"
           - "X-User-Ban-Detail"
           - "X-User-Ban-Time"
+          - "X-User-Roles"
+          - "X-User-Permissions"
         authRequestHeaders:
           - "Authorization"
     # ForwardAuth для публичных маршрутов, где авторизация необязательна.
@@ -120,6 +166,8 @@ http:
           - "X-User-Ban-Reason"
           - "X-User-Ban-Detail"
           - "X-User-Ban-Time"
+          - "X-User-Roles"
+          - "X-User-Permissions"
         authRequestHeaders:
           - "Authorization"
     compress:

@@ -11,6 +11,11 @@ service MarkStatsService {
   rpc GetUserMarksMonthlyActivity(MarksMonthlyActivityRequest) returns (UserMarksActivityResponse);
   rpc GetUserMarksHeatMap(MarksHeatMapRequest) returns (MarksHeatMapResponse);
   rpc GetPopularUserCategories(PopularCategoriesRequest) returns (PopularCategoriesResponse);
+
+  // Лайки и репосты, полученные пользователем на его публичных метках.
+  // Считаются по владельцу метки, а не по тому, кто поставил реакцию.
+  rpc GetUserLikesReceived(UserEngagementRequest) returns (LikesReceivedResponse);
+  rpc GetUserSharesReceived(UserEngagementRequest) returns (SharesReceivedResponse);
 }
 
 message MarksMonthlyActivityRequest {
@@ -64,4 +69,16 @@ message PopularCategoriesItem {
 
 message  PopularCategoriesResponse {
   repeated PopularCategoriesItem categories = 1;
+}
+
+message UserEngagementRequest {
+  uint64 user_id = 1;
+}
+
+message LikesReceivedResponse {
+  int64 count = 1;
+}
+
+message SharesReceivedResponse {
+  int64 count = 1;
 }

@@ -1,0 +1,69 @@
+services:
+  admin-service:
+    image: ghcr.io/realtimemap/admin-service:${TAG:-latest}
+    build:
+      context: ../..
+      dockerfile: build/Dockerfile
+      args:
+        SERVICE: admin-service
+    container_name: admin-service
+    restart: always
+    environment:
+      - PORT=8080
+      - AUTH_GRPC_ADDRESS=grpc-container:50052
+      # Источники статистики карточки. Пустое значение выключает блок:
+      # карточка покажется без цифр, но не упадёт.
+      - MARK_STATS_ADDRESS=mark-service:50053
+      - GAMIFICATION_GRPC_ADDRESS=gamification-service:9091
+    logging:
+      driver: loki
+      options:
+        loki-url: "http://localhost:3100/loki/api/v1/push"
+        loki-retries: "3"
+    labels:
+      - "traefik.enable=true"
+      # CORS preflight для /api/v2/admin/*
+      - "traefik.http.routers.admin-options.rule=Host(`realtimemap.ru`) && PathPrefix(`/api/v2/admin/`) && Method(`OPTIONS`)"
+      - "traefik.http.routers.admin-options.entrypoints=websecure"
+      - "traefik.http.routers.admin-options.priority=200"
+      - "traefik.http.routers.admin-options.service=admin"
+      - "traefik.http.routers.admin-options.middlewares=cors-headers@file"
+      - "traefik.http.routers.admin-options.tls=true"
+
+      # GET /api/v2/admin/users — список пользователей
+      - "traefik.http.routers.admin-users-list.rule=Host(`realtimemap.ru`) && Path(`/api/v2/admin/users`) && Method(`GET`)"
+      - "traefik.http.routers.admin-users-list.entrypoints=websecure"
+      - "traefik.http.routers.admin-users-list.priority=100"
+      - "traefik.http.routers.admin-users-list.service=admin"
+      - "traefik.http.routers.admin-users-list.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-users-list.tls=true"
+
+      # GET /api/v2/admin/users/{id} — карточка: данные + бан + сессии
+      - "traefik.http.routers.admin-users-get.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/admin/users/[0-9]+$`) && Method(`GET`)"
+      - "traefik.http.routers.admin-users-get.entrypoints=websecure"
+      - "traefik.http.routers.admin-users-get.priority=100"
+      - "traefik.http.routers.admin-users-get.service=admin"
+      - "traefik.http.routers.admin-users-get.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-users-get.tls=true"
+
+      # GET /admin/health — health check (публичный)
+      - "traefik.http.routers.admin-health.rule=Host(`realtimemap.ru`) && Path(`/admin/health`) && Method(`GET`)"
+      - "traefik.http.routers.admin-health.entrypoints=websecure"
+      - "traefik.http.routers.admin-health.priority=10"
+      - "traefik.http.routers.admin-health.service=admin"
+      - "traefik.http.routers.admin-health.middlewares=cors-headers@file"
+      - "traefik.http.routers.admin-health.tls=true"
+
+      - "traefik.http.services.admin.loadbalancer.server.port=8080"
+    volumes:
+      - ./config/config.yaml:/app/config/config.yaml:ro
+    networks:
+      - web
+      - service-network
+
+networks:
+  web:
+    external: true
+  service-network:
+    external: true
+    name: service-network

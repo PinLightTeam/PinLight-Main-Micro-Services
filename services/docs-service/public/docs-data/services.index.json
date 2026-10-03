@@ -136,5 +136,21 @@
     "healthPath": "/notification/health",
     "team": "Backend",
     "repository": "https://github.com/RealTimeMap/RealTimeMap-services/tree/main/services/notification-service"
+  },
+  {
+    "id": "admin-service",
+    "name": "admin-service",
+    "description": "Шлюз админ-панели: принимает HTTP-запросы панели, дробит их на мелкие gRPC-вызовы к сервисам-владельцам и собирает ответ.",
+    "protocols": [
+      "http"
+    ],
+    "availableEnvs": [
+      "dev",
+      "staging",
+      "prod"
+    ],
+    "healthPath": "/admin/health",
+    "team": "Backend",
+    "repository": "https://github.com/RealTimeMap/RealTimeMap-services/tree/main/services/admin-service"
   }
 ]

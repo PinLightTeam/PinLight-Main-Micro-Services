@@ -11,6 +11,14 @@ var (
 	ErrMarkNotFound = func(id uint) error {
 		return apperror.NewNotFoundErrorByID("mark_action", id)
 	}
+	// ErrUnknownSortField — панель прислала поле, по которому сортировать
+	// нельзя. Отвечаем ошибкой, а не молча сортируем по умолчанию:
+	// иначе пользователь увидит не тот порядок, который выбрал.
+	ErrUnknownSortField = func(field string) error {
+		return apperror.NewFieldValidationError(
+			"sortBy", "unknown sort field", "invalid_value", field,
+		)
+	}
 	// ErrNoActiveMarks — случайную метку выбрать не из чего: активных нет.
 	ErrNoActiveMarks = func() error {
 		return apperror.NewNotFoundError("mark_action", "status", "active")

@@ -1,0 +1,117 @@
+package handlers
+
+import (
+	"net/http"
+	"strings"
+
+	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
+	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http/middleware"
+	"github.com/RealTimeMap/RealTimeMap-backend/pkg/validation"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/user"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/permission"
+	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
+)
+
+type UserHandlerDeps struct {
+	UseCase *user.Application
+
+	Logger *zap.Logger
+}
+
+type UserHandler struct {
+	useCase *user.Application
+
+	logger *zap.Logger
+}
+
+func NewUserHandler(g *gin.RouterGroup, deps UserHandlerDeps) {
+	h := &UserHandler{
+		useCase: deps.UseCase,
+		logger:  deps.Logger,
+	}
+	r := g.Group("/users")
+	{
+		r.GET("", auth.RequirePermission(permission.UserRead), h.List)
+		r.GET("/:id", auth.RequirePermission(permission.UserRead), h.Get)
+		// Карточка: профиль + статистика. Отдельный путь, чтобы список
+		// не платил за походы в mark-service и gamification.
+		r.GET("/:id/card", auth.RequirePermission(permission.UserRead), h.Card)
+	}
+}
+
+type UserListParams struct {
+	pagination.Params
+	Search      string `form:"search" binding:"omitempty,max=64"`
+	IsActive    *bool  `form:"isActive" binding:"omitempty"`
+	IsSuperuser *bool  `form:"isSuperuser" binding:"omitempty"`
+}
+
+func (h *UserHandler) List(c *gin.Context) {
+	var req UserListParams
+	if err := c.ShouldBindQuery(&req); err != nil {
+		validation.AbortWithBindingError(c, err)
+		return
+	}
+	req.Defaults()
+
+	res, err := h.useCase.List.Handle(c.Request.Context(), user.ListUsersQuery{
+		Pagination:  req.Params,
+		Search:      strings.TrimSpace(req.Search),
+		IsActive:    req.IsActive,
+		IsSuperuser: req.IsSuperuser,
+	})
+	if err != nil {
+		middleware.HandleError(c, err, h.logger)
+		return
+	}
+	c.JSON(http.StatusOK, pagination.NewResponse(mapListItems(res.Items), req.Params, res.Total))
+}
+
+type UserURI struct {
+	ID int64 `uri:"id" binding:"required,min=1"`
+}
+
+func (h *UserHandler) Get(c *gin.Context) {
+	var uri UserURI
+	if err := c.ShouldBindUri(&uri); err != nil {
+		validation.AbortWithBindingError(c, err)
+		return
+	}
+
+	res, err := h.useCase.Get.Handle(c.Request.Context(), user.GetUserQuery{UserID: uri.ID})
+	if err != nil {
+		middleware.HandleError(c, err, h.logger)
+		return
+	}
+	c.JSON(http.StatusOK, mapDetail(res))
+}
+
+type CardQuery struct {
+	// Глубина графика активности; 0 — значение по умолчанию (30 дней).
+	ActivityDays int `form:"activityDays" binding:"omitempty,min=1,max=365"`
+}
+
+func (h *UserHandler) Card(c *gin.Context) {
+	var uri UserURI
+	if err := c.ShouldBindUri(&uri); err != nil {
+		validation.AbortWithBindingError(c, err)
+		return
+	}
+	var q CardQuery
+	if err := c.ShouldBindQuery(&q); err != nil {
+		validation.AbortWithBindingError(c, err)
+		return
+	}
+
+	res, err := h.useCase.Card.Handle(c.Request.Context(), user.GetCardQuery{
+		UserID:       uri.ID,
+		ActivityDays: q.ActivityDays,
+	})
+	if err != nil {
+		middleware.HandleError(c, err, h.logger)
+		return
+	}
+	c.JSON(http.StatusOK, mapCard(res))
+}

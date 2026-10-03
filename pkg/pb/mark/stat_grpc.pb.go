@@ -23,6 +23,8 @@ const (
 	MarkStatsService_GetUserMarksMonthlyActivity_FullMethodName = "/markstat.MarkStatsService/GetUserMarksMonthlyActivity"
 	MarkStatsService_GetUserMarksHeatMap_FullMethodName         = "/markstat.MarkStatsService/GetUserMarksHeatMap"
 	MarkStatsService_GetPopularUserCategories_FullMethodName    = "/markstat.MarkStatsService/GetPopularUserCategories"
+	MarkStatsService_GetUserLikesReceived_FullMethodName        = "/markstat.MarkStatsService/GetUserLikesReceived"
+	MarkStatsService_GetUserSharesReceived_FullMethodName       = "/markstat.MarkStatsService/GetUserSharesReceived"
 )
 
 // MarkStatsServiceClient is the client API for MarkStatsService service.
@@ -33,6 +35,10 @@ type MarkStatsServiceClient interface {
 	GetUserMarksMonthlyActivity(ctx context.Context, in *MarksMonthlyActivityRequest, opts ...grpc.CallOption) (*UserMarksActivityResponse, error)
 	GetUserMarksHeatMap(ctx context.Context, in *MarksHeatMapRequest, opts ...grpc.CallOption) (*MarksHeatMapResponse, error)
 	GetPopularUserCategories(ctx context.Context, in *PopularCategoriesRequest, opts ...grpc.CallOption) (*PopularCategoriesResponse, error)
+	// Лайки и репосты, полученные пользователем на его публичных метках.
+	// Считаются по владельцу метки, а не по тому, кто поставил реакцию.
+	GetUserLikesReceived(ctx context.Context, in *UserEngagementRequest, opts ...grpc.CallOption) (*LikesReceivedResponse, error)
+	GetUserSharesReceived(ctx context.Context, in *UserEngagementRequest, opts ...grpc.CallOption) (*SharesReceivedResponse, error)
 }
 
 type markStatsServiceClient struct {
@@ -83,6 +89,26 @@ func (c *markStatsServiceClient) GetPopularUserCategories(ctx context.Context, i
 	return out, nil
 }
 
+func (c *markStatsServiceClient) GetUserLikesReceived(ctx context.Context, in *UserEngagementRequest, opts ...grpc.CallOption) (*LikesReceivedResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LikesReceivedResponse)
+	err := c.cc.Invoke(ctx, MarkStatsService_GetUserLikesReceived_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *markStatsServiceClient) GetUserSharesReceived(ctx context.Context, in *UserEngagementRequest, opts ...grpc.CallOption) (*SharesReceivedResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SharesReceivedResponse)
+	err := c.cc.Invoke(ctx, MarkStatsService_GetUserSharesReceived_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MarkStatsServiceServer is the server API for MarkStatsService service.
 // All implementations must embed UnimplementedMarkStatsServiceServer
 // for forward compatibility.
@@ -91,6 +117,10 @@ type MarkStatsServiceServer interface {
 	GetUserMarksMonthlyActivity(context.Context, *MarksMonthlyActivityRequest) (*UserMarksActivityResponse, error)
 	GetUserMarksHeatMap(context.Context, *MarksHeatMapRequest) (*MarksHeatMapResponse, error)
 	GetPopularUserCategories(context.Context, *PopularCategoriesRequest) (*PopularCategoriesResponse, error)
+	// Лайки и репосты, полученные пользователем на его публичных метках.
+	// Считаются по владельцу метки, а не по тому, кто поставил реакцию.
+	GetUserLikesReceived(context.Context, *UserEngagementRequest) (*LikesReceivedResponse, error)
+	GetUserSharesReceived(context.Context, *UserEngagementRequest) (*SharesReceivedResponse, error)
 	mustEmbedUnimplementedMarkStatsServiceServer()
 }
 
@@ -112,6 +142,12 @@ func (UnimplementedMarkStatsServiceServer) GetUserMarksHeatMap(context.Context, 
 }
 func (UnimplementedMarkStatsServiceServer) GetPopularUserCategories(context.Context, *PopularCategoriesRequest) (*PopularCategoriesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetPopularUserCategories not implemented")
+}
+func (UnimplementedMarkStatsServiceServer) GetUserLikesReceived(context.Context, *UserEngagementRequest) (*LikesReceivedResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetUserLikesReceived not implemented")
+}
+func (UnimplementedMarkStatsServiceServer) GetUserSharesReceived(context.Context, *UserEngagementRequest) (*SharesReceivedResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetUserSharesReceived not implemented")
 }
 func (UnimplementedMarkStatsServiceServer) mustEmbedUnimplementedMarkStatsServiceServer() {}
 func (UnimplementedMarkStatsServiceServer) testEmbeddedByValue()                          {}
@@ -206,6 +242,42 @@ func _MarkStatsService_GetPopularUserCategories_Handler(srv interface{}, ctx con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MarkStatsService_GetUserLikesReceived_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UserEngagementRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MarkStatsServiceServer).GetUserLikesReceived(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MarkStatsService_GetUserLikesReceived_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MarkStatsServiceServer).GetUserLikesReceived(ctx, req.(*UserEngagementRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MarkStatsService_GetUserSharesReceived_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UserEngagementRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MarkStatsServiceServer).GetUserSharesReceived(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MarkStatsService_GetUserSharesReceived_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MarkStatsServiceServer).GetUserSharesReceived(ctx, req.(*UserEngagementRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // MarkStatsService_ServiceDesc is the grpc.ServiceDesc for MarkStatsService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -228,6 +300,14 @@ var MarkStatsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetPopularUserCategories",
 			Handler:    _MarkStatsService_GetPopularUserCategories_Handler,
+		},
+		{
+			MethodName: "GetUserLikesReceived",
+			Handler:    _MarkStatsService_GetUserLikesReceived_Handler,
+		},
+		{
+			MethodName: "GetUserSharesReceived",
+			Handler:    _MarkStatsService_GetUserSharesReceived_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -1,0 +1,165 @@
+{
+  "topics": [
+    {
+      "id": "feedback-user-deleted",
+      "name": "user-service",
+      "summary": "Входящий топик auth-сервиса: обезличивание баг-репортов удалённого аккаунта",
+      "description": "Входящий топик auth-сервиса. Сервис читает из него только user.deleted, остальные события пропускает молча.\n\nПо user.deleted отчёты не удаляются — по ним идёт работа над багами, — а обезличиваются: user_id = NULL, IP и логи приложения стираются. Текст отчёта и сведения об устройстве остаются.\n\nОбработка идемпотентна: повторная доставка события ничего не меняет. Сбой БД — повтор сообщения, а не пропуск: пропустить удаление значит оставить персональные данные, которые пользователь попросил стереть.\n\nИмя топика — без суффикса .events, исторически: значение совпадает с topic.UserEvents в auth-сервисе.",
+      "producers": [
+        "auth-service"
+      ],
+      "consumers": [
+        "feedback-service"
+      ],
+      "partitionKey": "user_id",
+      "schema": [
+        {
+          "name": "type",
+          "type": "string",
+          "required": true,
+          "description": "Тип события. Сервис обрабатывает только user.deleted, остальные пропускает"
+        },
+        {
+          "name": "payload",
+          "type": "object",
+          "required": true,
+          "description": "Данные удалённого аккаунта",
+          "children": [
+            {
+              "name": "user_id",
+              "type": "number",
+              "required": true,
+              "description": "Идентификатор удалённого пользователя"
+            },
+            {
+              "name": "email",
+              "type": "string",
+              "required": true,
+              "description": "Адрес удалённого пользователя"
+            },
+            {
+              "name": "deleted_at",
+              "type": "string",
+              "required": true,
+              "description": "Время удаления, RFC 3339"
+            }
+          ]
+        }
+      ],
+      "example": {
+        "type": "user.deleted",
+        "payload": {
+          "user_id": 60,
+          "email": "john@example.com",
+          "deleted_at": "2026-09-26T10:00:00Z"
+        }
+      }
+    },
+    {
+      "id": "feedback-bug-created",
+      "name": "feedback-service.events",
+      "summary": "Исходящее событие: пользователь отправил баг-репорт",
+      "description": "Публикуется после сохранения нового репорта, в том числе анонимного. Публикация фоновая: сбой шины не влияет на ответ POST создания репорта.\n\nПотребитель — smtp-service: отправляет разработчикам письмо о новом репорте.",
+      "producers": [
+        "feedback-service"
+      ],
+      "consumers": [
+        "smtp-service"
+      ],
+      "partitionKey": "не задан — событие без user_id, чтобы геймификация не начисляла опыт за неподтверждённый репорт",
+      "schema": [
+        {
+          "name": "type",
+          "type": "string",
+          "required": true,
+          "description": "Тип события: bug.created"
+        },
+        {
+          "name": "payload",
+          "type": "object",
+          "required": true,
+          "description": "Содержимое баг-репорта",
+          "children": [
+            {
+              "name": "bugId",
+              "type": "integer",
+              "required": true,
+              "description": "ID репорта. В письме выводится как BR-<bugId>"
+            },
+            {
+              "name": "userId",
+              "type": "integer",
+              "required": false,
+              "description": "ID автора. Нет у анонимного репорта"
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "required": true,
+              "description": "Заголовок репорта"
+            },
+            {
+              "name": "desc",
+              "type": "string",
+              "required": false,
+              "description": "Описание проблемы"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "required": true,
+              "description": "Категория: feature, ui или logic"
+            },
+            {
+              "name": "platform",
+              "type": "string",
+              "required": false,
+              "description": "Устройство"
+            },
+            {
+              "name": "os",
+              "type": "string",
+              "required": false,
+              "description": "ОС и её версия"
+            },
+            {
+              "name": "resolution",
+              "type": "string",
+              "required": false,
+              "description": "Разрешение экрана"
+            },
+            {
+              "name": "build",
+              "type": "string",
+              "required": false,
+              "description": "Версия сборки приложения"
+            },
+            {
+              "name": "createdAt",
+              "type": "string",
+              "required": true,
+              "description": "Время создания репорта, RFC 3339"
+            }
+          ]
+        }
+      ],
+      "example": {
+        "id": "5d0c1f3e-8a51-4c47-9f7e-2b6a3c9d1e20",
+        "type": "bug.created",
+        "timestamp": "2026-09-26T14:08:00Z",
+        "payload": {
+          "bugId": 318,
+          "userId": 60,
+          "title": "Метка исчезает после смены масштаба",
+          "desc": "Поставила метку у кафе, приблизила карту — метка пропала.",
+          "tag": "ui",
+          "platform": "iPhone 15",
+          "os": "iOS 18.2",
+          "resolution": "1179x2556",
+          "build": "1.0.4 (212)",
+          "createdAt": "2026-09-26T14:08:00Z"
+        }
+      }
+    }
+  ]
+}

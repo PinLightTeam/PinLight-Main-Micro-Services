@@ -7,6 +7,9 @@ type CategoryResult struct {
 	CategoryName string
 	Color        string
 	Icon         string
+	// Выключенная категория не предлагается при создании метки,
+	// но остаётся у уже созданных.
+	IsActive bool
 }
 
 func toCategoryResult(obj *category.Category) CategoryResult {
@@ -15,6 +18,7 @@ func toCategoryResult(obj *category.Category) CategoryResult {
 		CategoryName: obj.CategoryName,
 		Color:        obj.Color,
 		Icon:         obj.Icon,
+		IsActive:     obj.IsActive,
 	}
 }
 

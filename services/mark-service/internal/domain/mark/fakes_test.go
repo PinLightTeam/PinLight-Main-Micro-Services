@@ -202,6 +202,26 @@ func (f *fakeCategoryRepo) GetAll(_ context.Context) ([]*category.Category, erro
 	return nil, nil
 }
 
+func (f *fakeCategoryRepo) ListAll(_ context.Context) ([]*category.Category, error) {
+	return nil, nil
+}
+
+func (f *fakeCategoryRepo) Search(_ context.Context, _ string, _ int) ([]*category.Category, error) {
+	return nil, nil
+}
+
+func (f *fakeCategoryRepo) Update(_ context.Context, data *category.Category) (*category.Category, error) {
+	return data, nil
+}
+
+func (f *fakeCategoryRepo) Delete(_ context.Context, _ uint) error {
+	return nil
+}
+
+func (f *fakeCategoryRepo) CountMarks(_ context.Context, _ uint) (int64, error) {
+	return 0, nil
+}
+
 // Фейки обязаны удовлетворять интерфейсам — иначе тесты молча разойдутся с кодом.
 var (
 	_ storage.Storage     = (*fakeStorage)(nil)

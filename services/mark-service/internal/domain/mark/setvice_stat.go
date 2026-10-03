@@ -28,6 +28,16 @@ func (s *StatsService) GetUserMarksCount(ctx context.Context, userID uint) (int6
 	return s.statsRepo.GetMarkCount(ctx, userID)
 }
 
+// GetUserLikesReceived — лайки, полученные пользователем на его метках.
+func (s *StatsService) GetUserLikesReceived(ctx context.Context, userID uint) (int64, error) {
+	return s.statsRepo.GetLikesReceived(ctx, userID)
+}
+
+// GetUserSharesReceived — репосты меток пользователя.
+func (s *StatsService) GetUserSharesReceived(ctx context.Context, userID uint) (int64, error) {
+	return s.statsRepo.GetSharesReceived(ctx, userID)
+}
+
 func (s *StatsService) GetUserMonthlyActivity(ctx context.Context, userID uint, year int) ([]MonthlyActivity, error) {
 	s.logger.Info("start MarkStatService.GetUserMonthlyActivity")
 
