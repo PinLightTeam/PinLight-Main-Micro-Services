@@ -16,4 +16,8 @@ type StatsRepository interface {
 	GetCountPerPeriod(ctx context.Context, userID uint, start, end time.Time) ([]DayActivity, error)
 	// GetPopularCategories Получение популярных категорий пользователя на основе меток
 	GetPopularCategories(ctx context.Context, userID uint) ([]category.CategoryStat, error)
+	// GetLikesReceived число лайков, полученных на метках пользователя
+	GetLikesReceived(ctx context.Context, userID uint) (int64, error)
+	// GetSharesReceived сумма репостов меток пользователя
+	GetSharesReceived(ctx context.Context, userID uint) (int64, error)
 }

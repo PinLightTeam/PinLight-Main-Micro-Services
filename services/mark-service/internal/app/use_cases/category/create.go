@@ -49,10 +49,8 @@ func (h *CreateCategoryHandler) Handle(ctx context.Context, cmd CreateCategoryCo
 		return CategoryResult{}, err
 	}
 
-	return CategoryResult{
-		ID:           res.ID,
-		CategoryName: res.CategoryName,
-		Color:        res.Color,
-		Icon:         cmd.Icon,
-	}, nil
+	// Через общий маппер, а не вручную: собранный по полям результат
+	// терял is_active и отдавал false у только что созданной активной
+	// категории.
+	return toCategoryResult(res), nil
 }

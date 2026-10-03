@@ -7,6 +7,7 @@ import (
 	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database"
 	"github.com/RealTimeMap/RealTimeMap-backend/pkg/logger"
 	markstat "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/mark"
+	markadmin "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/markadmin"
 	"github.com/RealTimeMap/RealTimeMap-backend/pkg/runner"
 	grpcserver "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/grpc"
 	httpserver "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
@@ -50,6 +51,8 @@ func main() {
 
 	grpcServer, err := grpcserver.NewServer(cfg.GrpcServer, log, func(s *grpc.Server) {
 		markstat.RegisterMarkStatsServiceServer(s, container.MarkStatServer)
+		markadmin.RegisterCategoryAdminServiceServer(s, container.CategoryAdminServer)
+		markadmin.RegisterMarkAdminServiceServer(s, container.MarkAdminServer)
 	})
 	if err != nil {
 		log.Fatal("Failed to start Mark Service", zap.Error(err))

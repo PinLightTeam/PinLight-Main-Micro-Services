@@ -1,0 +1,156 @@
+package app
+
+import (
+	"context"
+
+	markadminclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/markadmin"
+	progressclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/progress"
+	markclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/stats/mark"
+	userclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/user"
+	"github.com/RealTimeMap/RealTimeMap-backend/pkg/rbac"
+	categorycases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/category"
+	markcases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/mark"
+	usercases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/user"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/config"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/grpc/auth"
+	grpcmarkadmin "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/grpc/markadmin"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/grpc/stats"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/permission"
+	"go.uber.org/zap"
+)
+
+type Container struct {
+	UserCases     *usercases.Application
+	CategoryCases *categorycases.Application
+	MarkCases     *markcases.Application
+	Logger        *zap.Logger
+
+	Auth *auth.Client
+
+	users      *userclient.Client
+	marks      *markclient.Client
+	progress   *progressclient.Client
+	categories *markadminclient.Client
+	cancel     context.CancelFunc
+}
+
+func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
+	authClient, err := auth.NewClient(auth.Config{
+		Address: cfg.Auth.Address,
+		Timeout: cfg.Auth.Timeout,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// UserService живёт в том же процессе auth-бэкенда; через него объявляем свои права.
+	users, err := userclient.NewClient(&userclient.Config{
+		Address: cfg.Auth.Address,
+		Timeout: cfg.Auth.Timeout,
+	})
+	if err != nil {
+		_ = authClient.Close()
+		return nil, err
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	rbac.RegisterInBackground(ctx, users, permission.Service, permission.All, logger)
+
+	// Источники статистики необязательные: пустой адрес или недоступный
+	// сервис гасят блок цифр, но карточка и модерация продолжают работать.
+	var (
+		marksClient    *markclient.Client
+		progressClient *progressclient.Client
+		marksPort      usercases.MarkStatsProvider
+		progressPort   usercases.ProgressProvider
+	)
+
+	if addr := cfg.MarkStats.Address; addr != "" {
+		marksClient, err = markclient.NewClient(markclient.Config{
+			Address: addr,
+			Timeout: cfg.MarkStats.Timeout,
+		})
+		if err != nil {
+			logger.Warn("mark stats client unavailable, card stats disabled", zap.Error(err))
+		} else {
+			marksPort = stats.NewMarks(marksClient)
+		}
+	}
+
+	if addr := cfg.Gamification.Address; addr != "" {
+		progressClient, err = progressclient.NewClient(&progressclient.Config{
+			Address: addr,
+			Timeout: cfg.Gamification.Timeout,
+		})
+		if err != nil {
+			logger.Warn("progress client unavailable, level block disabled", zap.Error(err))
+		} else {
+			progressPort = stats.NewProgress(progressClient)
+		}
+	}
+
+	// Категории и метки: источник обязательный, но пустой адрес не роняет
+	// сервис — разделы просто ответят 503, а пользователи продолжат работать.
+	var (
+		categoriesClient *markadminclient.Client
+		categoryCases    *categorycases.Application
+		markCases        *markcases.Application
+	)
+	if addr := cfg.MarkAdmin.Address; addr != "" {
+		categoriesClient, err = markadminclient.NewClient(markadminclient.Config{
+			Address: addr,
+			Timeout: cfg.MarkAdmin.Timeout,
+		})
+		if err != nil {
+			logger.Warn("category admin client unavailable", zap.Error(err))
+		} else {
+			marksProvider := grpcmarkadmin.NewMarks(categoriesClient)
+			markCases = &markcases.Application{
+				List: markcases.NewListHandler(marksProvider, logger),
+				Get:  markcases.NewGetHandler(marksProvider, logger),
+			}
+
+			provider := grpcmarkadmin.NewCategories(categoriesClient)
+			categoryCases = &categorycases.Application{
+				List:   categorycases.NewListHandler(provider, logger),
+				Get:    categorycases.NewGetHandler(provider, logger),
+				Create: categorycases.NewCreateHandler(provider, logger),
+				Update: categorycases.NewUpdateHandler(provider, logger),
+				Delete: categorycases.NewDeleteHandler(provider, logger),
+			}
+		}
+	}
+
+	return &Container{
+		CategoryCases: categoryCases,
+		MarkCases:     markCases,
+		UserCases: &usercases.Application{
+			List: usercases.NewListUsersHandler(authClient, authClient, logger),
+			Get:  usercases.NewGetUserHandler(authClient, authClient, authClient, logger),
+			Card: usercases.NewGetCardHandler(
+				authClient, authClient, authClient, marksPort, progressPort, logger,
+			),
+		},
+		Logger:     logger,
+		Auth:       authClient,
+		users:      users,
+		marks:      marksClient,
+		progress:   progressClient,
+		categories: categoriesClient,
+		cancel:     cancel,
+	}, nil
+}
+
+func (c *Container) Close() error {
+	c.cancel()
+	_ = c.users.Close()
+	if c.marks != nil {
+		_ = c.marks.Close()
+	}
+	if c.progress != nil {
+		_ = c.progress.Close()
+	}
+	if c.categories != nil {
+		_ = c.categories.Close()
+	}
+	return c.Auth.Close()
+}

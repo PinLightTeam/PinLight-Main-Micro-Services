@@ -1,0 +1,51 @@
+package config
+
+import (
+	"time"
+
+	pkgconfig "github.com/RealTimeMap/RealTimeMap-backend/pkg/config"
+	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
+)
+
+// AuthGRPC — UserAdminService auth-бэкенда (Python, run_grpc.py).
+type AuthGRPC struct {
+	Address string        `yaml:"address" env:"AUTH_GRPC_ADDRESS" env-default:"localhost:50052"`
+	Timeout time.Duration `yaml:"timeout" env:"AUTH_GRPC_TIMEOUT" env-default:"3s"`
+}
+
+// MarkStats — MarkStatsService mark-service: счётчики и активность по меткам.
+// Источник необязательный: его отказ гасит блок статистики, но не карточку.
+type MarkStats struct {
+	Address string        `yaml:"address" env:"MARK_STATS_ADDRESS"`
+	Timeout time.Duration `yaml:"timeout" env:"MARK_STATS_TIMEOUT" env-default:"2s"`
+}
+
+// Gamification — ProgressService: уровень и опыт. Тоже необязательный.
+type Gamification struct {
+	Address string        `yaml:"address" env:"GAMIFICATION_GRPC_ADDRESS"`
+	Timeout time.Duration `yaml:"timeout" env:"GAMIFICATION_GRPC_TIMEOUT" env-default:"2s"`
+}
+
+// MarkAdmin — CategoryAdminService mark-service: управление категориями.
+// В отличие от статистики источник обязательный: без него раздел не работает.
+type MarkAdmin struct {
+	Address string        `yaml:"address" env:"MARK_ADMIN_ADDRESS"`
+	Timeout time.Duration `yaml:"timeout" env:"MARK_ADMIN_TIMEOUT" env-default:"3s"`
+}
+
+type Config struct {
+	Env          string       `env:"ENV" env-default:"local"`
+	Http         http.Config  `yaml:"http"`
+	Auth         AuthGRPC     `yaml:"auth"`
+	MarkStats    MarkStats    `yaml:"markStats"`
+	Gamification Gamification `yaml:"gamification"`
+	MarkAdmin    MarkAdmin    `yaml:"markAdmin"`
+}
+
+func MustLoad() *Config {
+	return pkgconfig.MustLoad[Config](
+		pkgconfig.WithPaths(
+			"./config/config.yaml",
+		),
+	)
+}

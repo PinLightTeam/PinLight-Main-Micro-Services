@@ -12,6 +12,7 @@ import (
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app/use_cases/category"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app/use_cases/group"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app/use_cases/mark_action"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app/use_cases/mark_admin"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app/use_cases/mark_interaction"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app/use_cases/mark_stat"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app/use_cases/personal"
@@ -22,6 +23,8 @@ import (
 	personalsrv "github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/personal"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/infrastructure/asyncstorage"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/infrastructure/persistence/postgres"
+	grpccategory "github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/transport/grpc/categoryadmin"
+	grpcmarkadmin "github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/transport/grpc/markadmin"
 	grpcstat "github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/transport/grpc/stats"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/transport/socket"
 )
@@ -38,10 +41,13 @@ type Container struct {
 	GroupUseCases           *group.Application
 	PersonalUseCases        *personal.Application
 	AttractionUseCases      *attraction.Application
+	MarkAdminUseCases       *mark_admin.Application
 
 	// grpc
-	MarkStatServer *grpcstat.Handler
-	Logger         *zap.Logger
+	MarkStatServer      *grpcstat.Handler
+	CategoryAdminServer *grpccategory.Handler
+	MarkAdminServer     *grpcmarkadmin.Handler
+	Logger              *zap.Logger
 
 	// UploadPool — фоновая загрузка фото в S3. Должен быть в runner, чтобы при
 	// остановке сервиса очередь успела долиться.
@@ -93,6 +99,7 @@ func MustContainer(cfg *config.Config, db *gorm.DB, log *zap.Logger) *Container 
 	statRepo := postgres.NewPgMarkStatRepository(db, log)
 	markRepo := postgres.NewMarkRepositoryV2(db, log)
 	categoryRepo := postgres.NewCategoryRepository(db, log)
+	markAdminRepo := postgres.NewMarkAdminRepository(db, log)
 	interactRepo := postgres.NewPgLikeRepository(db, log)
 	groupRepo := postgres.NewPgGroupRepository(db, log)
 	personalRepo := postgres.NewPgPersonalMarkRepository(db, log)
@@ -123,6 +130,8 @@ func MustContainer(cfg *config.Config, db *gorm.DB, log *zap.Logger) *Container 
 		GetMonthActivity: mark_stat.NewMarkMonthHandler(statService, log),
 		GetHeatMap:       mark_stat.NewMarkHeatMapHandler(statService, log),
 		GetMarkCount:     mark_stat.NewMarkCountHandler(statService, log),
+		GetLikes:         mark_stat.NewLikesReceivedHandler(statService, log),
+		GetShares:        mark_stat.NewSharesReceivedHandler(statService, log),
 	}
 
 	markAccrualCases := &mark_interaction.Application{
@@ -143,6 +152,11 @@ func MustContainer(cfg *config.Config, db *gorm.DB, log *zap.Logger) *Container 
 	categoryUseCases := &category.Application{
 		Create: category.NewCreateCategoryCommand(categoryService, log),
 		Get:    category.NewGetterCategoryHandler(categoryService, log),
+
+		ListAll: category.NewListAllCategoriesHandler(categoryService, log),
+		GetByID: category.NewGetCategoryHandler(categoryService, log),
+		Update:  category.NewUpdateCategoryHandler(categoryService, log),
+		Delete:  category.NewDeleteCategoryHandler(categoryService, log),
 	}
 
 	personalUseCases := &personal.Application{
@@ -169,6 +183,12 @@ func MustContainer(cfg *config.Config, db *gorm.DB, log *zap.Logger) *Container 
 	// grpc
 	markStatGrpc := grpcstat.NewHandler(markStatUseCases, log)
 
+	// Просмотр меток из админ-панели: только чтение.
+	markAdminCases := &mark_admin.Application{
+		List: mark_admin.NewListMarksHandler(markAdminRepo, log),
+		Get:  mark_admin.NewGetMarkHandler(markAdminRepo, log),
+	}
+
 	// добавление
 	return &Container{
 		DB: db,
@@ -177,6 +197,9 @@ func MustContainer(cfg *config.Config, db *gorm.DB, log *zap.Logger) *Container 
 
 		MarkUseCases:            markUseCases,
 		MarkStatServer:          markStatGrpc,
+		CategoryAdminServer:     grpccategory.NewHandler(categoryUseCases, log),
+		MarkAdminServer:         grpcmarkadmin.NewHandler(markAdminCases, log),
+		MarkAdminUseCases:       markAdminCases,
 		MarkInteractionUseCases: markAccrualCases,
 		CategoryUseCases:        categoryUseCases,
 		GroupUseCases:           groupCases,

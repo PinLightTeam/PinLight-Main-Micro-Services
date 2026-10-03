@@ -1,0 +1,44 @@
+package http
+
+import (
+	nethttp "net/http"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/transport/http/handlers"
+)
+
+func RegisterRoutes(g *gin.Engine, di *app.Container) {
+	api := g.Group("/api/v2/admin", auth.NotBanned(), auth.WithPermissions())
+
+	handlers.NewUserHandler(api, handlers.UserHandlerDeps{
+		Logger:  di.Logger,
+		UseCase: di.UserCases,
+	})
+
+	// Пустой адрес mark-service выключает раздел целиком: лучше 404
+	// на неизвестный путь, чем паника на nil в хендлере.
+	if di.CategoryCases != nil {
+		handlers.NewCategoryHandler(api, handlers.CategoryHandlerDeps{
+			Logger:  di.Logger,
+			UseCase: di.CategoryCases,
+		})
+	}
+
+	if di.MarkCases != nil {
+		handlers.NewMarkHandler(api, handlers.MarkHandlerDeps{
+			Logger:  di.Logger,
+			UseCase: di.MarkCases,
+		})
+	}
+
+	g.GET("/admin/health", func(c *gin.Context) {
+		if !di.Auth.Healthy() {
+			c.JSON(nethttp.StatusServiceUnavailable, gin.H{"status": "unhealthy", "service": "admin-service"})
+			return
+		}
+		c.JSON(nethttp.StatusOK, gin.H{"status": "healthy", "service": "admin-service"})
+	})
+}

@@ -5,4 +5,6 @@ type Application struct {
 	GetMonthActivity *MarkMonthHandler
 	GetHeatMap       *MarkHeatMapHandler
 	GetMarkCount     *MarkCountHandler
+	GetLikes         *LikesReceivedHandler
+	GetShares        *SharesReceivedHandler
 }
