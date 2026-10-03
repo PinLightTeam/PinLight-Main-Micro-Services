@@ -598,20 +598,25 @@ const hasBody = computed(() => props.endpoint.requestBody && props.endpoint.meth
 }
 .btn-send {
   border-radius: var(--radius-md);
-  background: var(--color-accent);
+  background: var(--accent-gradient);
+  box-shadow: var(--accent-shadow);
   color: #fff;
-  padding: 8px 16px;
+  padding: 9px 18px;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   border: none;
   cursor: pointer;
-  transition: background-color 0.15s;
+  transition: opacity 0.15s, transform 0.1s, box-shadow 0.15s;
 }
-.btn-send:hover {
-  background: var(--color-accent-hover);
+.btn-send:hover:not(:disabled) {
+  opacity: 0.94;
+}
+.btn-send:active:not(:disabled) {
+  transform: scale(0.98);
 }
 .btn-send:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
+  box-shadow: none;
   cursor: not-allowed;
 }
 .btn-curl {

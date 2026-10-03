@@ -42,7 +42,7 @@ async function handleLogin() {
 
 <template>
   <div class="login-page">
-    <div class="login-card">
+    <div class="login-card tk-rise">
       <div class="login-header">
         <svg class="login-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
@@ -115,10 +115,15 @@ async function handleLogin() {
   text-align: center;
 }
 .login-icon {
-  width: 32px;
-  height: 32px;
-  color: var(--color-accent);
-  margin-bottom: 8px;
+  width: 28px;
+  height: 28px;
+  color: var(--accent-ink);
+  padding: 12px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-lg);
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+  box-sizing: content-box;
 }
 .login-title {
   font-size: 20px;
@@ -169,9 +174,11 @@ async function handleLogin() {
   font-size: 14px;
   color: var(--color-text);
   outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 .field-input:focus {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 40%, transparent);
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 3px var(--accent-bg);
 }
 .login-error {
   font-size: 12px;
@@ -183,21 +190,26 @@ async function handleLogin() {
 }
 .btn-login {
   border-radius: var(--radius-md);
-  background: var(--color-accent);
+  background: var(--accent-gradient);
+  box-shadow: var(--accent-shadow);
   color: #fff;
-  padding: 10px 16px;
+  padding: 11px 16px;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   border: none;
   cursor: pointer;
-  transition: background-color 0.15s;
+  transition: opacity 0.15s, transform 0.1s, box-shadow 0.15s;
   margin-top: 4px;
 }
-.btn-login:hover {
-  background: var(--color-accent-hover);
+.btn-login:hover:not(:disabled) {
+  opacity: 0.94;
+}
+.btn-login:active:not(:disabled) {
+  transform: scale(0.99);
 }
 .btn-login:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
+  box-shadow: none;
   cursor: not-allowed;
 }
 </style>

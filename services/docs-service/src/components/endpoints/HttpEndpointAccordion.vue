@@ -100,7 +100,7 @@ const responseSchemas = computed(() => {
       </svg>
     </button>
 
-    <div v-if="isOpen" class="accordion-body">
+    <div v-if="isOpen" class="accordion-body tk-fade">
       <p v-if="endpoint.description" class="endpoint-desc">{{ endpoint.description }}</p>
 
       <!-- Вкладки -->
@@ -229,13 +229,15 @@ const responseSchemas = computed(() => {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   overflow: hidden;
-  transition: background-color 0.15s;
+  transition: background-color 0.15s, border-color 0.15s;
 }
 .accordion:not(.open):hover {
-  background: color-mix(in srgb, var(--color-bg-secondary) 50%, transparent);
+  background: var(--fill-soft);
+  border-color: var(--color-border-hover);
 }
 .accordion.open {
   background: var(--color-bg-secondary);
+  border-color: var(--accent-border);
 }
 .accordion-header {
   width: 100%;
@@ -272,9 +274,9 @@ const responseSchemas = computed(() => {
 }
 .pagination-badge {
   border-radius: var(--radius-full);
-  background: color-mix(in srgb, #6366f1 10%, transparent);
-  color: #6366f1;
-  border: 1px solid color-mix(in srgb, #6366f1 20%, transparent);
+  background: color-mix(in srgb, var(--color-socketio) 14%, transparent);
+  color: var(--color-socketio);
+  border: 1px solid color-mix(in srgb, var(--color-socketio) 32%, transparent);
   padding: 2px 8px;
   font-size: 10px;
   font-weight: 500;
@@ -390,8 +392,8 @@ const responseSchemas = computed(() => {
 /* Вкладка Схемы */
 .pagination-section {
   border-radius: var(--radius-md);
-  border: 1px solid color-mix(in srgb, #6366f1 20%, transparent);
-  background: color-mix(in srgb, #6366f1 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-socketio) 28%, transparent);
+  background: color-mix(in srgb, var(--color-socketio) 8%, transparent);
   padding: 12px;
 }
 .pagination-header {

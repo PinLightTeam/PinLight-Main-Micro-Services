@@ -392,11 +392,15 @@ const showLogJson = ref(false)
   transition: background-color 0.15s;
 }
 .btn-connect, .btn-send {
-  background: var(--color-accent);
+  background: var(--accent-gradient);
+  box-shadow: var(--accent-shadow);
   color: #fff;
+  font-weight: 600;
+  transition: opacity 0.15s, transform 0.1s;
 }
-.btn-connect:hover, .btn-send:hover { background: var(--color-accent-hover); }
-.btn-connect:disabled, .btn-send:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-connect:hover:not(:disabled), .btn-send:hover:not(:disabled) { opacity: 0.94; }
+.btn-connect:active:not(:disabled), .btn-send:active:not(:disabled) { transform: scale(0.98); }
+.btn-connect:disabled, .btn-send:disabled { opacity: 0.45; box-shadow: none; cursor: not-allowed; }
 .btn-disconnect {
   background: color-mix(in srgb, var(--color-error) 12%, transparent);
   color: var(--color-error);

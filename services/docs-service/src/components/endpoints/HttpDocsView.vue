@@ -120,12 +120,14 @@ function scrollToEndpoint(id: string) {
   font-size: 13px;
   color: var(--color-text);
   outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 .search-input::placeholder {
   color: var(--color-text-muted);
 }
 .search-input:focus {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 40%, transparent);
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 3px var(--accent-bg);
 }
 .mobile-search {
   display: none;
@@ -182,17 +184,27 @@ function scrollToEndpoint(id: string) {
   text-align: left;
   background: none;
   border: none;
+  border-left: 2px solid transparent;
   cursor: pointer;
   color: inherit;
-  transition: background-color 0.15s;
+  transition: background-color 0.15s, border-color 0.15s;
 }
 .sidebar-item:hover {
-  background: var(--color-bg-tertiary);
+  background: var(--accent-bg);
+  border-left-color: var(--color-accent);
+}
+.sidebar-item:hover .sidebar-path {
+  color: var(--color-text);
+}
+.sidebar-item:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
 }
 .sidebar-path {
   font-size: 12px;
   font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace;
   color: var(--color-text-secondary);
+  transition: color 0.15s;
 }
 .sidebar-lock {
   width: 12px;

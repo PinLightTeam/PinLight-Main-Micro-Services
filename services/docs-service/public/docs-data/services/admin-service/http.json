@@ -1,0 +1,491 @@
+{
+  "endpoints": [
+    {
+      "id": "admin-users-list",
+      "method": "GET",
+      "path": "/api/v2/admin/users",
+      "summary": "Список пользователей",
+      "description": "Страница пользователей для админ-панели с действующим баном у каждого. admin-service делает два gRPC-вызова к auth-сервису: ListUsers и пакетный GetActiveBans по id страницы. Требуется право admin.user.read (у суперпользователя есть всегда). Забаненному — 403.",
+      "tags": [
+        "Пользователи"
+      ],
+      "auth": true,
+      "pagination": "page",
+      "parameters": [
+        {
+          "name": "search",
+          "type": "string",
+          "required": false,
+          "location": "query",
+          "description": "Подстрока username, email или телефона (до 64 символов)"
+        },
+        {
+          "name": "isActive",
+          "type": "boolean",
+          "required": false,
+          "location": "query",
+          "description": "Фильтр по активности аккаунта"
+        },
+        {
+          "name": "isSuperuser",
+          "type": "boolean",
+          "required": false,
+          "location": "query",
+          "description": "Фильтр по суперпользователям"
+        }
+      ],
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Пользователи, отсортированные от новых к старым, обёрнутые в пагинацию",
+          "schema": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": true,
+              "description": "ID пользователя"
+            },
+            {
+              "name": "username",
+              "type": "string",
+              "required": true,
+              "description": "Логин"
+            },
+            {
+              "name": "email",
+              "type": "string",
+              "required": true,
+              "description": "Email"
+            },
+            {
+              "name": "phone",
+              "type": "string",
+              "required": false,
+              "description": "Телефон (null, если не указан)"
+            },
+            {
+              "name": "avatar",
+              "type": "string",
+              "required": false,
+              "description": "Полный URL аватара (null, если нет)"
+            },
+            {
+              "name": "isActive",
+              "type": "boolean",
+              "required": true,
+              "description": "Аккаунт активен"
+            },
+            {
+              "name": "isSuperuser",
+              "type": "boolean",
+              "required": true,
+              "description": "Суперпользователь"
+            },
+            {
+              "name": "isVerified",
+              "type": "boolean",
+              "required": true,
+              "description": "Email подтверждён"
+            },
+            {
+              "name": "level",
+              "type": "integer",
+              "required": true,
+              "description": "Текущий уровень"
+            },
+            {
+              "name": "currentExp",
+              "type": "integer",
+              "required": true,
+              "description": "Опыт на текущем уровне"
+            },
+            {
+              "name": "totalExp",
+              "type": "integer",
+              "required": true,
+              "description": "Суммарный опыт"
+            },
+            {
+              "name": "createdAt",
+              "type": "string",
+              "required": true,
+              "description": "Дата регистрации (RFC3339)"
+            },
+            {
+              "name": "updatedAt",
+              "type": "string",
+              "required": true,
+              "description": "Дата последнего изменения (RFC3339)"
+            },
+            {
+              "name": "oauthProviders",
+              "type": "array",
+              "required": true,
+              "description": "Привязанные OAuth-провайдеры"
+            },
+            {
+              "name": "ban",
+              "type": "object",
+              "required": false,
+              "description": "Действующий бан (null, если нет)",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID бана"
+                },
+                {
+                  "name": "reason",
+                  "type": "string",
+                  "required": true,
+                  "description": "Причина",
+                  "enum": [
+                    "abuse",
+                    "spam",
+                    "other"
+                  ]
+                },
+                {
+                  "name": "reasonText",
+                  "type": "string",
+                  "required": false,
+                  "description": "Пояснение модератора"
+                },
+                {
+                  "name": "bannedAt",
+                  "type": "string",
+                  "required": true,
+                  "description": "Когда выдан (RFC3339)"
+                },
+                {
+                  "name": "bannedUntil",
+                  "type": "string",
+                  "required": false,
+                  "description": "До какого момента (null у бессрочного)"
+                },
+                {
+                  "name": "isPermanent",
+                  "type": "boolean",
+                  "required": true,
+                  "description": "Бессрочный бан"
+                },
+                {
+                  "name": "moderatorId",
+                  "type": "integer",
+                  "required": false,
+                  "description": "ID модератора (null, если аккаунт удалён)"
+                }
+              ]
+            }
+          ],
+          "example": [
+            {
+              "id": 42,
+              "username": "neo",
+              "email": "neo@example.com",
+              "phone": null,
+              "avatar": "https://realtimemap.ru/media/users/abc.webp",
+              "isActive": true,
+              "isSuperuser": false,
+              "isVerified": true,
+              "level": 3,
+              "currentExp": 120,
+              "totalExp": 870,
+              "createdAt": "2026-03-01T10:00:00Z",
+              "updatedAt": "2026-09-30T18:12:00Z",
+              "oauthProviders": [
+                "google"
+              ],
+              "ban": {
+                "id": 7,
+                "reason": "spam",
+                "reasonText": "Реклама в комментариях",
+                "bannedAt": "2026-10-01T09:00:00Z",
+                "bannedUntil": "2026-10-08T09:00:00Z",
+                "isPermanent": false,
+                "moderatorId": 1
+              }
+            }
+          ]
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden"
+      ]
+    },
+    {
+      "id": "admin-users-get",
+      "method": "GET",
+      "path": "/api/v2/admin/users/{id}",
+      "summary": "Карточка пользователя",
+      "description": "Данные пользователя, действующий бан и активные сессии. admin-service выполняет три gRPC-вызова к auth-сервису параллельно (GetUser, GetActiveBans, ListSessions); ошибка любого из них отменяет остальные. Требуется право admin.user.read (у суперпользователя есть всегда). Забаненному — 403.",
+      "tags": [
+        "Пользователи"
+      ],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "location": "path",
+          "description": "ID пользователя"
+        }
+      ],
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Карточка пользователя",
+          "schema": [
+            {
+              "name": "user",
+              "type": "object",
+              "required": true,
+              "description": "Данные пользователя",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID пользователя"
+                },
+                {
+                  "name": "username",
+                  "type": "string",
+                  "required": true,
+                  "description": "Логин"
+                },
+                {
+                  "name": "email",
+                  "type": "string",
+                  "required": true,
+                  "description": "Email"
+                },
+                {
+                  "name": "phone",
+                  "type": "string",
+                  "required": false,
+                  "description": "Телефон (null, если не указан)"
+                },
+                {
+                  "name": "avatar",
+                  "type": "string",
+                  "required": false,
+                  "description": "Полный URL аватара (null, если нет)"
+                },
+                {
+                  "name": "isActive",
+                  "type": "boolean",
+                  "required": true,
+                  "description": "Аккаунт активен"
+                },
+                {
+                  "name": "isSuperuser",
+                  "type": "boolean",
+                  "required": true,
+                  "description": "Суперпользователь"
+                },
+                {
+                  "name": "isVerified",
+                  "type": "boolean",
+                  "required": true,
+                  "description": "Email подтверждён"
+                },
+                {
+                  "name": "level",
+                  "type": "integer",
+                  "required": true,
+                  "description": "Текущий уровень"
+                },
+                {
+                  "name": "currentExp",
+                  "type": "integer",
+                  "required": true,
+                  "description": "Опыт на текущем уровне"
+                },
+                {
+                  "name": "totalExp",
+                  "type": "integer",
+                  "required": true,
+                  "description": "Суммарный опыт"
+                },
+                {
+                  "name": "createdAt",
+                  "type": "string",
+                  "required": true,
+                  "description": "Дата регистрации (RFC3339)"
+                },
+                {
+                  "name": "updatedAt",
+                  "type": "string",
+                  "required": true,
+                  "description": "Дата последнего изменения (RFC3339)"
+                },
+                {
+                  "name": "oauthProviders",
+                  "type": "array",
+                  "required": true,
+                  "description": "Привязанные OAuth-провайдеры"
+                }
+              ]
+            },
+            {
+              "name": "ban",
+              "type": "object",
+              "required": false,
+              "description": "Действующий бан (null, если нет)",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID бана"
+                },
+                {
+                  "name": "reason",
+                  "type": "string",
+                  "required": true,
+                  "description": "Причина",
+                  "enum": [
+                    "abuse",
+                    "spam",
+                    "other"
+                  ]
+                },
+                {
+                  "name": "reasonText",
+                  "type": "string",
+                  "required": false,
+                  "description": "Пояснение модератора"
+                },
+                {
+                  "name": "bannedAt",
+                  "type": "string",
+                  "required": true,
+                  "description": "Когда выдан (RFC3339)"
+                },
+                {
+                  "name": "bannedUntil",
+                  "type": "string",
+                  "required": false,
+                  "description": "До какого момента (null у бессрочного)"
+                },
+                {
+                  "name": "isPermanent",
+                  "type": "boolean",
+                  "required": true,
+                  "description": "Бессрочный бан"
+                },
+                {
+                  "name": "moderatorId",
+                  "type": "integer",
+                  "required": false,
+                  "description": "ID модератора (null, если аккаунт удалён)"
+                }
+              ]
+            },
+            {
+              "name": "sessions",
+              "type": "array",
+              "required": true,
+              "description": "Активные сессии, свежие сверху",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "string",
+                  "required": true,
+                  "description": "UUID сессии"
+                },
+                {
+                  "name": "deviceName",
+                  "type": "string",
+                  "required": false,
+                  "description": "Устройство"
+                },
+                {
+                  "name": "userAgent",
+                  "type": "string",
+                  "required": false,
+                  "description": "User-Agent"
+                },
+                {
+                  "name": "ipAddress",
+                  "type": "string",
+                  "required": false,
+                  "description": "IP-адрес входа"
+                },
+                {
+                  "name": "createdAt",
+                  "type": "string",
+                  "required": true,
+                  "description": "Время входа (RFC3339)"
+                },
+                {
+                  "name": "lastUsedAt",
+                  "type": "string",
+                  "required": true,
+                  "description": "Последняя активность, точность 5 минут (RFC3339)"
+                },
+                {
+                  "name": "expiresAt",
+                  "type": "string",
+                  "required": true,
+                  "description": "Когда сессия истечёт (RFC3339)"
+                }
+              ]
+            }
+          ],
+          "example": {
+            "user": {
+              "id": 42,
+              "username": "neo",
+              "email": "neo@example.com",
+              "phone": null,
+              "avatar": "https://realtimemap.ru/media/users/abc.webp",
+              "isActive": true,
+              "isSuperuser": false,
+              "isVerified": true,
+              "level": 3,
+              "currentExp": 120,
+              "totalExp": 870,
+              "createdAt": "2026-03-01T10:00:00Z",
+              "updatedAt": "2026-09-30T18:12:00Z",
+              "oauthProviders": [
+                "google"
+              ]
+            },
+            "ban": {
+              "id": 7,
+              "reason": "spam",
+              "reasonText": "Реклама в комментариях",
+              "bannedAt": "2026-10-01T09:00:00Z",
+              "bannedUntil": "2026-10-08T09:00:00Z",
+              "isPermanent": false,
+              "moderatorId": 1
+            },
+            "sessions": [
+              {
+                "id": "6f1c2a9e-3b7d-4e0a-9c55-2d8e1f4b7a10",
+                "deviceName": "Chrome on Windows",
+                "userAgent": "Mozilla/5.0 ...",
+                "ipAddress": "203.0.113.10",
+                "createdAt": "2026-10-02T08:00:00Z",
+                "lastUsedAt": "2026-10-03T07:55:00Z",
+                "expiresAt": "2026-10-02T09:00:00Z"
+              }
+            ]
+          }
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
+        "not-found"
+      ]
+    }
+  ]
+}

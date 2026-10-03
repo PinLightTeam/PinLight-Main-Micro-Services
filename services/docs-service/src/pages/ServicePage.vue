@@ -42,7 +42,7 @@ onMounted(async () => {
     </div>
 
     <template v-else-if="service">
-      <div class="service-header">
+      <div class="service-header tk-fade">
         <h1 class="service-title">{{ service.name }}</h1>
         <HealthIndicator :status="healthStore.statuses[serviceId]" />
       </div>
@@ -162,12 +162,23 @@ onMounted(async () => {
   background: var(--color-bg-secondary);
   padding: 24px;
   text-decoration: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition: border-color 0.16s, box-shadow 0.16s, transform 0.12s;
+  -webkit-tap-highlight-color: transparent;
 }
-.protocol-card:hover {
-  border-color: var(--color-border-hover);
-  box-shadow: var(--shadow-md);
-  text-decoration: none;
+@media (hover: hover) {
+  .protocol-card:hover {
+    border-color: var(--accent-border);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+    text-decoration: none;
+  }
+}
+.protocol-card:active {
+  transform: translateY(0) scale(0.995);
+}
+.protocol-card:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 .protocol-badge {
   border-radius: var(--radius-full);

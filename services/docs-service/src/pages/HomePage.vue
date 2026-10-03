@@ -45,18 +45,35 @@ useIntervalFn(() => healthStore.checkAll(), HEALTH_CHECK_INTERVAL)
 <template>
   <div class="page">
     <div class="filters">
-      <input v-model="search" type="text" placeholder="Поиск по сервисам..." class="search-input" />
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input
+          v-model="search"
+          type="text"
+          placeholder="Поиск по сервисам..."
+          class="search-input"
+          aria-label="Поиск по сервисам"
+        />
+        <button v-if="search" class="search-clear" title="Очистить" aria-label="Очистить поиск" @click="search = ''">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
       <div class="filter-row">
         <button
           v-for="proto in protocols"
           :key="proto"
           class="filter-chip"
           :class="{ active: protocolFilter === proto }"
+          :style="protocolFilter === proto ? { '--chip': `var(--color-${proto})` } : undefined"
           @click="protocolFilter = protocolFilter === proto ? null : proto"
         >
+          <span class="chip-dot" :style="{ background: `var(--color-${proto})` }" />
           {{ PROTOCOL_LABELS[proto] }}
         </button>
-        <span class="filter-divider">|</span>
+        <span class="filter-divider" />
         <button
           v-for="opt in [
             { value: 'all' as const, label: 'Все' },
@@ -81,13 +98,23 @@ useIntervalFn(() => healthStore.checkAll(), HEALTH_CHECK_INTERVAL)
       <p>{{ servicesStore.error }}</p>
     </div>
 
-    <div v-else-if="filteredServices.length === 0" class="center-state">
-      <p class="empty-text">Сервисы не найдены</p>
+    <div v-else-if="filteredServices.length === 0" class="center-state empty">
+      <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m21 21-4.3-4.3" />
+      </svg>
+      <p class="empty-text">Ничего не найдено</p>
+      <button v-if="search || protocolFilter || statusFilter !== 'all'" class="reset-btn" @click="search = ''; protocolFilter = null; statusFilter = 'all'">
+        Сбросить фильтры
+      </button>
     </div>
 
-    <div v-else class="services-grid">
-      <ServiceCard v-for="service in filteredServices" :key="service.id" :service="service" />
-    </div>
+    <template v-else>
+      <p class="result-count">{{ filteredServices.length }} {{ filteredServices.length === 1 ? 'сервис' : 'сервисов' }}</p>
+      <div class="services-grid tk-fade">
+        <ServiceCard v-for="service in filteredServices" :key="service.id" :service="service" />
+      </div>
+    </template>
   </div>
 </template>
 
@@ -98,26 +125,68 @@ useIntervalFn(() => healthStore.checkAll(), HEALTH_CHECK_INTERVAL)
   padding: 24px 16px;
 }
 .filters {
-  margin-bottom: 24px;
+  position: sticky;
+  top: 56px;
+  z-index: 20;
+  margin: -24px -16px 24px;
+  padding: 20px 16px 16px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
+  background: color-mix(in srgb, var(--color-bg) 85%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--color-border);
+}
+.search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.search-icon {
+  position: absolute;
+  left: 14px;
+  width: 16px;
+  height: 16px;
+  color: var(--color-text-muted);
+  pointer-events: none;
 }
 .search-input {
   width: 100%;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
   background: var(--color-bg-secondary);
-  padding: 10px 16px;
-  font-size: 13px;
+  padding: 11px 40px 11px 40px;
+  font-size: 14px;
   color: var(--color-text);
   outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 .search-input::placeholder {
   color: var(--color-text-muted);
 }
 .search-input:focus {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 40%, transparent);
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 3px var(--accent-bg);
+}
+.search-clear {
+  position: absolute;
+  right: 8px;
+  display: flex;
+  padding: 6px;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+.search-clear:hover {
+  color: var(--color-text);
+  background: var(--fill-hover);
+}
+.search-clear svg {
+  width: 15px;
+  height: 15px;
 }
 .filter-row {
   display: flex;
@@ -126,32 +195,80 @@ useIntervalFn(() => healthStore.checkAll(), HEALTH_CHECK_INTERVAL)
   gap: 8px;
 }
 .filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   border-radius: var(--radius-full);
   border: 1px solid var(--color-border);
-  padding: 4px 12px;
+  padding: 5px 13px;
   font-size: 12px;
   font-weight: 500;
   color: var(--color-text-secondary);
-  background: none;
+  background: var(--fill-soft);
   cursor: pointer;
-  transition: all 0.15s;
+  transition: border-color 0.15s, background 0.15s, color 0.15s, transform 0.1s;
+  -webkit-tap-highlight-color: transparent;
 }
 .filter-chip:hover {
   border-color: var(--color-border-hover);
+  color: var(--color-text);
+}
+.filter-chip:active {
+  transform: scale(0.97);
 }
 .filter-chip.active {
-  border-color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
-  color: var(--color-accent);
+  --chip: var(--color-accent);
+  border-color: color-mix(in srgb, var(--chip) 55%, transparent);
+  background: color-mix(in srgb, var(--chip) 14%, transparent);
+  color: var(--chip);
+}
+.chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 .filter-divider {
-  color: var(--color-border);
-  margin: 0 8px;
+  width: 1px;
+  align-self: stretch;
+  background: var(--color-border);
+  margin: 2px 6px;
+}
+.result-count {
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--color-text-muted);
 }
 .center-state {
   display: flex;
   justify-content: center;
   padding: 80px 0;
+}
+.center-state.empty {
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.empty-icon {
+  width: 40px;
+  height: 40px;
+  color: var(--color-text-muted);
+  opacity: 0.5;
+}
+.reset-btn {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--fill-soft);
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+.reset-btn:hover {
+  border-color: var(--color-border-hover);
+  color: var(--color-text);
 }
 .error-box {
   border-radius: var(--radius-md);
