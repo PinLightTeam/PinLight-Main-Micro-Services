@@ -141,3 +141,27 @@ func toPopularCategoriesResponse(data *markstat.PopularCategoriesResponse) []*Po
 	}
 	return res
 }
+
+// GetUserLikesReceived — лайки, полученные пользователем на его метках.
+func (c *Client) GetUserLikesReceived(ctx context.Context, userID uint) (int64, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.api.GetUserLikesReceived(ctx, &markstat.UserEngagementRequest{UserId: uint64(userID)})
+	if err != nil {
+		return 0, wrapErr(err)
+	}
+	return resp.GetCount(), nil
+}
+
+// GetUserSharesReceived — репосты меток пользователя.
+func (c *Client) GetUserSharesReceived(ctx context.Context, userID uint) (int64, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.api.GetUserSharesReceived(ctx, &markstat.UserEngagementRequest{UserId: uint64(userID)})
+	if err != nil {
+		return 0, wrapErr(err)
+	}
+	return resp.GetCount(), nil
+}

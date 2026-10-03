@@ -9,6 +9,7 @@ import (
 	"time"
 
 	pb "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/user"
+	"github.com/RealTimeMap/RealTimeMap-backend/pkg/rbac"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
@@ -58,6 +59,26 @@ func (c *Client) GetUserByID(ctx context.Context, id int64) (*User, error) {
 		Email:       resp.GetEmail(),
 		IsSuperuser: resp.GetIsSuperuser(),
 	}, nil
+}
+
+// RegisterPermissions объявляет права сервиса в каталоге RBAC. Идемпотентно.
+func (c *Client) RegisterPermissions(ctx context.Context, service string, perms []rbac.Permission) (int, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	req := &pb.RegisterPermissionsRequest{
+		Service:     service,
+		Permissions: make([]*pb.PermissionDefinition, 0, len(perms)),
+	}
+	for _, p := range perms {
+		req.Permissions = append(req.Permissions, &pb.PermissionDefinition{Code: p.Code, Description: p.Description})
+	}
+
+	resp, err := c.api.RegisterPermissions(ctx, req)
+	if err != nil {
+		return 0, wrapErr(err)
+	}
+	return int(resp.GetRegistered()), nil
 }
 
 // wrapErr переводит grpc-коды в доменные ошибки пакета.
