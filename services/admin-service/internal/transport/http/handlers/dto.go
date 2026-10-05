@@ -1,10 +1,12 @@
 package handlers
 
 import (
+	"encoding/json"
 	"time"
 
 	transport "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
 	usercases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/user"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/attraction"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/category"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/mark"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/user"
@@ -298,4 +300,109 @@ func mapMark(m mark.Mark) MarkResponse {
 
 func mapMarks(items []mark.Mark) []MarkResponse {
 	return transport.Map(items, mapMark)
+}
+
+// AttractionResponse — достопримечательность для панели.
+//
+// Слайдов здесь нет, только их число: список показывает наполненность,
+// а не содержимое.
+type AttractionResponse struct {
+	ID       string `json:"id"`
+	Slug     string `json:"slug"`
+	Name     string `json:"name"`
+	City     string `json:"city"`
+	Category string `json:"category"`
+	Status   string `json:"status"`
+
+	Latitude  float64 `json:"latitude"`
+	Longitude float64 `json:"longitude"`
+
+	SlidesCount uint `json:"slidesCount"`
+
+	CreatedAt string `json:"createdAt,omitempty"`
+	UpdatedAt string `json:"updatedAt,omitempty"`
+}
+
+func mapAttraction(a attraction.Attraction) AttractionResponse {
+	return AttractionResponse{
+		ID:       a.ID,
+		Slug:     a.Slug,
+		Name:     a.Name,
+		City:     a.City,
+		Category: a.Category,
+		Status:   a.Status,
+
+		Latitude:  a.Latitude,
+		Longitude: a.Longitude,
+
+		SlidesCount: a.SlidesCount,
+
+		CreatedAt: a.CreatedAt,
+		UpdatedAt: a.UpdatedAt,
+	}
+}
+
+func mapAttractions(items []attraction.Attraction) []AttractionResponse {
+	return transport.Map(items, mapAttraction)
+}
+
+// SlideBlockResponse — блок слайда. Content отдаётся сырым JSON
+// (json.RawMessage), а не строкой: иначе панель получила бы объект,
+// экранированный внутрь строки, и разбирала бы его вторым json.parse.
+type SlideBlockResponse struct {
+	ID        string          `json:"id"`
+	Position  uint            `json:"position"`
+	BlockType string          `json:"blockType"`
+	Content   json.RawMessage `json:"content"`
+}
+
+type SlideResponse struct {
+	ID         string               `json:"id"`
+	Position   uint                 `json:"position"`
+	DurationMs uint                 `json:"durationMs"`
+	Blocks     []SlideBlockResponse `json:"blocks"`
+}
+
+// AttractionDetailResponse — карточка вместе со слайдами. Поля самого
+// объекта подняты наверх, а не вложены: панели удобнее читать плоско,
+// и это тот же вид, что у строки списка.
+type AttractionDetailResponse struct {
+	AttractionResponse
+	Slides []SlideResponse `json:"slides"`
+}
+
+func mapAttractionDetail(d attraction.Detail) AttractionDetailResponse {
+	slides := make([]SlideResponse, 0, len(d.Slides))
+	for _, slide := range d.Slides {
+		blocks := make([]SlideBlockResponse, 0, len(slide.Blocks))
+		for _, block := range slide.Blocks {
+			blocks = append(blocks, SlideBlockResponse{
+				ID:        block.ID,
+				Position:  block.Position,
+				BlockType: block.BlockType,
+				Content:   rawJSON(block.Content),
+			})
+		}
+		slides = append(slides, SlideResponse{
+			ID:         slide.ID,
+			Position:   slide.Position,
+			DurationMs: slide.DurationMs,
+			Blocks:     blocks,
+		})
+	}
+
+	return AttractionDetailResponse{
+		AttractionResponse: mapAttraction(d.Attraction),
+		Slides:             slides,
+	}
+}
+
+// rawJSON отдаёт содержимое блока как есть. Пустое или испорченное
+// значение подменяем на {}, иначе ответ целиком перестанет быть
+// валидным JSON из-за одного блока.
+func rawJSON(value string) json.RawMessage {
+	if value == "" || !json.Valid([]byte(value)) {
+		return json.RawMessage(`{}`)
+	}
+	return json.RawMessage(value)
 }

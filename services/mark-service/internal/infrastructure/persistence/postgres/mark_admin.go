@@ -59,8 +59,14 @@ func (r *MarkAdminRepository) scope(filter mark.AdminFilter) func(*gorm.DB) *gor
 }
 
 // escapeLike обезвреживает подстановочные символы в пользовательском вводе.
+//
+// Сам backslash тоже удваивается, и это не формальность: при ESCAPE '\'
+// одиночный backslash из ввода экранирует следующий символ, поэтому поиск
+// «C:\x» не находил текст «C:\x», а ввод, оканчивающийся на
+// backslash, давал недопустимый паттерн. NewReplacer не перечитывает
+// уже подставленное, поэтому порядок правил на результат не влияет.
 func escapeLike(value string) string {
-	replacer := strings.NewReplacer(`\`, `\`, `%`, `\%`, `_`, `\_`)
+	replacer := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 	return replacer.Replace(value)
 }
 

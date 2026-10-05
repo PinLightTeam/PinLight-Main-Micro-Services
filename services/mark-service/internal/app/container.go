@@ -9,6 +9,7 @@ import (
 	"github.com/RealTimeMap/RealTimeMap-backend/pkg/storage"
 	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/producer"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app/use_cases/attraction"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app/use_cases/attraction_admin"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app/use_cases/category"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app/use_cases/group"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app/use_cases/mark_action"
@@ -23,6 +24,7 @@ import (
 	personalsrv "github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/personal"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/infrastructure/asyncstorage"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/infrastructure/persistence/postgres"
+	grpcattractionadmin "github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/transport/grpc/attractionadmin"
 	grpccategory "github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/transport/grpc/categoryadmin"
 	grpcmarkadmin "github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/transport/grpc/markadmin"
 	grpcstat "github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/transport/grpc/stats"
@@ -41,13 +43,15 @@ type Container struct {
 	GroupUseCases           *group.Application
 	PersonalUseCases        *personal.Application
 	AttractionUseCases      *attraction.Application
+	AttractionAdminUseCases *attraction_admin.Application
 	MarkAdminUseCases       *mark_admin.Application
 
 	// grpc
-	MarkStatServer      *grpcstat.Handler
-	CategoryAdminServer *grpccategory.Handler
-	MarkAdminServer     *grpcmarkadmin.Handler
-	Logger              *zap.Logger
+	MarkStatServer        *grpcstat.Handler
+	CategoryAdminServer   *grpccategory.Handler
+	MarkAdminServer       *grpcmarkadmin.Handler
+	AttractionAdminServer *grpcattractionadmin.Handler
+	Logger                *zap.Logger
 
 	// UploadPool — фоновая загрузка фото в S3. Должен быть в runner, чтобы при
 	// остановке сервиса очередь успела долиться.
@@ -105,6 +109,7 @@ func MustContainer(cfg *config.Config, db *gorm.DB, log *zap.Logger) *Container 
 	personalRepo := postgres.NewPgPersonalMarkRepository(db, log)
 	revisionRepo := postgres.NewPgRevisionRepository(db, log)
 	attractionRepo := postgres.NewPgAttractionRepostiroty(db, log)
+	attractionAdminRepo := postgres.NewAttractionAdminRepository(db, log)
 	// Создание доменных сервисов
 	statService := mark.NewStatService(statRepo, log)
 	markService := mark.NewService(markRepo, categoryRepo, store, log)
@@ -189,6 +194,22 @@ func MustContainer(cfg *config.Config, db *gorm.DB, log *zap.Logger) *Container 
 		Get:  mark_admin.NewGetMarkHandler(markAdminRepo, log),
 	}
 
+	// Справочник достопримечательностей в панели: пока только чтение.
+	// Список идёт через отдельный репозиторий (страница со счётчиком
+	// слайдов), а карточка — через доменный репозиторий: он уже умеет
+	// отдавать объект в любом статусе, включая черновик.
+	// Чтение — через свой репозиторий (страница со счётчиком слайдов)
+	// и доменный репозиторий для карточки: он отдаёт объект в любом
+	// статусе, включая черновик. Запись — через доменный сервис: там уже
+	// лежат проверки slug, координат, позиций слайдов и типов блоков.
+	attractionAdminCases := &attraction_admin.Application{
+		List:   attraction_admin.NewListAttractionsHandler(attractionAdminRepo, log),
+		Get:    attraction_admin.NewGetAttractionHandler(attractionRepo, log),
+		Create: attraction_admin.NewCreateHandler(attractionSrv, log),
+		Update: attraction_admin.NewUpdateHandler(attractionSrv, log),
+		Delete: attraction_admin.NewDeleteHandler(attractionSrv, log),
+	}
+
 	// добавление
 	return &Container{
 		DB: db,
@@ -205,6 +226,8 @@ func MustContainer(cfg *config.Config, db *gorm.DB, log *zap.Logger) *Container 
 		GroupUseCases:           groupCases,
 		PersonalUseCases:        personalUseCases,
 		AttractionUseCases:      attractionUseCases,
+		AttractionAdminUseCases: attractionAdminCases,
+		AttractionAdminServer:   grpcattractionadmin.NewHandler(attractionAdminCases, log),
 
 		Logger: log,
 

@@ -27,6 +27,15 @@ var (
 		return apperror.NewInvalidFormatError("geom", "lon [-180..180], lat [-90..90]", []float64{lon, lat})
 	}
 
+	// ErrUnknownSortField — панель прислала поле, по которому сортировать
+	// нельзя. Отвечаем ошибкой, а не молча сортируем по умолчанию:
+	// иначе пользователь увидит не тот порядок, который выбрал.
+	ErrUnknownSortField = func(field string) apperror.DomainError {
+		return apperror.NewFieldValidationError(
+			"sortBy", "unknown sort field", "invalid_value", field,
+		)
+	}
+
 	ErrStatusInvalid = func(value string) apperror.DomainError {
 		return apperror.NewInvalidFormatError("status", "draft|published|archived", value)
 	}
@@ -43,3 +52,12 @@ var (
 		return apperror.NewFieldValidationError(field, "duplicate position", "value_error.duplicate", position)
 	}
 )
+
+// ErrCoordinatesIncomplete — пришла одна координата из двух. Точку по ней
+// не собрать, а подставить прежнюю значило бы передвинуть объект не туда,
+// куда просили.
+var ErrCoordinatesIncomplete = func() apperror.DomainError {
+	return apperror.NewFieldValidationError(
+		"latitude", "latitude and longitude must be sent together", "value_error.incomplete", nil,
+	)
+}

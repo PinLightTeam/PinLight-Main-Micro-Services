@@ -53,6 +53,7 @@ func main() {
 		markstat.RegisterMarkStatsServiceServer(s, container.MarkStatServer)
 		markadmin.RegisterCategoryAdminServiceServer(s, container.CategoryAdminServer)
 		markadmin.RegisterMarkAdminServiceServer(s, container.MarkAdminServer)
+		markadmin.RegisterAttractionAdminServiceServer(s, container.AttractionAdminServer)
 	})
 	if err != nil {
 		log.Fatal("Failed to start Mark Service", zap.Error(err))
