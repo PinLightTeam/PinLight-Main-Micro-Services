@@ -34,6 +34,13 @@ func RegisterRoutes(g *gin.Engine, di *app.Container) {
 		})
 	}
 
+	if di.AttractionCases != nil {
+		handlers.NewAttractionHandler(api, handlers.AttractionHandlerDeps{
+			Logger:  di.Logger,
+			UseCase: di.AttractionCases,
+		})
+	}
+
 	g.GET("/admin/health", func(c *gin.Context) {
 		if !di.Auth.Healthy() {
 			c.JSON(nethttp.StatusServiceUnavailable, gin.H{"status": "unhealthy", "service": "admin-service"})

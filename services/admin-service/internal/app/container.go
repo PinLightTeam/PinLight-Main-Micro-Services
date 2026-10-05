@@ -8,6 +8,7 @@ import (
 	markclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/stats/mark"
 	userclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/user"
 	"github.com/RealTimeMap/RealTimeMap-backend/pkg/rbac"
+	attractioncases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/attraction"
 	categorycases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/category"
 	markcases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/mark"
 	usercases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/user"
@@ -20,10 +21,11 @@ import (
 )
 
 type Container struct {
-	UserCases     *usercases.Application
-	CategoryCases *categorycases.Application
-	MarkCases     *markcases.Application
-	Logger        *zap.Logger
+	UserCases       *usercases.Application
+	CategoryCases   *categorycases.Application
+	MarkCases       *markcases.Application
+	AttractionCases *attractioncases.Application
+	Logger          *zap.Logger
 
 	Auth *auth.Client
 
@@ -94,6 +96,7 @@ func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
 		categoriesClient *markadminclient.Client
 		categoryCases    *categorycases.Application
 		markCases        *markcases.Application
+		attractionCases  *attractioncases.Application
 	)
 	if addr := cfg.MarkAdmin.Address; addr != "" {
 		categoriesClient, err = markadminclient.NewClient(markadminclient.Config{
@@ -103,6 +106,15 @@ func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
 		if err != nil {
 			logger.Warn("category admin client unavailable", zap.Error(err))
 		} else {
+			attractionsProvider := grpcmarkadmin.NewAttractions(categoriesClient)
+			attractionCases = &attractioncases.Application{
+				List:   attractioncases.NewListHandler(attractionsProvider, logger),
+				Get:    attractioncases.NewGetHandler(attractionsProvider, logger),
+				Create: attractioncases.NewCreateHandler(attractionsProvider, logger),
+				Update: attractioncases.NewUpdateHandler(attractionsProvider, logger),
+				Delete: attractioncases.NewDeleteHandler(attractionsProvider, logger),
+			}
+
 			marksProvider := grpcmarkadmin.NewMarks(categoriesClient)
 			markCases = &markcases.Application{
 				List: markcases.NewListHandler(marksProvider, logger),
@@ -121,8 +133,9 @@ func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
 	}
 
 	return &Container{
-		CategoryCases: categoryCases,
-		MarkCases:     markCases,
+		CategoryCases:   categoryCases,
+		MarkCases:       markCases,
+		AttractionCases: attractionCases,
 		UserCases: &usercases.Application{
 			List: usercases.NewListUsersHandler(authClient, authClient, logger),
 			Get:  usercases.NewGetUserHandler(authClient, authClient, authClient, logger),
