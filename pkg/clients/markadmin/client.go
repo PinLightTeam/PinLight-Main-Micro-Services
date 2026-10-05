@@ -22,9 +22,11 @@ type Config struct {
 type Client struct {
 	conn *grpc.ClientConn
 	api  pb.CategoryAdminServiceClient
-	// Метки и категории живут в одном сервисе — одно соединение на оба.
-	marks   pb.MarkAdminServiceClient
-	timeout time.Duration
+	// Метки, категории и достопримечательности живут в одном сервисе —
+	// одно соединение на всех.
+	marks       pb.MarkAdminServiceClient
+	attractions pb.AttractionAdminServiceClient
+	timeout     time.Duration
 }
 
 func NewClient(cfg Config) (*Client, error) {
@@ -33,10 +35,11 @@ func NewClient(cfg Config) (*Client, error) {
 		return nil, fmt.Errorf("could not connect to CategoryAdminService: %w", err)
 	}
 	return &Client{
-		conn:    conn,
-		api:     pb.NewCategoryAdminServiceClient(conn),
-		marks:   pb.NewMarkAdminServiceClient(conn),
-		timeout: cfg.Timeout,
+		conn:        conn,
+		api:         pb.NewCategoryAdminServiceClient(conn),
+		marks:       pb.NewMarkAdminServiceClient(conn),
+		attractions: pb.NewAttractionAdminServiceClient(conn),
+		timeout:     cfg.Timeout,
 	}, nil
 }
 
