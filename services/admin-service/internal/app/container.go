@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 
+	commentadminclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/commentadmin"
 	markadminclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/markadmin"
 	progressclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/progress"
 	markclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/stats/mark"
@@ -10,10 +11,12 @@ import (
 	"github.com/RealTimeMap/RealTimeMap-backend/pkg/rbac"
 	attractioncases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/attraction"
 	categorycases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/category"
+	commentcases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/comment"
 	markcases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/mark"
 	usercases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/user"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/config"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/grpc/auth"
+	grpccommentadmin "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/grpc/commentadmin"
 	grpcmarkadmin "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/grpc/markadmin"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/grpc/stats"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/permission"
@@ -24,6 +27,7 @@ type Container struct {
 	UserCases       *usercases.Application
 	CategoryCases   *categorycases.Application
 	MarkCases       *markcases.Application
+	CommentCases    *commentcases.Application
 	AttractionCases *attractioncases.Application
 	Logger          *zap.Logger
 
@@ -33,6 +37,7 @@ type Container struct {
 	marks      *markclient.Client
 	progress   *progressclient.Client
 	categories *markadminclient.Client
+	comments   *commentadminclient.Client
 	cancel     context.CancelFunc
 }
 
@@ -119,6 +124,10 @@ func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
 			markCases = &markcases.Application{
 				List: markcases.NewListHandler(marksProvider, logger),
 				Get:  markcases.NewGetHandler(marksProvider, logger),
+
+				SetHidden: markcases.NewSetHiddenHandler(marksProvider, logger),
+				Delete:    markcases.NewDeleteHandler(marksProvider, logger),
+				Restore:   markcases.NewRestoreHandler(marksProvider, logger),
 			}
 
 			provider := grpcmarkadmin.NewCategories(categoriesClient)
@@ -132,8 +141,34 @@ func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
 		}
 	}
 
+	// Комментарии: отдельный сервис и отдельное соединение. Пустой адрес
+	// выключает раздел — метка откроется без ленты, а не упадёт.
+	var (
+		commentsClient *commentadminclient.Client
+		commentCases   *commentcases.Application
+	)
+	if addr := cfg.CommentAdmin.Address; addr != "" {
+		commentsClient, err = commentadminclient.NewClient(commentadminclient.Config{
+			Address: addr,
+			Timeout: cfg.CommentAdmin.Timeout,
+		})
+		if err != nil {
+			logger.Warn("comment admin client unavailable", zap.Error(err))
+		} else {
+			provider := grpccommentadmin.NewComments(commentsClient)
+			commentCases = &commentcases.Application{
+				List:    commentcases.NewListHandler(provider, logger),
+				Remove:  commentcases.NewRemoveHandler(provider, logger),
+				Restore: commentcases.NewRestoreHandler(provider, logger),
+			}
+		}
+	} else {
+		logger.Warn("comment admin address is empty, comments section disabled")
+	}
+
 	return &Container{
 		CategoryCases:   categoryCases,
+		CommentCases:    commentCases,
 		MarkCases:       markCases,
 		AttractionCases: attractionCases,
 		UserCases: &usercases.Application{
@@ -149,6 +184,7 @@ func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
 		marks:      marksClient,
 		progress:   progressClient,
 		categories: categoriesClient,
+		comments:   commentsClient,
 		cancel:     cancel,
 	}, nil
 }
@@ -164,6 +200,9 @@ func (c *Container) Close() error {
 	}
 	if c.categories != nil {
 		_ = c.categories.Close()
+	}
+	if c.comments != nil {
+		_ = c.comments.Close()
 	}
 	return c.Auth.Close()
 }

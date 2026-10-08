@@ -27,8 +27,15 @@ type MarkHandler struct {
 	logger *zap.Logger
 }
 
-// NewMarkHandler регистрирует раздел меток. Только чтение: модерации
-// меток в панели нет — решение по продукту.
+// NewMarkHandler регистрирует раздел меток.
+//
+// Модерация требует отдельного права: список открывают многие, а снимать
+// метки с карты и удалять их доверено не всем.
+//
+// Скрытие — PATCH одного флага, а не POST /hide и POST /unhide: оба
+// действия меняют одно и то же состояние, и парой путей их различать
+// незачем. Удаление и восстановление, наоборот, разведены по методам:
+// DELETE уже значит «удалить», и восстановление ему не парно.
 func NewMarkHandler(g *gin.RouterGroup, deps MarkHandlerDeps) {
 	h := &MarkHandler{useCase: deps.UseCase, logger: deps.Logger}
 
@@ -36,7 +43,22 @@ func NewMarkHandler(g *gin.RouterGroup, deps MarkHandlerDeps) {
 	{
 		r.GET("", auth.RequirePermission(permission.MarkRead), h.List)
 		r.GET("/:id", auth.RequirePermission(permission.MarkRead), h.Get)
+		r.PATCH("/:id", auth.RequirePermission(permission.MarkModerate), h.Update)
+		r.DELETE("/:id", auth.RequirePermission(permission.MarkModerate), h.Delete)
+		r.POST("/:id/restore", auth.RequirePermission(permission.MarkModerate), h.Restore)
 	}
+}
+
+// updateMarkRequest — правка метки из панели.
+//
+// Указатель с required: без него пропущенное поле превратилось бы в false
+// и пустое тело означало бы «показать метку». Так опечатка в имени поля
+// отвергается, а не выполняется как обратное действие.
+//
+// Больше менять нечего намеренно: название, описание и координаты — это
+// содержимое, которое написал автор, и панель его не переписывает.
+type updateMarkRequest struct {
+	IsHidden *bool `json:"isHidden" binding:"required"`
 }
 
 type markURI struct {
@@ -54,8 +76,14 @@ type listMarksQuery struct {
 	IsEnded    *bool  `form:"isEnded"`
 	// oneof перечисляет поля явно: неизвестное значение отвергается здесь,
 	// не доходя до mark-service.
-	SortBy   string `form:"sortBy" binding:"omitempty,oneof=markName category author likes shares status createdAt"`
+	SortBy   string `form:"sortBy" binding:"omitempty,oneof=markName category author likes shares status createdAt hidden"`
 	SortDesc bool   `form:"sortDesc"`
+	// Скрытые метки: не присланное поле не фильтрует.
+	IsHidden *bool `form:"isHidden"`
+	// Удалённые метки. По умолчанию их не видно — их показывают, чтобы
+	// восстановить, и в обычном списке они только мешают.
+	IncludeDeleted bool `form:"includeDeleted"`
+	OnlyDeleted    bool `form:"onlyDeleted"`
 }
 
 func (h *MarkHandler) List(c *gin.Context) {
@@ -66,14 +94,17 @@ func (h *MarkHandler) List(c *gin.Context) {
 	}
 
 	page, err := h.useCase.List.Handle(c.Request.Context(), mark.ListParams{
-		Page:       query.Page,
-		PageSize:   query.PageSize,
-		Search:     query.Search,
-		CategoryID: query.CategoryID,
-		UserID:     query.UserID,
-		IsEnded:    query.IsEnded,
-		SortBy:     query.SortBy,
-		SortDesc:   query.SortDesc,
+		Page:           query.Page,
+		PageSize:       query.PageSize,
+		Search:         query.Search,
+		CategoryID:     query.CategoryID,
+		UserID:         query.UserID,
+		IsEnded:        query.IsEnded,
+		IsHidden:       query.IsHidden,
+		IncludeDeleted: query.IncludeDeleted,
+		OnlyDeleted:    query.OnlyDeleted,
+		SortBy:         query.SortBy,
+		SortDesc:       query.SortDesc,
 	})
 	if err != nil {
 		middleware.HandleError(c, err, h.logger)
@@ -95,6 +126,61 @@ func (h *MarkHandler) Get(c *gin.Context) {
 	}
 
 	item, err := h.useCase.Get.Handle(c.Request.Context(), uri.ID)
+	if err != nil {
+		middleware.HandleError(c, err, h.logger)
+		return
+	}
+	c.JSON(http.StatusOK, mapMark(item))
+}
+
+// Update меняет состояние метки. Сейчас это только скрытие с карты.
+func (h *MarkHandler) Update(c *gin.Context) {
+	var uri markURI
+	if err := c.ShouldBindUri(&uri); err != nil {
+		validation.AbortWithBindingError(c, err)
+		return
+	}
+
+	var req updateMarkRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		validation.AbortWithBindingError(c, err)
+		return
+	}
+
+	item, err := h.useCase.SetHidden.Handle(c.Request.Context(), uri.ID, *req.IsHidden)
+	if err != nil {
+		middleware.HandleError(c, err, h.logger)
+		return
+	}
+	c.JSON(http.StatusOK, mapMark(item))
+}
+
+// Delete удаляет метку мягко: данные остаются, и её можно восстановить
+// через POST /marks/:id/restore.
+func (h *MarkHandler) Delete(c *gin.Context) {
+	var uri markURI
+	if err := c.ShouldBindUri(&uri); err != nil {
+		validation.AbortWithBindingError(c, err)
+		return
+	}
+
+	if err := h.useCase.Delete.Handle(c.Request.Context(), uri.ID); err != nil {
+		middleware.HandleError(c, err, h.logger)
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
+
+// Restore возвращает удалённую метку. Отдаёт её целиком: статус считается
+// по сроку показа, и восстановленная метка может оказаться завершённой.
+func (h *MarkHandler) Restore(c *gin.Context) {
+	var uri markURI
+	if err := c.ShouldBindUri(&uri); err != nil {
+		validation.AbortWithBindingError(c, err)
+		return
+	}
+
+	item, err := h.useCase.Restore.Handle(c.Request.Context(), uri.ID)
 	if err != nil {
 		middleware.HandleError(c, err, h.logger)
 		return

@@ -11,8 +11,14 @@ const (
 	// список нужен и для фильтров, а правка — только администратору.
 	CategoryRead   = "admin.category.read"
 	CategoryManage = "admin.category.manage"
-	// Метки: только чтение — модерации меток в панели нет.
-	MarkRead = "admin.mark.read"
+	// Метки: чтение отдельно от модерации — список открывают многие,
+	// а снимать метки с карты и удалять их доверено не всем.
+	MarkRead     = "admin.mark.read"
+	MarkModerate = "admin.mark.moderate"
+	// Комментарии: чтение отдельно от модерации — ленту под меткой
+	// смотрят многие, а снимать комментарии доверено не всем.
+	CommentRead     = "admin.comment.read"
+	CommentModerate = "admin.comment.moderate"
 	// Достопримечательности: чтение отдельно от управления — справочник
 	// виден всем, кто открывает раздел, а наполнять карту доверено не всем.
 	AttractionRead   = "admin.attraction.read"
@@ -24,6 +30,9 @@ var All = []rbac.Permission{
 	{Code: CategoryRead, Description: "Админ-панель: просмотр категорий меток"},
 	{Code: CategoryManage, Description: "Админ-панель: создание, изменение и удаление категорий меток"},
 	{Code: MarkRead, Description: "Админ-панель: список и карточка публичных меток"},
+	{Code: MarkModerate, Description: "Админ-панель: скрытие, удаление и восстановление меток"},
+	{Code: CommentRead, Description: "Админ-панель: просмотр комментариев под метками"},
+	{Code: CommentModerate, Description: "Админ-панель: снятие и восстановление комментариев"},
 	{Code: AttractionRead, Description: "Админ-панель: справочник достопримечательностей"},
 	{Code: AttractionManage, Description: "Админ-панель: создание, изменение и удаление достопримечательностей"},
 }

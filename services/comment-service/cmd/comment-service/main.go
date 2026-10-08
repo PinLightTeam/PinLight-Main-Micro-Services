@@ -2,10 +2,13 @@ package main
 
 import (
 	"go.uber.org/zap"
+	"google.golang.org/grpc"
 
 	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database"
 	"github.com/RealTimeMap/RealTimeMap-backend/pkg/logger"
+	commentadminpb "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/commentadmin"
 	"github.com/RealTimeMap/RealTimeMap-backend/pkg/runner"
+	grpcserver "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/grpc"
 	httpserver "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
 	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/consumer"
 	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/userdeleted"
@@ -49,6 +52,20 @@ func main() {
 	httptransport.RegisterRoutes(httpServer.Router(), container)
 
 	servers := []runner.Server{httpServer}
+
+	// gRPC поднимается только с заданным портом: без него сервис
+	// остаётся чисто HTTP-шным, как и был, а не падает на нулевом порту.
+	if cfg.GrpcServer.Port != 0 {
+		grpcServer, err := grpcserver.NewServer(cfg.GrpcServer, log, func(s *grpc.Server) {
+			commentadminpb.RegisterCommentAdminServiceServer(s, container.CommentAdminSrv)
+		})
+		if err != nil {
+			log.Fatal("Failed to start Comment Service gRPC", zap.Error(err))
+		}
+		servers = append(servers, grpcServer)
+	} else {
+		log.Warn("gRPC server disabled: admin panel will not see comments")
+	}
 	if cfg.Kafka.Enabled && len(cfg.Kafka.Brokers) > 0 && len(cfg.Kafka.Topics) > 0 {
 		servers = append(servers, consumer.New(
 			consumer.DefaultConfig().

@@ -486,6 +486,1470 @@
         "forbidden",
         "not-found"
       ]
+    },
+    {
+      "id": "admin-marks-list",
+      "method": "GET",
+      "path": "/api/v2/admin/marks",
+      "summary": "Список меток",
+      "description": "Публичные метки для админ-панели с поиском, фильтрами и счётчиками. admin-service данных не хранит: он ходит в mark-service по gRPC. Требует право admin.mark.read, иначе 403. Личные метки и переписка пользователей сюда не попадают.",
+      "tags": [
+        "Метки"
+      ],
+      "auth": true,
+      "pagination": "page",
+      "parameters": [
+        {
+          "name": "search",
+          "type": "string",
+          "required": false,
+          "location": "query",
+          "description": "Подстрока названия или описания, регистр не важен (до 128 символов)"
+        },
+        {
+          "name": "categoryId",
+          "type": "integer",
+          "required": false,
+          "location": "query",
+          "description": "Только метки этой категории"
+        },
+        {
+          "name": "userId",
+          "type": "integer",
+          "required": false,
+          "location": "query",
+          "description": "Только метки этого автора"
+        },
+        {
+          "name": "isEnded",
+          "type": "boolean",
+          "required": false,
+          "location": "query",
+          "description": "Только завершённые либо только действующие. Завершённость считается по сроку показа, а не по колонке is_ended. Не присланный параметр не фильтрует"
+        },
+        {
+          "name": "isHidden",
+          "type": "boolean",
+          "required": false,
+          "location": "query",
+          "description": "Только снятые модератором либо только показанные"
+        },
+        {
+          "name": "includeDeleted",
+          "type": "boolean",
+          "required": false,
+          "location": "query",
+          "description": "Показать и удалённые метки вместе с остальными. По умолчанию удалённых не видно"
+        },
+        {
+          "name": "onlyDeleted",
+          "type": "boolean",
+          "required": false,
+          "location": "query",
+          "description": "Только удалённые — чтобы было что восстановить. Сильнее includeDeleted"
+        },
+        {
+          "name": "sortBy",
+          "type": "string",
+          "required": false,
+          "location": "query",
+          "description": "Поле сортировки. Не присланное — порядок по умолчанию: новые метки сверху (created_at по убыванию). Неизвестное значение отвергается, а не игнорируется молча",
+          "enum": [
+            "markName",
+            "category",
+            "author",
+            "likes",
+            "shares",
+            "status",
+            "createdAt",
+            "hidden"
+          ]
+        },
+        {
+          "name": "sortDesc",
+          "type": "boolean",
+          "required": false,
+          "location": "query",
+          "description": "По убыванию. Учитывается только вместе с sortBy: у порядка по умолчанию направление своё"
+        }
+      ],
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Страница меток и общее число по фильтру",
+          "schema": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": true,
+              "description": "ID метки"
+            },
+            {
+              "name": "markName",
+              "type": "string",
+              "required": true,
+              "description": "Название"
+            },
+            {
+              "name": "additionalInfo",
+              "type": "string",
+              "required": false,
+              "description": "Описание (отсутствует, если автор его не оставил)"
+            },
+            {
+              "name": "userId",
+              "type": "integer",
+              "required": true,
+              "description": "ID автора"
+            },
+            {
+              "name": "userName",
+              "type": "string",
+              "required": true,
+              "description": "Имя автора: лежит в самой метке, отдельного запроса не требует"
+            },
+            {
+              "name": "categoryId",
+              "type": "integer",
+              "required": true,
+              "description": "ID категории"
+            },
+            {
+              "name": "categoryName",
+              "type": "string",
+              "required": false,
+              "description": "Название категории"
+            },
+            {
+              "name": "categoryColor",
+              "type": "string",
+              "required": false,
+              "description": "Цвет категории, #RRGGBB"
+            },
+            {
+              "name": "categoryIcon",
+              "type": "string",
+              "required": false,
+              "description": "Иконка категории"
+            },
+            {
+              "name": "createdAt",
+              "type": "string",
+              "required": false,
+              "description": "Дата создания (RFC3339, UTC)"
+            },
+            {
+              "name": "startAt",
+              "type": "string",
+              "required": false,
+              "description": "Начало показа (RFC3339, UTC)"
+            },
+            {
+              "name": "endAt",
+              "type": "string",
+              "required": false,
+              "description": "Конец показа (RFC3339, UTC)"
+            },
+            {
+              "name": "isTemp",
+              "type": "boolean",
+              "required": true,
+              "description": "Временная метка: живёт час с момента создания"
+            },
+            {
+              "name": "isEnded",
+              "type": "boolean",
+              "required": true,
+              "description": "Завершена на момент ответа: либо погашена досрочно, либо истёк срок показа. Считается при каждом запросе — в базе колонка is_ended значит только «погашена досрочно» и по сроку не пересчитывается"
+            },
+            {
+              "name": "isHidden",
+              "type": "boolean",
+              "required": true,
+              "description": "Снята модератором: с карты убрана, в панели видна"
+            },
+            {
+              "name": "isDeleted",
+              "type": "boolean",
+              "required": true,
+              "description": "Удалена и живёт только для восстановления"
+            },
+            {
+              "name": "status",
+              "type": "string",
+              "required": true,
+              "description": "Статус на момент ответа. Отдельно от isEnded: отличает ещё не начавшуюся метку от действующей",
+              "enum": [
+                "active",
+                "ended",
+                "not_started"
+              ]
+            },
+            {
+              "name": "latitude",
+              "type": "number",
+              "required": true,
+              "description": "Широта"
+            },
+            {
+              "name": "longitude",
+              "type": "number",
+              "required": true,
+              "description": "Долгота"
+            },
+            {
+              "name": "likesCount",
+              "type": "integer",
+              "required": true,
+              "description": "Лайки (считаются по таблице реакций)"
+            },
+            {
+              "name": "sharedCount",
+              "type": "integer",
+              "required": true,
+              "description": "Репосты"
+            },
+            {
+              "name": "photosCount",
+              "type": "integer",
+              "required": true,
+              "description": "Число фотографий"
+            }
+          ]
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden"
+      ]
+    },
+    {
+      "id": "admin-marks-get",
+      "method": "GET",
+      "path": "/api/v2/admin/marks/{id}",
+      "summary": "Карточка метки",
+      "description": "Одна метка со счётчиками. Удалённую тоже отдаёт — иначе в панели не видно, что можно восстановить. Требует право admin.mark.read.",
+      "tags": [
+        "Метки"
+      ],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "location": "path",
+          "description": "ID метки"
+        }
+      ],
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Метка",
+          "schema": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": true,
+              "description": "ID метки"
+            },
+            {
+              "name": "markName",
+              "type": "string",
+              "required": true,
+              "description": "Название"
+            },
+            {
+              "name": "additionalInfo",
+              "type": "string",
+              "required": false,
+              "description": "Описание (отсутствует, если автор его не оставил)"
+            },
+            {
+              "name": "userId",
+              "type": "integer",
+              "required": true,
+              "description": "ID автора"
+            },
+            {
+              "name": "userName",
+              "type": "string",
+              "required": true,
+              "description": "Имя автора: лежит в самой метке, отдельного запроса не требует"
+            },
+            {
+              "name": "categoryId",
+              "type": "integer",
+              "required": true,
+              "description": "ID категории"
+            },
+            {
+              "name": "categoryName",
+              "type": "string",
+              "required": false,
+              "description": "Название категории"
+            },
+            {
+              "name": "categoryColor",
+              "type": "string",
+              "required": false,
+              "description": "Цвет категории, #RRGGBB"
+            },
+            {
+              "name": "categoryIcon",
+              "type": "string",
+              "required": false,
+              "description": "Иконка категории"
+            },
+            {
+              "name": "createdAt",
+              "type": "string",
+              "required": false,
+              "description": "Дата создания (RFC3339, UTC)"
+            },
+            {
+              "name": "startAt",
+              "type": "string",
+              "required": false,
+              "description": "Начало показа (RFC3339, UTC)"
+            },
+            {
+              "name": "endAt",
+              "type": "string",
+              "required": false,
+              "description": "Конец показа (RFC3339, UTC)"
+            },
+            {
+              "name": "isTemp",
+              "type": "boolean",
+              "required": true,
+              "description": "Временная метка: живёт час с момента создания"
+            },
+            {
+              "name": "isEnded",
+              "type": "boolean",
+              "required": true,
+              "description": "Завершена на момент ответа: либо погашена досрочно, либо истёк срок показа. Считается при каждом запросе — в базе колонка is_ended значит только «погашена досрочно» и по сроку не пересчитывается"
+            },
+            {
+              "name": "isHidden",
+              "type": "boolean",
+              "required": true,
+              "description": "Снята модератором: с карты убрана, в панели видна"
+            },
+            {
+              "name": "isDeleted",
+              "type": "boolean",
+              "required": true,
+              "description": "Удалена и живёт только для восстановления"
+            },
+            {
+              "name": "status",
+              "type": "string",
+              "required": true,
+              "description": "Статус на момент ответа. Отдельно от isEnded: отличает ещё не начавшуюся метку от действующей",
+              "enum": [
+                "active",
+                "ended",
+                "not_started"
+              ]
+            },
+            {
+              "name": "latitude",
+              "type": "number",
+              "required": true,
+              "description": "Широта"
+            },
+            {
+              "name": "longitude",
+              "type": "number",
+              "required": true,
+              "description": "Долгота"
+            },
+            {
+              "name": "likesCount",
+              "type": "integer",
+              "required": true,
+              "description": "Лайки (считаются по таблице реакций)"
+            },
+            {
+              "name": "sharedCount",
+              "type": "integer",
+              "required": true,
+              "description": "Репосты"
+            },
+            {
+              "name": "photosCount",
+              "type": "integer",
+              "required": true,
+              "description": "Число фотографий"
+            },
+            {
+              "name": "photos",
+              "type": "array",
+              "required": false,
+              "description": "Снимки метки для ручной модерации. Только в карточке: в списке приходит лишь photosCount, чтобы не тянуть ссылки на всю страницу. Записи без url отбрасываются, поэтому длина массива может быть меньше photosCount",
+              "children": [
+                {
+                  "name": "url",
+                  "type": "string",
+                  "required": true,
+                  "description": "Ссылка на файл"
+                },
+                {
+                  "name": "width",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Ширина в пикселях; отсутствует, если неизвестна"
+                },
+                {
+                  "name": "height",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Высота в пикселях; отсутствует, если неизвестна"
+                },
+                {
+                  "name": "mimeType",
+                  "type": "string",
+                  "required": false,
+                  "description": "MIME-тип вида image/jpeg"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
+        "not-found"
+      ]
+    },
+    {
+      "id": "admin-marks-update",
+      "method": "PATCH",
+      "path": "/api/v2/admin/marks/{id}",
+      "summary": "Снять метку с карты или вернуть",
+      "description": "Скрытая метка убрана с карты и из кластеров, но остаётся видна в панели и автору. Отдаёт метку в новом состоянии: панель перерисовывает строку по ответу, не делая второй запрос. Повторный вызов с тем же значением ничего не меняет и ошибкой не считается. Удалённую метку скрыть нельзя — сначала восстановить, иначе 409. Требует право admin.mark.moderate.",
+      "tags": [
+        "Метки"
+      ],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "location": "path",
+          "description": "ID метки"
+        }
+      ],
+      "requestBody": {
+        "description": "Название, описание и координаты не меняются намеренно: это содержимое, которое написал автор.",
+        "contentType": "application/json",
+        "schema": [
+          {
+            "name": "isHidden",
+            "type": "boolean",
+            "required": true,
+            "description": "true — снять с карты, false — вернуть. Поле обязательное: иначе пропуск означал бы «показать метку»"
+          }
+        ],
+        "example": {
+          "isHidden": true
+        }
+      },
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Метка в новом состоянии",
+          "schema": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": true,
+              "description": "ID метки"
+            },
+            {
+              "name": "markName",
+              "type": "string",
+              "required": true,
+              "description": "Название"
+            },
+            {
+              "name": "additionalInfo",
+              "type": "string",
+              "required": false,
+              "description": "Описание (отсутствует, если автор его не оставил)"
+            },
+            {
+              "name": "userId",
+              "type": "integer",
+              "required": true,
+              "description": "ID автора"
+            },
+            {
+              "name": "userName",
+              "type": "string",
+              "required": true,
+              "description": "Имя автора: лежит в самой метке, отдельного запроса не требует"
+            },
+            {
+              "name": "categoryId",
+              "type": "integer",
+              "required": true,
+              "description": "ID категории"
+            },
+            {
+              "name": "categoryName",
+              "type": "string",
+              "required": false,
+              "description": "Название категории"
+            },
+            {
+              "name": "categoryColor",
+              "type": "string",
+              "required": false,
+              "description": "Цвет категории, #RRGGBB"
+            },
+            {
+              "name": "categoryIcon",
+              "type": "string",
+              "required": false,
+              "description": "Иконка категории"
+            },
+            {
+              "name": "createdAt",
+              "type": "string",
+              "required": false,
+              "description": "Дата создания (RFC3339, UTC)"
+            },
+            {
+              "name": "startAt",
+              "type": "string",
+              "required": false,
+              "description": "Начало показа (RFC3339, UTC)"
+            },
+            {
+              "name": "endAt",
+              "type": "string",
+              "required": false,
+              "description": "Конец показа (RFC3339, UTC)"
+            },
+            {
+              "name": "isTemp",
+              "type": "boolean",
+              "required": true,
+              "description": "Временная метка: живёт час с момента создания"
+            },
+            {
+              "name": "isEnded",
+              "type": "boolean",
+              "required": true,
+              "description": "Завершена на момент ответа: либо погашена досрочно, либо истёк срок показа. Считается при каждом запросе — в базе колонка is_ended значит только «погашена досрочно» и по сроку не пересчитывается"
+            },
+            {
+              "name": "isHidden",
+              "type": "boolean",
+              "required": true,
+              "description": "Снята модератором: с карты убрана, в панели видна"
+            },
+            {
+              "name": "isDeleted",
+              "type": "boolean",
+              "required": true,
+              "description": "Удалена и живёт только для восстановления"
+            },
+            {
+              "name": "status",
+              "type": "string",
+              "required": true,
+              "description": "Статус на момент ответа. Отдельно от isEnded: отличает ещё не начавшуюся метку от действующей",
+              "enum": [
+                "active",
+                "ended",
+                "not_started"
+              ]
+            },
+            {
+              "name": "latitude",
+              "type": "number",
+              "required": true,
+              "description": "Широта"
+            },
+            {
+              "name": "longitude",
+              "type": "number",
+              "required": true,
+              "description": "Долгота"
+            },
+            {
+              "name": "likesCount",
+              "type": "integer",
+              "required": true,
+              "description": "Лайки (считаются по таблице реакций)"
+            },
+            {
+              "name": "sharedCount",
+              "type": "integer",
+              "required": true,
+              "description": "Репосты"
+            },
+            {
+              "name": "photosCount",
+              "type": "integer",
+              "required": true,
+              "description": "Число фотографий"
+            },
+            {
+              "name": "photos",
+              "type": "array",
+              "required": false,
+              "description": "Снимки метки для ручной модерации. Только в карточке: в списке приходит лишь photosCount, чтобы не тянуть ссылки на всю страницу. Записи без url отбрасываются, поэтому длина массива может быть меньше photosCount",
+              "children": [
+                {
+                  "name": "url",
+                  "type": "string",
+                  "required": true,
+                  "description": "Ссылка на файл"
+                },
+                {
+                  "name": "width",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Ширина в пикселях; отсутствует, если неизвестна"
+                },
+                {
+                  "name": "height",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Высота в пикселях; отсутствует, если неизвестна"
+                },
+                {
+                  "name": "mimeType",
+                  "type": "string",
+                  "required": false,
+                  "description": "MIME-тип вида image/jpeg"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
+        "not-found",
+        "conflict"
+      ]
+    },
+    {
+      "id": "admin-marks-delete",
+      "method": "DELETE",
+      "path": "/api/v2/admin/marks/{id}",
+      "summary": "Удалить метку",
+      "description": "Удаление мягкое: данные остаются, метку можно вернуть через POST /api/v2/admin/marks/{id}/restore. Повторное удаление ошибкой не считается — результат тот же. Требует право admin.mark.moderate.",
+      "tags": [
+        "Метки"
+      ],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "location": "path",
+          "description": "ID метки"
+        }
+      ],
+      "responses": [
+        {
+          "statusCode": 204,
+          "description": "Метка удалена; тела нет"
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
+        "not-found"
+      ]
+    },
+    {
+      "id": "admin-marks-restore",
+      "method": "POST",
+      "path": "/api/v2/admin/marks/{id}/restore",
+      "summary": "Восстановить удалённую метку",
+      "description": "Возвращает метку из удалённых. Скрытие при этом не сбрасывается: его ставили отдельным решением. Отдаёт метку целиком — статус считается по сроку показа, и восстановленная метка может оказаться уже завершённой. Требует право admin.mark.moderate.",
+      "tags": [
+        "Метки"
+      ],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "location": "path",
+          "description": "ID метки"
+        }
+      ],
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Восстановленная метка",
+          "schema": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": true,
+              "description": "ID метки"
+            },
+            {
+              "name": "markName",
+              "type": "string",
+              "required": true,
+              "description": "Название"
+            },
+            {
+              "name": "additionalInfo",
+              "type": "string",
+              "required": false,
+              "description": "Описание (отсутствует, если автор его не оставил)"
+            },
+            {
+              "name": "userId",
+              "type": "integer",
+              "required": true,
+              "description": "ID автора"
+            },
+            {
+              "name": "userName",
+              "type": "string",
+              "required": true,
+              "description": "Имя автора: лежит в самой метке, отдельного запроса не требует"
+            },
+            {
+              "name": "categoryId",
+              "type": "integer",
+              "required": true,
+              "description": "ID категории"
+            },
+            {
+              "name": "categoryName",
+              "type": "string",
+              "required": false,
+              "description": "Название категории"
+            },
+            {
+              "name": "categoryColor",
+              "type": "string",
+              "required": false,
+              "description": "Цвет категории, #RRGGBB"
+            },
+            {
+              "name": "categoryIcon",
+              "type": "string",
+              "required": false,
+              "description": "Иконка категории"
+            },
+            {
+              "name": "createdAt",
+              "type": "string",
+              "required": false,
+              "description": "Дата создания (RFC3339, UTC)"
+            },
+            {
+              "name": "startAt",
+              "type": "string",
+              "required": false,
+              "description": "Начало показа (RFC3339, UTC)"
+            },
+            {
+              "name": "endAt",
+              "type": "string",
+              "required": false,
+              "description": "Конец показа (RFC3339, UTC)"
+            },
+            {
+              "name": "isTemp",
+              "type": "boolean",
+              "required": true,
+              "description": "Временная метка: живёт час с момента создания"
+            },
+            {
+              "name": "isEnded",
+              "type": "boolean",
+              "required": true,
+              "description": "Завершена на момент ответа: либо погашена досрочно, либо истёк срок показа. Считается при каждом запросе — в базе колонка is_ended значит только «погашена досрочно» и по сроку не пересчитывается"
+            },
+            {
+              "name": "isHidden",
+              "type": "boolean",
+              "required": true,
+              "description": "Снята модератором: с карты убрана, в панели видна"
+            },
+            {
+              "name": "isDeleted",
+              "type": "boolean",
+              "required": true,
+              "description": "Удалена и живёт только для восстановления"
+            },
+            {
+              "name": "status",
+              "type": "string",
+              "required": true,
+              "description": "Статус на момент ответа. Отдельно от isEnded: отличает ещё не начавшуюся метку от действующей",
+              "enum": [
+                "active",
+                "ended",
+                "not_started"
+              ]
+            },
+            {
+              "name": "latitude",
+              "type": "number",
+              "required": true,
+              "description": "Широта"
+            },
+            {
+              "name": "longitude",
+              "type": "number",
+              "required": true,
+              "description": "Долгота"
+            },
+            {
+              "name": "likesCount",
+              "type": "integer",
+              "required": true,
+              "description": "Лайки (считаются по таблице реакций)"
+            },
+            {
+              "name": "sharedCount",
+              "type": "integer",
+              "required": true,
+              "description": "Репосты"
+            },
+            {
+              "name": "photosCount",
+              "type": "integer",
+              "required": true,
+              "description": "Число фотографий"
+            },
+            {
+              "name": "photos",
+              "type": "array",
+              "required": false,
+              "description": "Снимки метки для ручной модерации. Только в карточке: в списке приходит лишь photosCount, чтобы не тянуть ссылки на всю страницу. Записи без url отбрасываются, поэтому длина массива может быть меньше photosCount",
+              "children": [
+                {
+                  "name": "url",
+                  "type": "string",
+                  "required": true,
+                  "description": "Ссылка на файл"
+                },
+                {
+                  "name": "width",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Ширина в пикселях; отсутствует, если неизвестна"
+                },
+                {
+                  "name": "height",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Высота в пикселях; отсутствует, если неизвестна"
+                },
+                {
+                  "name": "mimeType",
+                  "type": "string",
+                  "required": false,
+                  "description": "MIME-тип вида image/jpeg"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
+        "not-found"
+      ]
+    },
+    {
+      "id": "admin-comments-list",
+      "method": "GET",
+      "path": "/api/v2/admin/marks/{id}/comments",
+      "summary": "Комментарии под меткой",
+      "description": "Лента комментариев метки вместе с удалёнными: их тоже модерируют, и без них в ветке повисают ответы без того, на что отвечали. admin-service данных не хранит — ходит в comment-service по gRPC. Требует право admin.comment.read, иначе 403.",
+      "tags": [
+        "Комментарии"
+      ],
+      "auth": true,
+      "pagination": "page",
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "location": "path",
+          "description": "ID метки"
+        },
+        {
+          "name": "page",
+          "type": "integer",
+          "required": false,
+          "location": "query",
+          "description": "Страница, с единицы"
+        },
+        {
+          "name": "pageSize",
+          "type": "integer",
+          "required": false,
+          "location": "query",
+          "description": "Размер страницы, до 200 (по умолчанию 50)"
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "required": false,
+          "location": "query",
+          "description": "Только с этим статусом. Не присланный параметр не фильтрует",
+          "enum": [
+            "active",
+            "deleted",
+            "removed_by_moderator"
+          ]
+        },
+        {
+          "name": "onlyRemoved",
+          "type": "boolean",
+          "required": false,
+          "location": "query",
+          "description": "Только снятые модератором. Сильнее status"
+        }
+      ],
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Страница комментариев со сводкой по метке. totalForEntity и removedForEntity считаются по метке целиком, без учёта фильтра",
+          "schema": [
+            {
+              "name": "items",
+              "type": "array",
+              "required": true,
+              "description": "Комментарии",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID комментария"
+                },
+                {
+                  "name": "content",
+                  "type": "string",
+                  "required": true,
+                  "description": "То, что видит читатель: у снятого это заглушка, а не исходный текст"
+                },
+                {
+                  "name": "author",
+                  "type": "object",
+                  "required": true,
+                  "description": "Автор комментария",
+                  "children": [
+                    {
+                      "name": "id",
+                      "type": "integer",
+                      "required": true,
+                      "description": "ID автора"
+                    },
+                    {
+                      "name": "username",
+                      "type": "string",
+                      "required": true,
+                      "description": "Имя"
+                    },
+                    {
+                      "name": "tag",
+                      "type": "string",
+                      "required": false,
+                      "description": "Тег профиля"
+                    },
+                    {
+                      "name": "avatar",
+                      "type": "string",
+                      "required": false,
+                      "description": "Ссылка на аватар"
+                    },
+                    {
+                      "name": "isAdmin",
+                      "type": "boolean",
+                      "required": true,
+                      "description": "Бейдж администратора; ведётся отдельно от прав панели"
+                    }
+                  ]
+                },
+                {
+                  "name": "parentId",
+                  "type": "integer",
+                  "required": true,
+                  "description": "Ответ на другой комментарий; 0 у корневого"
+                },
+                {
+                  "name": "depth",
+                  "type": "integer",
+                  "required": true,
+                  "description": "Глубина вложенности, до 2"
+                },
+                {
+                  "name": "status",
+                  "type": "string",
+                  "required": true,
+                  "description": "Состояние комментария. deleted — удалил автор, removed_by_moderator — сняла администрация: читателю они выглядят одинаково, но панель их различает",
+                  "enum": [
+                    "active",
+                    "deleted",
+                    "removed_by_moderator"
+                  ]
+                },
+                {
+                  "name": "isDeleted",
+                  "type": "boolean",
+                  "required": true,
+                  "description": "Убран кем угодно"
+                },
+                {
+                  "name": "isRemovedByModerator",
+                  "type": "boolean",
+                  "required": true,
+                  "description": "Снят именно администрацией"
+                },
+                {
+                  "name": "originalContent",
+                  "type": "string",
+                  "required": false,
+                  "description": "Текст до удаления — по нему решают, возвращать комментарий. Отсутствует у живого и у удалённого до того, как сервис начал сохранять копию: такой уже не восстановить"
+                },
+                {
+                  "name": "removedByUserId",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Кто снял. Только у снятых модератором"
+                },
+                {
+                  "name": "removedAt",
+                  "type": "string",
+                  "required": false,
+                  "description": "Когда сняли (RFC3339, UTC)"
+                },
+                {
+                  "name": "likesCount",
+                  "type": "integer",
+                  "required": true,
+                  "description": "Лайки"
+                },
+                {
+                  "name": "repliesCount",
+                  "type": "integer",
+                  "required": true,
+                  "description": "Прямые ответы, вместе с удалёнными: ветка показывается целиком"
+                },
+                {
+                  "name": "createdAt",
+                  "type": "string",
+                  "required": false,
+                  "description": "Дата создания (RFC3339, UTC)"
+                },
+                {
+                  "name": "updatedAt",
+                  "type": "string",
+                  "required": false,
+                  "description": "Дата изменения (RFC3339, UTC)"
+                }
+              ]
+            },
+            {
+              "name": "total",
+              "type": "integer",
+              "required": true,
+              "description": "Всего по фильтру"
+            },
+            {
+              "name": "page",
+              "type": "integer",
+              "required": true,
+              "description": "Номер страницы"
+            },
+            {
+              "name": "pageSize",
+              "type": "integer",
+              "required": true,
+              "description": "Размер страницы"
+            },
+            {
+              "name": "totalForEntity",
+              "type": "integer",
+              "required": true,
+              "description": "Всего комментариев у метки"
+            },
+            {
+              "name": "removedForEntity",
+              "type": "integer",
+              "required": true,
+              "description": "Из них снято модератором"
+            }
+          ]
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden"
+      ]
+    },
+    {
+      "id": "admin-comments-remove",
+      "method": "DELETE",
+      "path": "/api/v2/admin/marks/{id}/comments/{commentId}",
+      "summary": "Снять комментарий",
+      "description": "Удаление мягкое: содержимое заменяется заглушкой, исходный текст сохраняется, и комментарий можно вернуть. Из ленты он не исчезает — остаётся помеченным, иначе в ветке повисают ответы. Кто снял, берётся из токена, а не из тела: иначе за решение было бы не с кого спросить. Повторное снятие отвечает 409. Требует право admin.comment.moderate.",
+      "tags": [
+        "Комментарии"
+      ],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "location": "path",
+          "description": "ID метки"
+        },
+        {
+          "name": "commentId",
+          "type": "integer",
+          "required": true,
+          "location": "path",
+          "description": "ID комментария"
+        }
+      ],
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Комментарий в новом состоянии: панель перерисовывает строку по ответу",
+          "schema": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": true,
+              "description": "ID комментария"
+            },
+            {
+              "name": "content",
+              "type": "string",
+              "required": true,
+              "description": "То, что видит читатель: у снятого это заглушка, а не исходный текст"
+            },
+            {
+              "name": "author",
+              "type": "object",
+              "required": true,
+              "description": "Автор комментария",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID автора"
+                },
+                {
+                  "name": "username",
+                  "type": "string",
+                  "required": true,
+                  "description": "Имя"
+                },
+                {
+                  "name": "tag",
+                  "type": "string",
+                  "required": false,
+                  "description": "Тег профиля"
+                },
+                {
+                  "name": "avatar",
+                  "type": "string",
+                  "required": false,
+                  "description": "Ссылка на аватар"
+                },
+                {
+                  "name": "isAdmin",
+                  "type": "boolean",
+                  "required": true,
+                  "description": "Бейдж администратора; ведётся отдельно от прав панели"
+                }
+              ]
+            },
+            {
+              "name": "parentId",
+              "type": "integer",
+              "required": true,
+              "description": "Ответ на другой комментарий; 0 у корневого"
+            },
+            {
+              "name": "depth",
+              "type": "integer",
+              "required": true,
+              "description": "Глубина вложенности, до 2"
+            },
+            {
+              "name": "status",
+              "type": "string",
+              "required": true,
+              "description": "Состояние комментария. deleted — удалил автор, removed_by_moderator — сняла администрация: читателю они выглядят одинаково, но панель их различает",
+              "enum": [
+                "active",
+                "deleted",
+                "removed_by_moderator"
+              ]
+            },
+            {
+              "name": "isDeleted",
+              "type": "boolean",
+              "required": true,
+              "description": "Убран кем угодно"
+            },
+            {
+              "name": "isRemovedByModerator",
+              "type": "boolean",
+              "required": true,
+              "description": "Снят именно администрацией"
+            },
+            {
+              "name": "originalContent",
+              "type": "string",
+              "required": false,
+              "description": "Текст до удаления — по нему решают, возвращать комментарий. Отсутствует у живого и у удалённого до того, как сервис начал сохранять копию: такой уже не восстановить"
+            },
+            {
+              "name": "removedByUserId",
+              "type": "integer",
+              "required": false,
+              "description": "Кто снял. Только у снятых модератором"
+            },
+            {
+              "name": "removedAt",
+              "type": "string",
+              "required": false,
+              "description": "Когда сняли (RFC3339, UTC)"
+            },
+            {
+              "name": "likesCount",
+              "type": "integer",
+              "required": true,
+              "description": "Лайки"
+            },
+            {
+              "name": "repliesCount",
+              "type": "integer",
+              "required": true,
+              "description": "Прямые ответы, вместе с удалёнными: ветка показывается целиком"
+            },
+            {
+              "name": "createdAt",
+              "type": "string",
+              "required": false,
+              "description": "Дата создания (RFC3339, UTC)"
+            },
+            {
+              "name": "updatedAt",
+              "type": "string",
+              "required": false,
+              "description": "Дата изменения (RFC3339, UTC)"
+            }
+          ]
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
+        "not-found",
+        "conflict"
+      ]
+    },
+    {
+      "id": "admin-comments-restore",
+      "method": "POST",
+      "path": "/api/v2/admin/marks/{id}/comments/{commentId}/restore",
+      "summary": "Восстановить комментарий",
+      "description": "Возвращает текст из сохранённой копии и снимает след модератора. Восстановить можно и удалённый автором — ошибиться можно и там. Если копии нет (комментарий удалили до её появления), отвечает 409: восстанавливать нечего. Требует право admin.comment.moderate.",
+      "tags": [
+        "Комментарии"
+      ],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "location": "path",
+          "description": "ID метки"
+        },
+        {
+          "name": "commentId",
+          "type": "integer",
+          "required": true,
+          "location": "path",
+          "description": "ID комментария"
+        }
+      ],
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Восстановленный комментарий",
+          "schema": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": true,
+              "description": "ID комментария"
+            },
+            {
+              "name": "content",
+              "type": "string",
+              "required": true,
+              "description": "То, что видит читатель: у снятого это заглушка, а не исходный текст"
+            },
+            {
+              "name": "author",
+              "type": "object",
+              "required": true,
+              "description": "Автор комментария",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID автора"
+                },
+                {
+                  "name": "username",
+                  "type": "string",
+                  "required": true,
+                  "description": "Имя"
+                },
+                {
+                  "name": "tag",
+                  "type": "string",
+                  "required": false,
+                  "description": "Тег профиля"
+                },
+                {
+                  "name": "avatar",
+                  "type": "string",
+                  "required": false,
+                  "description": "Ссылка на аватар"
+                },
+                {
+                  "name": "isAdmin",
+                  "type": "boolean",
+                  "required": true,
+                  "description": "Бейдж администратора; ведётся отдельно от прав панели"
+                }
+              ]
+            },
+            {
+              "name": "parentId",
+              "type": "integer",
+              "required": true,
+              "description": "Ответ на другой комментарий; 0 у корневого"
+            },
+            {
+              "name": "depth",
+              "type": "integer",
+              "required": true,
+              "description": "Глубина вложенности, до 2"
+            },
+            {
+              "name": "status",
+              "type": "string",
+              "required": true,
+              "description": "Состояние комментария. deleted — удалил автор, removed_by_moderator — сняла администрация: читателю они выглядят одинаково, но панель их различает",
+              "enum": [
+                "active",
+                "deleted",
+                "removed_by_moderator"
+              ]
+            },
+            {
+              "name": "isDeleted",
+              "type": "boolean",
+              "required": true,
+              "description": "Убран кем угодно"
+            },
+            {
+              "name": "isRemovedByModerator",
+              "type": "boolean",
+              "required": true,
+              "description": "Снят именно администрацией"
+            },
+            {
+              "name": "originalContent",
+              "type": "string",
+              "required": false,
+              "description": "Текст до удаления — по нему решают, возвращать комментарий. Отсутствует у живого и у удалённого до того, как сервис начал сохранять копию: такой уже не восстановить"
+            },
+            {
+              "name": "removedByUserId",
+              "type": "integer",
+              "required": false,
+              "description": "Кто снял. Только у снятых модератором"
+            },
+            {
+              "name": "removedAt",
+              "type": "string",
+              "required": false,
+              "description": "Когда сняли (RFC3339, UTC)"
+            },
+            {
+              "name": "likesCount",
+              "type": "integer",
+              "required": true,
+              "description": "Лайки"
+            },
+            {
+              "name": "repliesCount",
+              "type": "integer",
+              "required": true,
+              "description": "Прямые ответы, вместе с удалёнными: ветка показывается целиком"
+            },
+            {
+              "name": "createdAt",
+              "type": "string",
+              "required": false,
+              "description": "Дата создания (RFC3339, UTC)"
+            },
+            {
+              "name": "updatedAt",
+              "type": "string",
+              "required": false,
+              "description": "Дата изменения (RFC3339, UTC)"
+            }
+          ]
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
+        "not-found",
+        "conflict"
+      ]
     }
   ]
 }

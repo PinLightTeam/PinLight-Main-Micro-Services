@@ -34,6 +34,14 @@ func RegisterRoutes(g *gin.Engine, di *app.Container) {
 		})
 	}
 
+	// Комментарии живут под меткой: отдельного раздела у них нет.
+	if di.CommentCases != nil {
+		handlers.NewCommentHandler(api, handlers.CommentHandlerDeps{
+			Logger:  di.Logger,
+			UseCase: di.CommentCases,
+		})
+	}
+
 	if di.AttractionCases != nil {
 		handlers.NewAttractionHandler(api, handlers.AttractionHandlerDeps{
 			Logger:  di.Logger,

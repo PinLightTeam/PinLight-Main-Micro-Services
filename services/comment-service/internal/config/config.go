@@ -4,6 +4,7 @@ import (
 	"time"
 
 	pkgconfig "github.com/RealTimeMap/RealTimeMap-backend/pkg/config"
+	servergrpc "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/grpc"
 	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
 )
 
@@ -38,6 +39,9 @@ type Config struct {
 	HTTP     http.Config `yaml:"http"`
 	Kafka    Kafka       `yaml:"kafka"`
 	Profile  ProfileGRPC `yaml:"profile"`
+	// GrpcServer — сервер для админ-панели: CommentAdminService.
+	// Нулевой порт выключает его, и сервис остаётся чисто HTTP-шным.
+	GrpcServer servergrpc.Config `yaml:"grpcServer"`
 }
 
 func MustLoad() *Config {

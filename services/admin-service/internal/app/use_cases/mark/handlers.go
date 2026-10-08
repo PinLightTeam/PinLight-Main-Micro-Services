@@ -37,3 +37,45 @@ func NewGetHandler(provider Provider, logger *zap.Logger) *GetHandler {
 func (h *GetHandler) Handle(ctx context.Context, id uint) (mark.Mark, error) {
 	return h.provider.Get(ctx, id)
 }
+
+// Модерация тоже тонкая: проверки состояния живут в mark-service —
+// владельце данных, который один видит метку целиком.
+
+type SetHiddenHandler struct {
+	provider Provider
+	logger   *zap.Logger
+}
+
+func NewSetHiddenHandler(provider Provider, logger *zap.Logger) *SetHiddenHandler {
+	return &SetHiddenHandler{provider: provider, logger: logger}
+}
+
+func (h *SetHiddenHandler) Handle(ctx context.Context, id uint, hidden bool) (mark.Mark, error) {
+	return h.provider.SetHidden(ctx, id, hidden)
+}
+
+type DeleteHandler struct {
+	provider Provider
+	logger   *zap.Logger
+}
+
+func NewDeleteHandler(provider Provider, logger *zap.Logger) *DeleteHandler {
+	return &DeleteHandler{provider: provider, logger: logger}
+}
+
+func (h *DeleteHandler) Handle(ctx context.Context, id uint) error {
+	return h.provider.Delete(ctx, id)
+}
+
+type RestoreHandler struct {
+	provider Provider
+	logger   *zap.Logger
+}
+
+func NewRestoreHandler(provider Provider, logger *zap.Logger) *RestoreHandler {
+	return &RestoreHandler{provider: provider, logger: logger}
+}
+
+func (h *RestoreHandler) Handle(ctx context.Context, id uint) (mark.Mark, error) {
+	return h.provider.Restore(ctx, id)
+}

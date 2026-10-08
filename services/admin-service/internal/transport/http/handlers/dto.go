@@ -8,6 +8,7 @@ import (
 	usercases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/user"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/attraction"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/category"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/comment"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/mark"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/user"
 )
@@ -257,8 +258,17 @@ type MarkResponse struct {
 	StartAt   string `json:"startAt,omitempty"`
 	EndAt     string `json:"endAt,omitempty"`
 
-	IsTemp  bool `json:"isTemp"`
+	IsTemp bool `json:"isTemp"`
+	// isEnded считается в момент ответа по сроку показа, в базе этого
+	// значения нет: колонку is_ended никто не пересчитывает.
 	IsEnded bool `json:"isEnded"`
+	// isHidden — метку снял модератор: с карты убрана, в панели видна.
+	IsHidden bool `json:"isHidden"`
+	// isDeleted — удалена и живёт только для восстановления.
+	IsDeleted bool `json:"isDeleted"`
+	// status — active | ended | not_started. Отдельно от isEnded:
+	// отличает ещё не начавшуюся метку от действующей.
+	Status string `json:"status"`
 
 	Latitude  float64 `json:"latitude"`
 	Longitude float64 `json:"longitude"`
@@ -266,6 +276,20 @@ type MarkResponse struct {
 	LikesCount  int64 `json:"likesCount"`
 	SharedCount int64 `json:"sharedCount"`
 	PhotosCount uint  `json:"photosCount"`
+	// photos — снимки метки для ручной модерации. В списке их нет:
+	// там нужна только их численность.
+	Photos []PhotoResponse `json:"photos,omitempty"`
+}
+
+// PhotoResponse — снимок метки в ответе панели.
+type PhotoResponse struct {
+	URL string `json:"url"`
+	// Пиксельные размеры: по ним панель верстает плитку, не дожидаясь
+	// загрузки самого файла. 0 означает «неизвестно».
+	Width  uint `json:"width,omitempty"`
+	Height uint `json:"height,omitempty"`
+	// MimeType вида image/jpeg.
+	MimeType string `json:"mimeType,omitempty"`
 }
 
 func mapMark(m mark.Mark) MarkResponse {
@@ -286,8 +310,11 @@ func mapMark(m mark.Mark) MarkResponse {
 		StartAt:   m.StartAt,
 		EndAt:     m.EndAt,
 
-		IsTemp:  m.IsTemp,
-		IsEnded: m.IsEnded,
+		IsTemp:    m.IsTemp,
+		IsEnded:   m.IsEnded,
+		IsHidden:  m.IsHidden,
+		IsDeleted: m.IsDeleted,
+		Status:    m.Status,
 
 		Latitude:  m.Latitude,
 		Longitude: m.Longitude,
@@ -295,7 +322,22 @@ func mapMark(m mark.Mark) MarkResponse {
 		LikesCount:  m.LikesCount,
 		SharedCount: m.SharedCount,
 		PhotosCount: m.PhotosCount,
+		Photos:      mapPhotos(m.Photos),
 	}
+}
+
+func mapPhotos(items []mark.Photo) []PhotoResponse {
+	if len(items) == 0 {
+		return nil
+	}
+	return transport.Map(items, func(p mark.Photo) PhotoResponse {
+		return PhotoResponse{
+			URL:      p.URL,
+			Width:    p.Width,
+			Height:   p.Height,
+			MimeType: p.MimeType,
+		}
+	})
 }
 
 func mapMarks(items []mark.Mark) []MarkResponse {
@@ -405,4 +447,97 @@ func rawJSON(value string) json.RawMessage {
 		return json.RawMessage(`{}`)
 	}
 	return json.RawMessage(value)
+}
+
+// --- Комментарии ---
+
+// CommentAuthorResponse — автор комментария.
+type CommentAuthorResponse struct {
+	ID       uint   `json:"id"`
+	Username string `json:"username"`
+	Tag      string `json:"tag,omitempty"`
+	Avatar   string `json:"avatar,omitempty"`
+	IsAdmin  bool   `json:"isAdmin"`
+}
+
+// CommentResponse — комментарий в ответе панели.
+type CommentResponse struct {
+	ID uint `json:"id"`
+	// content — то, что видит читатель: у снятого это заглушка.
+	Content string                `json:"content"`
+	Author  CommentAuthorResponse `json:"author"`
+
+	// parentId — ответ на другой комментарий; 0 у корневого.
+	ParentID uint `json:"parentId"`
+	Depth    uint `json:"depth"`
+
+	// status: active | deleted | removed_by_moderator.
+	Status string `json:"status"`
+	// isDeleted — убран кем угодно, isRemovedByModerator — именно
+	// администрацией: читателю они выглядят одинаково, но панель
+	// должна отличать решение администрации от решения автора.
+	IsDeleted            bool `json:"isDeleted"`
+	IsRemovedByModerator bool `json:"isRemovedByModerator"`
+
+	// originalContent — текст до удаления: по нему решают, возвращать
+	// комментарий или нет. Пусто у живого.
+	OriginalContent string `json:"originalContent,omitempty"`
+	RemovedByUserID uint   `json:"removedByUserId,omitempty"`
+	RemovedAt       string `json:"removedAt,omitempty"`
+
+	LikesCount int64 `json:"likesCount"`
+	// repliesCount — прямые ответы, вместе с удалёнными.
+	RepliesCount int64 `json:"repliesCount"`
+
+	CreatedAt string `json:"createdAt,omitempty"`
+	UpdatedAt string `json:"updatedAt,omitempty"`
+}
+
+// CommentsPageResponse — страница комментариев со сводкой по метке.
+//
+// Своя обёртка, а не pagination.NewResponse: к странице добавлены два
+// числа по всей сущности, которых в общем формате нет.
+type CommentsPageResponse struct {
+	Items    []CommentResponse `json:"items"`
+	Total    int64             `json:"total"`
+	Page     int               `json:"page"`
+	PageSize int               `json:"pageSize"`
+	// Считаются по метке целиком, без учёта фильтра.
+	TotalForEntity   int64 `json:"totalForEntity"`
+	RemovedForEntity int64 `json:"removedForEntity"`
+}
+
+func mapComment(c comment.Comment) CommentResponse {
+	return CommentResponse{
+		ID:      c.ID,
+		Content: c.Content,
+		Author: CommentAuthorResponse{
+			ID:       c.Author.ID,
+			Username: c.Author.Username,
+			Tag:      c.Author.Tag,
+			Avatar:   c.Author.Avatar,
+			IsAdmin:  c.Author.IsAdmin,
+		},
+
+		ParentID: c.ParentID,
+		Depth:    c.Depth,
+
+		Status:               c.Status,
+		IsDeleted:            c.IsDeleted,
+		IsRemovedByModerator: c.IsRemovedByModerator,
+
+		OriginalContent: c.OriginalContent,
+		RemovedByUserID: c.RemovedByUserID,
+		RemovedAt:       c.RemovedAt,
+
+		LikesCount:   c.LikesCount,
+		RepliesCount: c.RepliesCount,
+
+		CreatedAt: c.CreatedAt,
+		UpdatedAt: c.UpdatedAt,
+	}
+}
+
+func mapComments(items []comment.Comment) []CommentResponse {
+	return transport.Map(items, mapComment)
 }
