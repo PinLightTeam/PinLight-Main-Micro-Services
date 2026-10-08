@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	"go.uber.org/zap"
 	"gorm.io/gorm"
@@ -51,10 +52,47 @@ func (r *MarkAdminRepository) scope(filter mark.AdminFilter) func(*gorm.DB) *gor
 		if filter.UserID != 0 {
 			db = db.Where("marks.user_id = ?", filter.UserID)
 		}
+		// Завершённость считается по сроку показа, а не по колонке
+		// is_ended: её никто не пересчитывает, поэтому метка с истёкшим
+		// end_at остаётся в ней действующей. Колонка значит «погашена
+		// досрочно» и входит в условие как одно из двух оснований.
+		//
+		// Нулевой end_at (значения нет) завершением не считается — иначе
+		// такая метка попадала бы в завершённые за компанию с истёкшими.
 		if filter.IsEnded != nil {
-			db = db.Where("marks.is_ended = ?", *filter.IsEnded)
+			const expired = "(marks.is_ended OR (marks.end_at IS NOT NULL AND marks.end_at <> ? AND marks.end_at < ?))"
+			now := time.Now().UTC()
+			if *filter.IsEnded {
+				db = db.Where(expired, zeroTime, now)
+			} else {
+				db = db.Where("NOT "+expired, zeroTime, now)
+			}
+		}
+		if filter.IsHidden != nil {
+			db = db.Where("marks.is_hidden = ?", *filter.IsHidden)
 		}
 		return db
+	}
+}
+
+// zeroTime — нулевое время Go в том виде, в каком его пишет gorm. Метки
+// без срока показа хранят именно его, а не NULL, и сравнение с ним
+// отделяет «срока нет» от «срок истёк».
+var zeroTime = time.Time{}
+
+// deletedScope решает, попадают ли в выборку удалённые метки. Soft delete
+// gorm отсекает их сам, поэтому «показать удалённые» требует Unscoped —
+// и тогда условие на deleted_at приходится ставить руками.
+func deletedScope(filter mark.AdminFilter) func(*gorm.DB) *gorm.DB {
+	return func(db *gorm.DB) *gorm.DB {
+		switch {
+		case filter.OnlyDeleted:
+			return db.Unscoped().Where("marks.deleted_at IS NOT NULL")
+		case filter.IncludeDeleted:
+			return db.Unscoped()
+		default:
+			return db.Where("marks.deleted_at IS NULL")
+		}
 	}
 }
 
@@ -83,8 +121,7 @@ func (r *MarkAdminRepository) ListForAdmin(
 	var total int64
 	if err := r.db.WithContext(ctx).
 		Model(&mark.Mark{}).
-		Scopes(r.scope(filter)).
-		Where("marks.deleted_at IS NULL").
+		Scopes(r.scope(filter), deletedScope(filter)).
 		Count(&total).Error; err != nil {
 		r.log.Error("list_marks_for_admin count", sl.String("layer", r.layer), zap.Error(err))
 		return nil, 0, err
@@ -99,13 +136,13 @@ func (r *MarkAdminRepository) ListForAdmin(
 		offset = 0
 	}
 
-	column, ok := sort.SortExpression()
+	column, desc, ok := sort.SortExpression()
 	if !ok {
 		return nil, 0, mark.ErrUnknownSortField(sort.Field)
 	}
 
 	direction := "ASC"
-	if sort.Desc {
+	if desc {
 		direction = "DESC"
 	}
 
@@ -114,8 +151,7 @@ func (r *MarkAdminRepository) ListForAdmin(
 	query := r.db.WithContext(ctx).
 		Model(&mark.Mark{}).
 		Select("marks.*, (SELECT COUNT(*) FROM reactions WHERE reactions.mark_id = marks.id) AS likes_total").
-		Scopes(r.scope(filter)).
-		Where("marks.deleted_at IS NULL").
+		Scopes(r.scope(filter), deletedScope(filter)).
 		Preload("Category")
 
 	// Сортировка по названию категории живёт в соседней таблице —
@@ -147,11 +183,14 @@ func (r *MarkAdminRepository) ListForAdmin(
 func (r *MarkAdminRepository) GetForAdmin(ctx context.Context, id uint) (*mark.AdminMark, error) {
 	r.log.Info("get_mark_for_admin", sl.String("layer", r.layer), zap.Uint("mark_id", id))
 
+	// Unscoped: удалённую метку карточка тоже должна показать — иначе
+	// после удаления в панели не видно, что можно восстановить.
 	var row mark.AdminMark
 	err := r.db.WithContext(ctx).
+		Unscoped().
 		Model(&mark.Mark{}).
 		Select("marks.*, (SELECT COUNT(*) FROM reactions WHERE reactions.mark_id = marks.id) AS likes_total").
-		Where("marks.id = ? AND marks.deleted_at IS NULL", id).
+		Where("marks.id = ?", id).
 		Preload("Category").
 		First(&row).Error
 	if err != nil {
@@ -163,4 +202,62 @@ func (r *MarkAdminRepository) GetForAdmin(ctx context.Context, id uint) (*mark.A
 	}
 
 	return &row, nil
+}
+
+// SetHidden снимает метку с карты или возвращает обратно.
+//
+// Пишется одна колонка через Update, а не Save целой модели: иначе
+// пришлось бы сначала вычитать метку, и параллельная правка автора
+// затёрлась бы значениями, прочитанными до неё.
+func (r *MarkAdminRepository) SetHidden(ctx context.Context, id uint, hidden bool) error {
+	r.log.Info("set_mark_hidden",
+		sl.String("layer", r.layer), zap.Uint("mark_id", id), zap.Bool("hidden", hidden))
+
+	return r.updateOne(ctx, id, map[string]any{"is_hidden": hidden}, "set_mark_hidden")
+}
+
+// SoftDelete убирает метку из выборок, сохраняя данные.
+//
+// deleted_at ставится явным Update, а не Delete: Delete на уже удалённой
+// метке не находит строку (soft delete отсекает её сам) и сообщил бы
+// «метки нет» вместо «уже удалена».
+func (r *MarkAdminRepository) SoftDelete(ctx context.Context, id uint) error {
+	r.log.Info("soft_delete_mark", sl.String("layer", r.layer), zap.Uint("mark_id", id))
+
+	return r.updateOne(ctx, id, map[string]any{"deleted_at": time.Now().UTC()}, "soft_delete_mark")
+}
+
+// Restore возвращает удалённую метку. Повторный вызов на неудалённой
+// метке ничего не меняет и ошибкой не считается: результат тот же.
+func (r *MarkAdminRepository) Restore(ctx context.Context, id uint) error {
+	r.log.Info("restore_mark", sl.String("layer", r.layer), zap.Uint("mark_id", id))
+
+	return r.updateOne(ctx, id, map[string]any{"deleted_at": nil}, "restore_mark")
+}
+
+// updateOne пишет колонки одной метки, удалённую в том числе.
+//
+// Unscoped обязателен: без него soft delete отсекает удалённые строки,
+// и восстановить метку стало бы нечем. UpdatedAt обновляется вместе с
+// колонками — map обходит хуки gorm, которые сделали бы это сами.
+func (r *MarkAdminRepository) updateOne(ctx context.Context, id uint, columns map[string]any, op string) error {
+	values := make(map[string]any, len(columns)+1)
+	for key, value := range columns {
+		values[key] = value
+	}
+	values["updated_at"] = time.Now().UTC()
+
+	result := r.db.WithContext(ctx).
+		Unscoped().
+		Model(&mark.Mark{}).
+		Where("id = ?", id).
+		Updates(values)
+	if result.Error != nil {
+		r.log.Error(op, sl.String("layer", r.layer), zap.Error(result.Error))
+		return result.Error
+	}
+	if result.RowsAffected == 0 {
+		return mark.ErrMarkNotFound(id)
+	}
+	return nil
 }

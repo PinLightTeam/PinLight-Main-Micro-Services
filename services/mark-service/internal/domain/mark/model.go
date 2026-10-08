@@ -47,6 +47,10 @@ type Mark struct {
 	// Флаги для быстрой провреки
 	IsTemp  bool `gorm:"default:false"`
 	IsEnded bool `gorm:"default:false"`
+	// IsHidden — метку снял модератор. Отдельно от IsEnded: та гаснет
+	// сама по сроку показа, а эта убрана с карты решением администрации,
+	// и вернуть её обратно может только администрация.
+	IsHidden bool `gorm:"default:false;index"`
 
 	// Гео данные
 	Geom    types.Point  `gorm:"type:geometry(POINT,4326);not null"`
@@ -122,13 +126,30 @@ func (m *Mark) DaysSinceStart() int {
 func (m *Mark) Status() string {
 	now := time.Now()
 
+	if m.IsEndedAt(now) {
+		return ended
+	}
 	if now.Before(m.StartAt) {
 		return notStarted
 	}
-	if now.After(m.EndAt) {
-		return ended
-	}
 	return active
+}
+
+// IsEndedAt отвечает, завершена ли метка на момент moment.
+//
+// Флаг IsEnded в базе значит «погашена досрочно»: его ставит администрация
+// или сам автор. Естественное завершение по сроку показа в базе не
+// отмечается — колонку никто не пересчитывает, и метка с истёкшим end_at
+// остаётся с is_ended = false. Поэтому срок проверяется здесь, а не
+// доверяется колонке: иначе завершённая метка числится действующей.
+//
+// Нулевой EndAt (значения нет) завершением не считается: такая метка
+// иначе выглядела бы погашенной 1 января первого года.
+func (m *Mark) IsEndedAt(moment time.Time) bool {
+	if m.IsEnded {
+		return true
+	}
+	return !m.EndAt.IsZero() && moment.After(m.EndAt)
 }
 
 // DefaultEndAt метод добавляет время окончания для тех меток где не указано EndAt (Временные метки)

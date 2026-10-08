@@ -19,6 +19,11 @@ var (
 			"sortBy", "unknown sort field", "invalid_value", field,
 		)
 	}
+	// ErrMarkDeleted — метку сначала надо восстановить. Скрывать или
+	// показывать удалённую нечего: её и так нет ни в одной выборке.
+	ErrMarkDeleted = func(id uint) error {
+		return apperror.NewConflictError("markId", "mark is deleted", id)
+	}
 	// ErrNoActiveMarks — случайную метку выбрать не из чего: активных нет.
 	ErrNoActiveMarks = func() error {
 		return apperror.NewNotFoundError("mark_action", "status", "active")

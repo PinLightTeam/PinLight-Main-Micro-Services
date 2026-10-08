@@ -114,6 +114,9 @@ func (r *MarkRepository) GetMarksInArea(ctx context.Context, filter mark.Filter)
 		Where("geom && ST_MakeEnvelope(?, ?, ?, ?, 4326)", bbox.LeftTop.Lon, bbox.RightBottom.Lat, bbox.RightBottom.Lon, bbox.LeftTop.Lat).
 		Where("start_at <= ? AND end_at >= ?", filter.EndAt, filter.StartAt).
 		Where("deleted_at IS NULL").
+		// Снятую модератором метку на карте не показываем: в этом и смысл
+		// скрытия. Автору она остаётся видна в своём списке.
+		Where("NOT is_hidden").
 		Find(&marks).Error
 	if err != nil {
 		r.log.Error("error MarkRepository.GetMarksInArea", zap.Error(err))
@@ -146,6 +149,7 @@ func (r *MarkRepository) GetMarksInCluster(ctx context.Context, filter mark.Filt
               AND start_at <= ?
               AND end_at >= ?
               AND deleted_at IS NULL
+              AND NOT is_hidden
         )
         SELECT
             cluster_id,
@@ -231,6 +235,7 @@ func (r *MarkRepository) GetRandomActiveMark(ctx context.Context) (mark.Mark, er
 	err := r.db.WithContext(ctx).
 		Model(&mark.Mark{}).
 		Where("is_ended = ?", false).
+		Where("NOT is_hidden").
 		Where("start_at <= ?", now).
 		Where("end_at >= ?", now).
 		Order("RANDOM()").Take(&obj).Error

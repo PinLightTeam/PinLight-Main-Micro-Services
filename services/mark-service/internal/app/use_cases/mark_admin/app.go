@@ -1,9 +1,13 @@
-// Package mark_admin — сценарии просмотра меток для админ-панели.
-//
-// Только чтение: модерации меток в панели нет — решение по продукту.
+// Package mark_admin — сценарии просмотра и модерации меток
+// для админ-панели.
 package mark_admin
 
 type Application struct {
 	List *ListMarksHandler
 	Get  *GetMarkHandler
+
+	// Модерация: снятие метки с карты и удаление с возможностью вернуть.
+	SetHidden *SetHiddenHandler
+	Delete    *DeleteHandler
+	Restore   *RestoreHandler
 }

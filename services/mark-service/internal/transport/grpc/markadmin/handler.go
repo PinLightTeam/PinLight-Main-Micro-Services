@@ -1,4 +1,5 @@
-// Package markadmin — gRPC-сервер просмотра меток для админ-панели.
+// Package markadmin — gRPC-сервер просмотра и модерации меток
+// для админ-панели.
 package markadmin
 
 import (
@@ -33,10 +34,13 @@ func (h *Handler) ListMarks(ctx context.Context, req *pb.ListMarksRequest) (*pb.
 		Search:     req.GetSearch(),
 		CategoryID: uint(req.GetCategoryId()),
 		UserID:     uint(req.GetUserId()),
-		// Необязательное поле: nil означает «и те, и другие».
-		IsEnded:  req.IsEnded,
-		SortBy:   req.GetSortBy(),
-		SortDesc: req.GetSortDesc(),
+		// Необязательные поля: nil означает «и те, и другие».
+		IsEnded:        req.IsEnded,
+		IsHidden:       req.IsHidden,
+		IncludeDeleted: req.GetIncludeDeleted(),
+		OnlyDeleted:    req.GetOnlyDeleted(),
+		SortBy:         req.GetSortBy(),
+		SortDesc:       req.GetSortDesc(),
 	})
 	if err != nil {
 		return nil, h.wrap("ListMarks", err)
@@ -59,6 +63,29 @@ func (h *Handler) GetMark(ctx context.Context, req *pb.GetMarkRequest) (*pb.Mark
 	item, err := h.useCase.Get.Handle(ctx, uint(req.GetId()))
 	if err != nil {
 		return nil, h.wrap("GetMark", err)
+	}
+	return toProto(item), nil
+}
+
+func (h *Handler) SetMarkHidden(ctx context.Context, req *pb.SetMarkHiddenRequest) (*pb.Mark, error) {
+	item, err := h.useCase.SetHidden.Handle(ctx, uint(req.GetId()), req.GetHidden())
+	if err != nil {
+		return nil, h.wrap("SetMarkHidden", err)
+	}
+	return toProto(item), nil
+}
+
+func (h *Handler) DeleteMark(ctx context.Context, req *pb.DeleteMarkRequest) (*pb.DeleteMarkResponse, error) {
+	if err := h.useCase.Delete.Handle(ctx, uint(req.GetId())); err != nil {
+		return nil, h.wrap("DeleteMark", err)
+	}
+	return &pb.DeleteMarkResponse{Id: req.GetId()}, nil
+}
+
+func (h *Handler) RestoreMark(ctx context.Context, req *pb.RestoreMarkRequest) (*pb.Mark, error) {
+	item, err := h.useCase.Restore.Handle(ctx, uint(req.GetId()))
+	if err != nil {
+		return nil, h.wrap("RestoreMark", err)
 	}
 	return toProto(item), nil
 }
@@ -90,7 +117,29 @@ func toProto(m mark_admin.MarkResult) *pb.Mark {
 		LikesCount:  m.LikesCount,
 		SharedCount: m.SharedCount,
 		PhotosCount: uint32(m.PhotosCount),
+
+		IsHidden:  m.IsHidden,
+		IsDeleted: m.IsDeleted,
+		Status:    m.Status,
+		Photos:    photosToProto(m.Photos),
 	}
+}
+
+func photosToProto(src []mark_admin.PhotoResult) []*pb.Photo {
+	if len(src) == 0 {
+		return nil
+	}
+
+	out := make([]*pb.Photo, 0, len(src))
+	for _, photo := range src {
+		out = append(out, &pb.Photo{
+			Url:      photo.URL,
+			Width:    uint32(photo.Width),
+			Height:   uint32(photo.Height),
+			MimeType: photo.MimeType,
+		})
+	}
+	return out
 }
 
 // formatTime отдаёт RFC 3339 в UTC; нулевое время — пустая строка,
@@ -111,6 +160,13 @@ func (h *Handler) wrap(op string, err error) error {
 	var notFound *apperror.NotFoundError
 	if errors.As(err, &notFound) {
 		return status.Error(codes.NotFound, err.Error())
+	}
+
+	// Конфликт отдельно от валидации: «метка удалена» — состояние, а не
+	// плохой запрос, и панель показывает по нему разное.
+	var conflict *apperror.ConflictError
+	if errors.As(err, &conflict) {
+		return status.Error(codes.FailedPrecondition, err.Error())
 	}
 
 	var validation apperror.DomainError

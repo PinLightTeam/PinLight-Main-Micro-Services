@@ -28,6 +28,11 @@ type ListMarksQuery struct {
 	CategoryID uint
 	UserID     uint
 	IsEnded    *bool
+	// nil — и снятые модератором, и нет.
+	IsHidden *bool
+	// Удалённые метки: по умолчанию их не видно.
+	IncludeDeleted bool
+	OnlyDeleted    bool
 
 	// Пустое поле — порядок по умолчанию (новые сверху).
 	SortBy   string
@@ -51,10 +56,13 @@ func (h *ListMarksHandler) Handle(ctx context.Context, query ListMarksQuery) (Li
 	params.ApplyDefaults(adminPageConfig)
 
 	filter := mark.AdminFilter{
-		Search:     query.Search,
-		CategoryID: query.CategoryID,
-		UserID:     query.UserID,
-		IsEnded:    query.IsEnded,
+		Search:         query.Search,
+		CategoryID:     query.CategoryID,
+		UserID:         query.UserID,
+		IsEnded:        query.IsEnded,
+		IsHidden:       query.IsHidden,
+		IncludeDeleted: query.IncludeDeleted,
+		OnlyDeleted:    query.OnlyDeleted,
 	}
 
 	sort := mark.AdminSort{Field: query.SortBy, Desc: query.SortDesc}
