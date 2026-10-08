@@ -192,6 +192,10 @@ func MustContainer(cfg *config.Config, db *gorm.DB, log *zap.Logger) *Container 
 	markAdminCases := &mark_admin.Application{
 		List: mark_admin.NewListMarksHandler(markAdminRepo, log),
 		Get:  mark_admin.NewGetMarkHandler(markAdminRepo, log),
+
+		SetHidden: mark_admin.NewSetHiddenHandler(markAdminRepo, log),
+		Delete:    mark_admin.NewDeleteHandler(markAdminRepo, log),
+		Restore:   mark_admin.NewRestoreHandler(markAdminRepo, log),
 	}
 
 	// Справочник достопримечательностей в панели: пока только чтение.

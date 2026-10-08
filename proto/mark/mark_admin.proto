@@ -4,18 +4,28 @@ package markadmin;
 
 option go_package = "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/markadmin";
 
-// Просмотр меток из админ-панели. Ходит сюда только admin-service:
-// он оркестрирует запросы панели.
+// Просмотр и модерация меток из админ-панели. Ходит сюда только
+// admin-service: он оркестрирует запросы панели.
 //
-// Раздел read-only: модерации меток и жалоб в панели нет — это решение
-// по продукту, а не временное упрощение. Поэтому ни скрытия с карты,
-// ни смены статуса здесь не предусмотрено.
+// Модерация — снятие метки с карты и удаление с возможностью вернуть.
+// Удаление мягкое: данные остаются, и восстановление остаётся возможным.
 //
 // Личные метки, списки и переписка пользователей администрации
 // недоступны: сюда попадают только публичные метки.
 service MarkAdminService {
   rpc ListMarks(ListMarksRequest) returns (ListMarksResponse);
   rpc GetMark(GetMarkRequest) returns (Mark);
+
+  // SetMarkHidden снимает метку с карты или возвращает обратно.
+  // Отвечает меткой в новом состоянии: панель перерисовывает строку
+  // по ответу, не делая второй запрос.
+  rpc SetMarkHidden(SetMarkHiddenRequest) returns (Mark);
+  // DeleteMark — мягкое удаление. Повторный вызов на удалённой метке
+  // ошибкой не считается: результат тот же.
+  rpc DeleteMark(DeleteMarkRequest) returns (DeleteMarkResponse);
+  // RestoreMark возвращает удалённую метку. Скрытие при этом не
+  // сбрасывается: его ставили отдельным решением.
+  rpc RestoreMark(RestoreMarkRequest) returns (Mark);
 }
 
 message Mark {
@@ -40,6 +50,9 @@ message Mark {
 
   // Временная метка живёт час и гаснет; завершённая уже не видна на карте.
   bool is_temp = 13;
+  // Завершена на момент ответа: либо погашена досрочно, либо истёк срок
+  // показа. Колонке is_ended не равно — её никто не пересчитывает,
+  // поэтому значение считается при каждом запросе.
   bool is_ended = 14;
 
   // Координаты точки.
@@ -51,6 +64,33 @@ message Mark {
   int64 likes_count = 17;
   int64 shared_count = 18;
   uint32 photos_count = 19;
+
+  // Снята модератором: с карты убрана, в панели видна.
+  bool is_hidden = 20;
+  // Удалена: не видна нигде, кроме панели с фильтром удалённых,
+  // и может быть восстановлена.
+  bool is_deleted = 21;
+  // Статус на момент ответа: active | ended | not_started.
+  // Отдельно от is_ended: отличает ещё не начавшуюся метку
+  // от действующей.
+  string status = 22;
+
+  // Фотографии метки — для ручной модерации: по счётчику нельзя понять,
+  // что на снимках. В списке не заполняются: там нужна только их
+  // численность, а тянуть ссылки на всю страницу незачем.
+  repeated Photo photos = 23;
+}
+
+// Photo — снимок метки. Только то, что нужно показать и опознать файл:
+// хеши, ключи хранилища и размер в байтах модерации ни о чём не говорят.
+message Photo {
+  string url = 1;
+  // Пиксельные размеры: по ним панель верстает плитку, не дожидаясь
+  // загрузки самого файла.
+  uint32 width = 2;
+  uint32 height = 3;
+  // image/jpeg и подобное.
+  string mime_type = 4;
 }
 
 // Фильтры складываются по И. Не присланное не фильтрует.
@@ -65,7 +105,8 @@ message ListMarksRequest {
   optional uint32 category_id = 4;
   optional uint32 user_id = 5;
 
-  // Только действующие либо только завершённые.
+  // Только действующие либо только завершённые. Завершённость считается
+  // по сроку показа, а не по колонке is_ended.
   optional bool is_ended = 6;
 
   // Поле сортировки. Пустое значение — по дате создания, новые сверху.
@@ -74,6 +115,14 @@ message ListMarksRequest {
   optional string sort_by = 7;
   // true — по убыванию.
   optional bool sort_desc = 8;
+
+  // Только снятые модератором либо только показанные.
+  optional bool is_hidden = 9;
+  // Удалённые метки. По умолчанию их не видно: панель показывает их
+  // отдельным фильтром, чтобы было что восстановить.
+  bool include_deleted = 10;
+  // Только удалённые. Сильнее include_deleted.
+  bool only_deleted = 11;
 }
 
 message ListMarksResponse {
@@ -85,5 +134,23 @@ message ListMarksResponse {
 }
 
 message GetMarkRequest {
+  uint32 id = 1;
+}
+
+message SetMarkHiddenRequest {
+  uint32 id = 1;
+  // true — снять с карты, false — вернуть.
+  bool hidden = 2;
+}
+
+message DeleteMarkRequest {
+  uint32 id = 1;
+}
+
+message DeleteMarkResponse {
+  uint32 id = 1;
+}
+
+message RestoreMarkRequest {
   uint32 id = 1;
 }

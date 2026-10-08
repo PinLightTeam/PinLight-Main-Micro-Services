@@ -39,16 +39,32 @@ type Mark struct {
 	StartAt   string `protobuf:"bytes,11,opt,name=start_at,json=startAt,proto3" json:"start_at,omitempty"`
 	EndAt     string `protobuf:"bytes,12,opt,name=end_at,json=endAt,proto3" json:"end_at,omitempty"`
 	// Временная метка живёт час и гаснет; завершённая уже не видна на карте.
-	IsTemp  bool `protobuf:"varint,13,opt,name=is_temp,json=isTemp,proto3" json:"is_temp,omitempty"`
+	IsTemp bool `protobuf:"varint,13,opt,name=is_temp,json=isTemp,proto3" json:"is_temp,omitempty"`
+	// Завершена на момент ответа: либо погашена досрочно, либо истёк срок
+	// показа. Колонке is_ended не равно — её никто не пересчитывает,
+	// поэтому значение считается при каждом запросе.
 	IsEnded bool `protobuf:"varint,14,opt,name=is_ended,json=isEnded,proto3" json:"is_ended,omitempty"`
 	// Координаты точки.
 	Latitude  float64 `protobuf:"fixed64,15,opt,name=latitude,proto3" json:"latitude,omitempty"`
 	Longitude float64 `protobuf:"fixed64,16,opt,name=longitude,proto3" json:"longitude,omitempty"`
 	// Метрики. Лайки считаются по таблице реакций, репосты лежат
 	// счётчиком в самой метке.
-	LikesCount    int64  `protobuf:"varint,17,opt,name=likes_count,json=likesCount,proto3" json:"likes_count,omitempty"`
-	SharedCount   int64  `protobuf:"varint,18,opt,name=shared_count,json=sharedCount,proto3" json:"shared_count,omitempty"`
-	PhotosCount   uint32 `protobuf:"varint,19,opt,name=photos_count,json=photosCount,proto3" json:"photos_count,omitempty"`
+	LikesCount  int64  `protobuf:"varint,17,opt,name=likes_count,json=likesCount,proto3" json:"likes_count,omitempty"`
+	SharedCount int64  `protobuf:"varint,18,opt,name=shared_count,json=sharedCount,proto3" json:"shared_count,omitempty"`
+	PhotosCount uint32 `protobuf:"varint,19,opt,name=photos_count,json=photosCount,proto3" json:"photos_count,omitempty"`
+	// Снята модератором: с карты убрана, в панели видна.
+	IsHidden bool `protobuf:"varint,20,opt,name=is_hidden,json=isHidden,proto3" json:"is_hidden,omitempty"`
+	// Удалена: не видна нигде, кроме панели с фильтром удалённых,
+	// и может быть восстановлена.
+	IsDeleted bool `protobuf:"varint,21,opt,name=is_deleted,json=isDeleted,proto3" json:"is_deleted,omitempty"`
+	// Статус на момент ответа: active | ended | not_started.
+	// Отдельно от is_ended: отличает ещё не начавшуюся метку
+	// от действующей.
+	Status string `protobuf:"bytes,22,opt,name=status,proto3" json:"status,omitempty"`
+	// Фотографии метки — для ручной модерации: по счётчику нельзя понять,
+	// что на снимках. В списке не заполняются: там нужна только их
+	// численность, а тянуть ссылки на всю страницу незачем.
+	Photos        []*Photo `protobuf:"bytes,23,rep,name=photos,proto3" json:"photos,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -216,6 +232,107 @@ func (x *Mark) GetPhotosCount() uint32 {
 	return 0
 }
 
+func (x *Mark) GetIsHidden() bool {
+	if x != nil {
+		return x.IsHidden
+	}
+	return false
+}
+
+func (x *Mark) GetIsDeleted() bool {
+	if x != nil {
+		return x.IsDeleted
+	}
+	return false
+}
+
+func (x *Mark) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *Mark) GetPhotos() []*Photo {
+	if x != nil {
+		return x.Photos
+	}
+	return nil
+}
+
+// Photo — снимок метки. Только то, что нужно показать и опознать файл:
+// хеши, ключи хранилища и размер в байтах модерации ни о чём не говорят.
+type Photo struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Url   string                 `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`
+	// Пиксельные размеры: по ним панель верстает плитку, не дожидаясь
+	// загрузки самого файла.
+	Width  uint32 `protobuf:"varint,2,opt,name=width,proto3" json:"width,omitempty"`
+	Height uint32 `protobuf:"varint,3,opt,name=height,proto3" json:"height,omitempty"`
+	// image/jpeg и подобное.
+	MimeType      string `protobuf:"bytes,4,opt,name=mime_type,json=mimeType,proto3" json:"mime_type,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Photo) Reset() {
+	*x = Photo{}
+	mi := &file_mark_admin_mark_admin_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Photo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Photo) ProtoMessage() {}
+
+func (x *Photo) ProtoReflect() protoreflect.Message {
+	mi := &file_mark_admin_mark_admin_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Photo.ProtoReflect.Descriptor instead.
+func (*Photo) Descriptor() ([]byte, []int) {
+	return file_mark_admin_mark_admin_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *Photo) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+func (x *Photo) GetWidth() uint32 {
+	if x != nil {
+		return x.Width
+	}
+	return 0
+}
+
+func (x *Photo) GetHeight() uint32 {
+	if x != nil {
+		return x.Height
+	}
+	return 0
+}
+
+func (x *Photo) GetMimeType() string {
+	if x != nil {
+		return x.MimeType
+	}
+	return ""
+}
+
 // Фильтры складываются по И. Не присланное не фильтрует.
 type ListMarksRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -226,21 +343,29 @@ type ListMarksRequest struct {
 	Search     *string `protobuf:"bytes,3,opt,name=search,proto3,oneof" json:"search,omitempty"`
 	CategoryId *uint32 `protobuf:"varint,4,opt,name=category_id,json=categoryId,proto3,oneof" json:"category_id,omitempty"`
 	UserId     *uint32 `protobuf:"varint,5,opt,name=user_id,json=userId,proto3,oneof" json:"user_id,omitempty"`
-	// Только действующие либо только завершённые.
+	// Только действующие либо только завершённые. Завершённость считается
+	// по сроку показа, а не по колонке is_ended.
 	IsEnded *bool `protobuf:"varint,6,opt,name=is_ended,json=isEnded,proto3,oneof" json:"is_ended,omitempty"`
 	// Поле сортировки. Пустое значение — по дате создания, новые сверху.
 	// Неизвестное значение сервер отвергает, а не молча игнорирует:
 	// иначе панель покажет не тот порядок, который просила.
 	SortBy *string `protobuf:"bytes,7,opt,name=sort_by,json=sortBy,proto3,oneof" json:"sort_by,omitempty"`
 	// true — по убыванию.
-	SortDesc      *bool `protobuf:"varint,8,opt,name=sort_desc,json=sortDesc,proto3,oneof" json:"sort_desc,omitempty"`
+	SortDesc *bool `protobuf:"varint,8,opt,name=sort_desc,json=sortDesc,proto3,oneof" json:"sort_desc,omitempty"`
+	// Только снятые модератором либо только показанные.
+	IsHidden *bool `protobuf:"varint,9,opt,name=is_hidden,json=isHidden,proto3,oneof" json:"is_hidden,omitempty"`
+	// Удалённые метки. По умолчанию их не видно: панель показывает их
+	// отдельным фильтром, чтобы было что восстановить.
+	IncludeDeleted bool `protobuf:"varint,10,opt,name=include_deleted,json=includeDeleted,proto3" json:"include_deleted,omitempty"`
+	// Только удалённые. Сильнее include_deleted.
+	OnlyDeleted   bool `protobuf:"varint,11,opt,name=only_deleted,json=onlyDeleted,proto3" json:"only_deleted,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListMarksRequest) Reset() {
 	*x = ListMarksRequest{}
-	mi := &file_mark_admin_mark_admin_proto_msgTypes[1]
+	mi := &file_mark_admin_mark_admin_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -252,7 +377,7 @@ func (x *ListMarksRequest) String() string {
 func (*ListMarksRequest) ProtoMessage() {}
 
 func (x *ListMarksRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mark_admin_mark_admin_proto_msgTypes[1]
+	mi := &file_mark_admin_mark_admin_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -265,7 +390,7 @@ func (x *ListMarksRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMarksRequest.ProtoReflect.Descriptor instead.
 func (*ListMarksRequest) Descriptor() ([]byte, []int) {
-	return file_mark_admin_mark_admin_proto_rawDescGZIP(), []int{1}
+	return file_mark_admin_mark_admin_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *ListMarksRequest) GetPage() uint32 {
@@ -324,6 +449,27 @@ func (x *ListMarksRequest) GetSortDesc() bool {
 	return false
 }
 
+func (x *ListMarksRequest) GetIsHidden() bool {
+	if x != nil && x.IsHidden != nil {
+		return *x.IsHidden
+	}
+	return false
+}
+
+func (x *ListMarksRequest) GetIncludeDeleted() bool {
+	if x != nil {
+		return x.IncludeDeleted
+	}
+	return false
+}
+
+func (x *ListMarksRequest) GetOnlyDeleted() bool {
+	if x != nil {
+		return x.OnlyDeleted
+	}
+	return false
+}
+
 type ListMarksResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Items []*Mark                `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
@@ -337,7 +483,7 @@ type ListMarksResponse struct {
 
 func (x *ListMarksResponse) Reset() {
 	*x = ListMarksResponse{}
-	mi := &file_mark_admin_mark_admin_proto_msgTypes[2]
+	mi := &file_mark_admin_mark_admin_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -349,7 +495,7 @@ func (x *ListMarksResponse) String() string {
 func (*ListMarksResponse) ProtoMessage() {}
 
 func (x *ListMarksResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mark_admin_mark_admin_proto_msgTypes[2]
+	mi := &file_mark_admin_mark_admin_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -362,7 +508,7 @@ func (x *ListMarksResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMarksResponse.ProtoReflect.Descriptor instead.
 func (*ListMarksResponse) Descriptor() ([]byte, []int) {
-	return file_mark_admin_mark_admin_proto_rawDescGZIP(), []int{2}
+	return file_mark_admin_mark_admin_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ListMarksResponse) GetItems() []*Mark {
@@ -402,7 +548,7 @@ type GetMarkRequest struct {
 
 func (x *GetMarkRequest) Reset() {
 	*x = GetMarkRequest{}
-	mi := &file_mark_admin_mark_admin_proto_msgTypes[3]
+	mi := &file_mark_admin_mark_admin_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -414,7 +560,7 @@ func (x *GetMarkRequest) String() string {
 func (*GetMarkRequest) ProtoMessage() {}
 
 func (x *GetMarkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mark_admin_mark_admin_proto_msgTypes[3]
+	mi := &file_mark_admin_mark_admin_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -427,10 +573,195 @@ func (x *GetMarkRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMarkRequest.ProtoReflect.Descriptor instead.
 func (*GetMarkRequest) Descriptor() ([]byte, []int) {
-	return file_mark_admin_mark_admin_proto_rawDescGZIP(), []int{3}
+	return file_mark_admin_mark_admin_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GetMarkRequest) GetId() uint32 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+type SetMarkHiddenRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    uint32                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	// true — снять с карты, false — вернуть.
+	Hidden        bool `protobuf:"varint,2,opt,name=hidden,proto3" json:"hidden,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetMarkHiddenRequest) Reset() {
+	*x = SetMarkHiddenRequest{}
+	mi := &file_mark_admin_mark_admin_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetMarkHiddenRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetMarkHiddenRequest) ProtoMessage() {}
+
+func (x *SetMarkHiddenRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_mark_admin_mark_admin_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetMarkHiddenRequest.ProtoReflect.Descriptor instead.
+func (*SetMarkHiddenRequest) Descriptor() ([]byte, []int) {
+	return file_mark_admin_mark_admin_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *SetMarkHiddenRequest) GetId() uint32 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *SetMarkHiddenRequest) GetHidden() bool {
+	if x != nil {
+		return x.Hidden
+	}
+	return false
+}
+
+type DeleteMarkRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            uint32                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteMarkRequest) Reset() {
+	*x = DeleteMarkRequest{}
+	mi := &file_mark_admin_mark_admin_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteMarkRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteMarkRequest) ProtoMessage() {}
+
+func (x *DeleteMarkRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_mark_admin_mark_admin_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteMarkRequest.ProtoReflect.Descriptor instead.
+func (*DeleteMarkRequest) Descriptor() ([]byte, []int) {
+	return file_mark_admin_mark_admin_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *DeleteMarkRequest) GetId() uint32 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+type DeleteMarkResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            uint32                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteMarkResponse) Reset() {
+	*x = DeleteMarkResponse{}
+	mi := &file_mark_admin_mark_admin_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteMarkResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteMarkResponse) ProtoMessage() {}
+
+func (x *DeleteMarkResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_mark_admin_mark_admin_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteMarkResponse.ProtoReflect.Descriptor instead.
+func (*DeleteMarkResponse) Descriptor() ([]byte, []int) {
+	return file_mark_admin_mark_admin_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *DeleteMarkResponse) GetId() uint32 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+type RestoreMarkRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            uint32                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RestoreMarkRequest) Reset() {
+	*x = RestoreMarkRequest{}
+	mi := &file_mark_admin_mark_admin_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RestoreMarkRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RestoreMarkRequest) ProtoMessage() {}
+
+func (x *RestoreMarkRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_mark_admin_mark_admin_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RestoreMarkRequest.ProtoReflect.Descriptor instead.
+func (*RestoreMarkRequest) Descriptor() ([]byte, []int) {
+	return file_mark_admin_mark_admin_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *RestoreMarkRequest) GetId() uint32 {
 	if x != nil {
 		return x.Id
 	}
@@ -441,7 +772,7 @@ var File_mark_admin_mark_admin_proto protoreflect.FileDescriptor
 
 const file_mark_admin_mark_admin_proto_rawDesc = "" +
 	"\n" +
-	"\x1bmark_admin/mark_admin.proto\x12\tmarkadmin\"\xca\x04\n" +
+	"\x1bmark_admin/mark_admin.proto\x12\tmarkadmin\"\xc8\x05\n" +
 	"\x04Mark\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\rR\x02id\x12\x1b\n" +
 	"\tmark_name\x18\x02 \x01(\tR\bmarkName\x12'\n" +
@@ -465,7 +796,17 @@ const file_mark_admin_mark_admin_proto_rawDesc = "" +
 	"\vlikes_count\x18\x11 \x01(\x03R\n" +
 	"likesCount\x12!\n" +
 	"\fshared_count\x18\x12 \x01(\x03R\vsharedCount\x12!\n" +
-	"\fphotos_count\x18\x13 \x01(\rR\vphotosCount\"\xd2\x02\n" +
+	"\fphotos_count\x18\x13 \x01(\rR\vphotosCount\x12\x1b\n" +
+	"\tis_hidden\x18\x14 \x01(\bR\bisHidden\x12\x1d\n" +
+	"\n" +
+	"is_deleted\x18\x15 \x01(\bR\tisDeleted\x12\x16\n" +
+	"\x06status\x18\x16 \x01(\tR\x06status\x12(\n" +
+	"\x06photos\x18\x17 \x03(\v2\x10.markadmin.PhotoR\x06photos\"d\n" +
+	"\x05Photo\x12\x10\n" +
+	"\x03url\x18\x01 \x01(\tR\x03url\x12\x14\n" +
+	"\x05width\x18\x02 \x01(\rR\x05width\x12\x16\n" +
+	"\x06height\x18\x03 \x01(\rR\x06height\x12\x1b\n" +
+	"\tmime_type\x18\x04 \x01(\tR\bmimeType\"\xce\x03\n" +
 	"\x10ListMarksRequest\x12\x12\n" +
 	"\x04page\x18\x01 \x01(\rR\x04page\x12\x1b\n" +
 	"\tpage_size\x18\x02 \x01(\rR\bpageSize\x12\x1b\n" +
@@ -475,7 +816,11 @@ const file_mark_admin_mark_admin_proto_rawDesc = "" +
 	"\auser_id\x18\x05 \x01(\rH\x02R\x06userId\x88\x01\x01\x12\x1e\n" +
 	"\bis_ended\x18\x06 \x01(\bH\x03R\aisEnded\x88\x01\x01\x12\x1c\n" +
 	"\asort_by\x18\a \x01(\tH\x04R\x06sortBy\x88\x01\x01\x12 \n" +
-	"\tsort_desc\x18\b \x01(\bH\x05R\bsortDesc\x88\x01\x01B\t\n" +
+	"\tsort_desc\x18\b \x01(\bH\x05R\bsortDesc\x88\x01\x01\x12 \n" +
+	"\tis_hidden\x18\t \x01(\bH\x06R\bisHidden\x88\x01\x01\x12'\n" +
+	"\x0finclude_deleted\x18\n" +
+	" \x01(\bR\x0eincludeDeleted\x12!\n" +
+	"\fonly_deleted\x18\v \x01(\bR\vonlyDeletedB\t\n" +
 	"\a_searchB\x0e\n" +
 	"\f_category_idB\n" +
 	"\n" +
@@ -484,17 +829,32 @@ const file_mark_admin_mark_admin_proto_rawDesc = "" +
 	"\n" +
 	"\b_sort_byB\f\n" +
 	"\n" +
-	"_sort_desc\"\x81\x01\n" +
+	"_sort_descB\f\n" +
+	"\n" +
+	"_is_hidden\"\x81\x01\n" +
 	"\x11ListMarksResponse\x12%\n" +
 	"\x05items\x18\x01 \x03(\v2\x0f.markadmin.MarkR\x05items\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x03R\x05total\x12\x12\n" +
 	"\x04page\x18\x03 \x01(\rR\x04page\x12\x1b\n" +
 	"\tpage_size\x18\x04 \x01(\rR\bpageSize\" \n" +
 	"\x0eGetMarkRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\rR\x02id2\x91\x01\n" +
+	"\x02id\x18\x01 \x01(\rR\x02id\">\n" +
+	"\x14SetMarkHiddenRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\rR\x02id\x12\x16\n" +
+	"\x06hidden\x18\x02 \x01(\bR\x06hidden\"#\n" +
+	"\x11DeleteMarkRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\rR\x02id\"$\n" +
+	"\x12DeleteMarkResponse\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\rR\x02id\"$\n" +
+	"\x12RestoreMarkRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\rR\x02id2\xde\x02\n" +
 	"\x10MarkAdminService\x12F\n" +
 	"\tListMarks\x12\x1b.markadmin.ListMarksRequest\x1a\x1c.markadmin.ListMarksResponse\x125\n" +
-	"\aGetMark\x12\x19.markadmin.GetMarkRequest\x1a\x0f.markadmin.MarkB=Z;github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/markadminb\x06proto3"
+	"\aGetMark\x12\x19.markadmin.GetMarkRequest\x1a\x0f.markadmin.Mark\x12A\n" +
+	"\rSetMarkHidden\x12\x1f.markadmin.SetMarkHiddenRequest\x1a\x0f.markadmin.Mark\x12I\n" +
+	"\n" +
+	"DeleteMark\x12\x1c.markadmin.DeleteMarkRequest\x1a\x1d.markadmin.DeleteMarkResponse\x12=\n" +
+	"\vRestoreMark\x12\x1d.markadmin.RestoreMarkRequest\x1a\x0f.markadmin.MarkB=Z;github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/markadminb\x06proto3"
 
 var (
 	file_mark_admin_mark_admin_proto_rawDescOnce sync.Once
@@ -508,24 +868,36 @@ func file_mark_admin_mark_admin_proto_rawDescGZIP() []byte {
 	return file_mark_admin_mark_admin_proto_rawDescData
 }
 
-var file_mark_admin_mark_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_mark_admin_mark_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_mark_admin_mark_admin_proto_goTypes = []any{
-	(*Mark)(nil),              // 0: markadmin.Mark
-	(*ListMarksRequest)(nil),  // 1: markadmin.ListMarksRequest
-	(*ListMarksResponse)(nil), // 2: markadmin.ListMarksResponse
-	(*GetMarkRequest)(nil),    // 3: markadmin.GetMarkRequest
+	(*Mark)(nil),                 // 0: markadmin.Mark
+	(*Photo)(nil),                // 1: markadmin.Photo
+	(*ListMarksRequest)(nil),     // 2: markadmin.ListMarksRequest
+	(*ListMarksResponse)(nil),    // 3: markadmin.ListMarksResponse
+	(*GetMarkRequest)(nil),       // 4: markadmin.GetMarkRequest
+	(*SetMarkHiddenRequest)(nil), // 5: markadmin.SetMarkHiddenRequest
+	(*DeleteMarkRequest)(nil),    // 6: markadmin.DeleteMarkRequest
+	(*DeleteMarkResponse)(nil),   // 7: markadmin.DeleteMarkResponse
+	(*RestoreMarkRequest)(nil),   // 8: markadmin.RestoreMarkRequest
 }
 var file_mark_admin_mark_admin_proto_depIdxs = []int32{
-	0, // 0: markadmin.ListMarksResponse.items:type_name -> markadmin.Mark
-	1, // 1: markadmin.MarkAdminService.ListMarks:input_type -> markadmin.ListMarksRequest
-	3, // 2: markadmin.MarkAdminService.GetMark:input_type -> markadmin.GetMarkRequest
-	2, // 3: markadmin.MarkAdminService.ListMarks:output_type -> markadmin.ListMarksResponse
-	0, // 4: markadmin.MarkAdminService.GetMark:output_type -> markadmin.Mark
-	3, // [3:5] is the sub-list for method output_type
-	1, // [1:3] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	1, // 0: markadmin.Mark.photos:type_name -> markadmin.Photo
+	0, // 1: markadmin.ListMarksResponse.items:type_name -> markadmin.Mark
+	2, // 2: markadmin.MarkAdminService.ListMarks:input_type -> markadmin.ListMarksRequest
+	4, // 3: markadmin.MarkAdminService.GetMark:input_type -> markadmin.GetMarkRequest
+	5, // 4: markadmin.MarkAdminService.SetMarkHidden:input_type -> markadmin.SetMarkHiddenRequest
+	6, // 5: markadmin.MarkAdminService.DeleteMark:input_type -> markadmin.DeleteMarkRequest
+	8, // 6: markadmin.MarkAdminService.RestoreMark:input_type -> markadmin.RestoreMarkRequest
+	3, // 7: markadmin.MarkAdminService.ListMarks:output_type -> markadmin.ListMarksResponse
+	0, // 8: markadmin.MarkAdminService.GetMark:output_type -> markadmin.Mark
+	0, // 9: markadmin.MarkAdminService.SetMarkHidden:output_type -> markadmin.Mark
+	7, // 10: markadmin.MarkAdminService.DeleteMark:output_type -> markadmin.DeleteMarkResponse
+	0, // 11: markadmin.MarkAdminService.RestoreMark:output_type -> markadmin.Mark
+	7, // [7:12] is the sub-list for method output_type
+	2, // [2:7] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_mark_admin_mark_admin_proto_init() }
@@ -533,14 +905,14 @@ func file_mark_admin_mark_admin_proto_init() {
 	if File_mark_admin_mark_admin_proto != nil {
 		return
 	}
-	file_mark_admin_mark_admin_proto_msgTypes[1].OneofWrappers = []any{}
+	file_mark_admin_mark_admin_proto_msgTypes[2].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_mark_admin_mark_admin_proto_rawDesc), len(file_mark_admin_mark_admin_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

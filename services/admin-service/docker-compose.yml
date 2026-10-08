@@ -14,6 +14,9 @@ services:
       # Источники статистики карточки. Пустое значение выключает блок:
       # карточка покажется без цифр, но не упадёт.
       - MARK_STATS_ADDRESS=mark-service:50053
+      # CommentAdminService: лента комментариев под меткой. Пустое
+      # значение выключает раздел — метка откроется без комментариев.
+      - COMMENT_ADMIN_ADDRESS=comment-service:50054
       - GAMIFICATION_GRPC_ADDRESS=gamification-service:9091
     logging:
       driver: loki
@@ -45,6 +48,83 @@ services:
       - "traefik.http.routers.admin-users-get.service=admin"
       - "traefik.http.routers.admin-users-get.middlewares=cors-headers@file,auth-check@file"
       - "traefik.http.routers.admin-users-get.tls=true"
+
+      # --- Метки ---
+      # Раздел описан целиком, по методам: PathPrefix перехватил бы
+      # соседние пути, а один роутер на все методы пустил бы сюда
+      # и то, чего в сервисе нет.
+
+      # GET /api/v2/admin/marks — список меток
+      - "traefik.http.routers.admin-marks-list.rule=Host(`realtimemap.ru`) && Path(`/api/v2/admin/marks`) && Method(`GET`)"
+      - "traefik.http.routers.admin-marks-list.entrypoints=websecure"
+      - "traefik.http.routers.admin-marks-list.priority=100"
+      - "traefik.http.routers.admin-marks-list.service=admin"
+      - "traefik.http.routers.admin-marks-list.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-marks-list.tls=true"
+
+      # GET /api/v2/admin/marks/{id} — карточка метки
+      - "traefik.http.routers.admin-marks-get.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/admin/marks/[0-9]+$`) && Method(`GET`)"
+      - "traefik.http.routers.admin-marks-get.entrypoints=websecure"
+      - "traefik.http.routers.admin-marks-get.priority=100"
+      - "traefik.http.routers.admin-marks-get.service=admin"
+      - "traefik.http.routers.admin-marks-get.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-marks-get.tls=true"
+
+      # PATCH /api/v2/admin/marks/{id} — снять метку с карты или вернуть
+      - "traefik.http.routers.admin-marks-update.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/admin/marks/[0-9]+$`) && Method(`PATCH`)"
+      - "traefik.http.routers.admin-marks-update.entrypoints=websecure"
+      - "traefik.http.routers.admin-marks-update.priority=100"
+      - "traefik.http.routers.admin-marks-update.service=admin"
+      - "traefik.http.routers.admin-marks-update.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-marks-update.tls=true"
+
+      # DELETE /api/v2/admin/marks/{id} — мягкое удаление
+      - "traefik.http.routers.admin-marks-delete.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/admin/marks/[0-9]+$`) && Method(`DELETE`)"
+      - "traefik.http.routers.admin-marks-delete.entrypoints=websecure"
+      - "traefik.http.routers.admin-marks-delete.priority=100"
+      - "traefik.http.routers.admin-marks-delete.service=admin"
+      - "traefik.http.routers.admin-marks-delete.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-marks-delete.tls=true"
+
+      # POST /api/v2/admin/marks/{id}/restore — восстановление.
+      # Приоритет выше соседей по /marks/{id}: их PathRegexp заканчивается
+      # на id и этот путь не захватит, но порядок делает это явным.
+      - "traefik.http.routers.admin-marks-restore.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/admin/marks/[0-9]+/restore$`) && Method(`POST`)"
+      - "traefik.http.routers.admin-marks-restore.entrypoints=websecure"
+      - "traefik.http.routers.admin-marks-restore.priority=110"
+      - "traefik.http.routers.admin-marks-restore.service=admin"
+      - "traefik.http.routers.admin-marks-restore.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-marks-restore.tls=true"
+
+      # --- Комментарии под меткой ---
+      # Путь вложен в метку, поэтому PathRegexp обязателен: PathPrefix
+      # по /marks перехватил бы и сами метки.
+
+      # GET /api/v2/admin/marks/{id}/comments — лента метки
+      - "traefik.http.routers.admin-comments-list.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/admin/marks/[0-9]+/comments$`) && Method(`GET`)"
+      - "traefik.http.routers.admin-comments-list.entrypoints=websecure"
+      - "traefik.http.routers.admin-comments-list.priority=110"
+      - "traefik.http.routers.admin-comments-list.service=admin"
+      - "traefik.http.routers.admin-comments-list.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-comments-list.tls=true"
+
+      # DELETE /api/v2/admin/marks/{id}/comments/{commentId} — снять
+      - "traefik.http.routers.admin-comments-remove.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/admin/marks/[0-9]+/comments/[0-9]+$`) && Method(`DELETE`)"
+      - "traefik.http.routers.admin-comments-remove.entrypoints=websecure"
+      - "traefik.http.routers.admin-comments-remove.priority=110"
+      - "traefik.http.routers.admin-comments-remove.service=admin"
+      - "traefik.http.routers.admin-comments-remove.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-comments-remove.tls=true"
+
+      # POST /api/v2/admin/marks/{id}/comments/{commentId}/restore — вернуть.
+      # Приоритет выше соседей: их регексы заканчиваются на id и этот
+      # путь не захватят, но порядок делает это явным.
+      - "traefik.http.routers.admin-comments-restore.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/admin/marks/[0-9]+/comments/[0-9]+/restore$`) && Method(`POST`)"
+      - "traefik.http.routers.admin-comments-restore.entrypoints=websecure"
+      - "traefik.http.routers.admin-comments-restore.priority=120"
+      - "traefik.http.routers.admin-comments-restore.service=admin"
+      - "traefik.http.routers.admin-comments-restore.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-comments-restore.tls=true"
 
       # GET /admin/health — health check (публичный)
       - "traefik.http.routers.admin-health.rule=Host(`realtimemap.ru`) && Path(`/admin/health`) && Method(`GET`)"

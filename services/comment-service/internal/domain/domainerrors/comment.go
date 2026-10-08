@@ -23,6 +23,12 @@ var (
 		return apperror.NewConflictError("comment.status", "is deleted", "")
 	}
 
+	// CommentContentLost — восстанавливать нечего: комментарий удалили
+	// до того, как сервис начал сохранять исходный текст.
+	CommentContentLost = func(id uint) error {
+		return apperror.NewConflictError("comment.content", "original content is not stored", id)
+	}
+
 	NotCommentOwner = func() error {
 		return apperror.NewForbiddenError("you are not the owner")
 	}

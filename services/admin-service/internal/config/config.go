@@ -33,6 +33,14 @@ type MarkAdmin struct {
 	Timeout time.Duration `yaml:"timeout" env:"MARK_ADMIN_TIMEOUT" env-default:"3s"`
 }
 
+// CommentAdmin — CommentAdminService comment-service: лента под меткой
+// и её модерация. Пустой адрес выключает раздел: метка откроется
+// без комментариев, а не упадёт.
+type CommentAdmin struct {
+	Address string        `yaml:"address" env:"COMMENT_ADMIN_ADDRESS"`
+	Timeout time.Duration `yaml:"timeout" env:"COMMENT_ADMIN_TIMEOUT" env-default:"3s"`
+}
+
 type Config struct {
 	Env          string       `env:"ENV" env-default:"local"`
 	Http         http.Config  `yaml:"http"`
@@ -40,6 +48,7 @@ type Config struct {
 	MarkStats    MarkStats    `yaml:"markStats"`
 	Gamification Gamification `yaml:"gamification"`
 	MarkAdmin    MarkAdmin    `yaml:"markAdmin"`
+	CommentAdmin CommentAdmin `yaml:"commentAdmin"`
 }
 
 func MustLoad() *Config {

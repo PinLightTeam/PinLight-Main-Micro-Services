@@ -16,10 +16,13 @@ func (c *Client) ListMarks(ctx context.Context, params ListMarksParams) (MarkPag
 	defer cancel()
 
 	req := &pb.ListMarksRequest{
-		Page:     uint32(params.Page),
-		PageSize: uint32(params.PageSize),
-		IsEnded:  params.IsEnded,
-		SortDesc: &params.SortDesc,
+		Page:           uint32(params.Page),
+		PageSize:       uint32(params.PageSize),
+		IsEnded:        params.IsEnded,
+		IsHidden:       params.IsHidden,
+		IncludeDeleted: params.IncludeDeleted,
+		OnlyDeleted:    params.OnlyDeleted,
+		SortDesc:       &params.SortDesc,
 	}
 	if params.SortBy != "" {
 		req.SortBy = &params.SortBy
@@ -68,6 +71,46 @@ func (c *Client) GetMark(ctx context.Context, id uint) (Mark, error) {
 	return markFromProto(res), nil
 }
 
+// SetMarkHidden снимает метку с карты или возвращает обратно. Отдаёт
+// метку в новом состоянии: вызывающему не нужен второй запрос.
+func (c *Client) SetMarkHidden(ctx context.Context, id uint, hidden bool) (Mark, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	res, err := c.marks.SetMarkHidden(ctx, &pb.SetMarkHiddenRequest{
+		Id:     uint32(id),
+		Hidden: hidden,
+	})
+	if err != nil {
+		return Mark{}, wrapMarkErr(err)
+	}
+	return markFromProto(res), nil
+}
+
+// DeleteMark удаляет метку мягко: данные остаются, восстановление
+// возможно. Повторный вызов на удалённой метке ошибкой не считается.
+func (c *Client) DeleteMark(ctx context.Context, id uint) error {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	if _, err := c.marks.DeleteMark(ctx, &pb.DeleteMarkRequest{Id: uint32(id)}); err != nil {
+		return wrapMarkErr(err)
+	}
+	return nil
+}
+
+// RestoreMark возвращает удалённую метку.
+func (c *Client) RestoreMark(ctx context.Context, id uint) (Mark, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	res, err := c.marks.RestoreMark(ctx, &pb.RestoreMarkRequest{Id: uint32(id)})
+	if err != nil {
+		return Mark{}, wrapMarkErr(err)
+	}
+	return markFromProto(res), nil
+}
+
 func markFromProto(src *pb.Mark) Mark {
 	if src == nil {
 		return Mark{}
@@ -89,8 +132,11 @@ func markFromProto(src *pb.Mark) Mark {
 		StartAt:   src.GetStartAt(),
 		EndAt:     src.GetEndAt(),
 
-		IsTemp:  src.GetIsTemp(),
-		IsEnded: src.GetIsEnded(),
+		IsTemp:    src.GetIsTemp(),
+		IsEnded:   src.GetIsEnded(),
+		IsHidden:  src.GetIsHidden(),
+		IsDeleted: src.GetIsDeleted(),
+		Status:    src.GetStatus(),
 
 		Latitude:  src.GetLatitude(),
 		Longitude: src.GetLongitude(),
@@ -98,7 +144,28 @@ func markFromProto(src *pb.Mark) Mark {
 		LikesCount:  src.GetLikesCount(),
 		SharedCount: src.GetSharedCount(),
 		PhotosCount: uint(src.GetPhotosCount()),
+		Photos:      photosFromProto(src.GetPhotos()),
 	}
+}
+
+func photosFromProto(src []*pb.Photo) []Photo {
+	if len(src) == 0 {
+		return nil
+	}
+
+	out := make([]Photo, 0, len(src))
+	for _, photo := range src {
+		if photo == nil {
+			continue
+		}
+		out = append(out, Photo{
+			URL:      photo.GetUrl(),
+			Width:    uint(photo.GetWidth()),
+			Height:   uint(photo.GetHeight()),
+			MimeType: photo.GetMimeType(),
+		})
+	}
+	return out
 }
 
 // wrapMarkErr — отдельно от wrapErr: там NotFound значит «нет категории»,
@@ -109,6 +176,8 @@ func wrapMarkErr(err error) error {
 		return fmt.Errorf("%w: %s", ErrMarkNotFound, status.Convert(err).Message())
 	case codes.InvalidArgument:
 		return fmt.Errorf("%w: %s", ErrInvalidRequest, status.Convert(err).Message())
+	case codes.FailedPrecondition:
+		return fmt.Errorf("%w: %s", ErrMarkDeleted, status.Convert(err).Message())
 	case codes.Unavailable, codes.DeadlineExceeded:
 		return fmt.Errorf("%w: %s", ErrServiceUnavailable, status.Convert(err).Message())
 	default:

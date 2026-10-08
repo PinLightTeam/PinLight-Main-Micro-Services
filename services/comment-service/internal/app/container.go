@@ -4,6 +4,7 @@ import (
 	pkgprofile "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/profile"
 	producer2 "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/producer"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/app/use_cases/comment_action"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/app/use_cases/comment_admin"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/app/use_cases/comment_interaction"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/app/use_cases/comment_stat"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/config"
@@ -12,6 +13,7 @@ import (
 	profilegrpc "github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/infrastructure/grpc/profile"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/infrastructure/kafka"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/infrastructure/persistence/postgres"
+	grpccommentadmin "github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/transport/grpc/commentadmin"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
 )
@@ -20,6 +22,9 @@ type Container struct {
 	CommentUseCases     *comment_action.Application
 	InteractionUseCases *comment_interaction.Application
 	StatUseCases        *comment_stat.Application
+	// Модерация комментариев из админ-панели.
+	AdminUseCases   *comment_admin.Application
+	CommentAdminSrv *grpccommentadmin.Handler
 
 	publisher      comment_action.EventPublisher
 	profileClient  *pkgprofile.Client
@@ -32,6 +37,7 @@ type Container struct {
 func MustContainer(cfg *config.Config, db *gorm.DB, logger *zap.Logger) *Container {
 	// Репозитории
 	commentRepo := postgres.NewPgCommentRepository(db, logger)
+	commentAdminRepo := postgres.NewPgCommentAdminRepository(db, logger)
 	reactionRepo := postgres.NewPgReactionRepository(db, logger)
 	statRepo := postgres.NewPgStatisticRepositoryRepository(db, logger)
 
@@ -93,10 +99,20 @@ func MustContainer(cfg *config.Config, db *gorm.DB, logger *zap.Logger) *Contain
 		GetStat: comment_stat.NewGetStatHandler(statService, logger),
 	}
 
+	// Модерация: читает отдельный репозиторий, пишет через доменный
+	// сервис — он один знает, как снять комментарий, не потеряв текст.
+	adminUseCases := &comment_admin.Application{
+		List:    comment_admin.NewListHandler(commentAdminRepo, profileAdapter, logger),
+		Remove:  comment_admin.NewRemoveHandler(commentService, logger),
+		Restore: comment_admin.NewRestoreHandler(commentService, logger),
+	}
+
 	return &Container{
 		CommentUseCases:     commentUseCases,
 		InteractionUseCases: interactionUseCases,
 		StatUseCases:        statUseCases,
+		AdminUseCases:       adminUseCases,
+		CommentAdminSrv:     grpccommentadmin.NewHandler(adminUseCases, logger),
 		publisher:           publisher,
 		profileClient:       profileClient,
 		profileAdapter:      profileAdapter,
