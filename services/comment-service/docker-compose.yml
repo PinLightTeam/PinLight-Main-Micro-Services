@@ -7,18 +7,17 @@ services:
       dockerfile: build/Dockerfile
       args:
         SERVICE: comment-service
-    container_name: comment-service
     restart: always
     logging:
       driver: loki
       options:
-        loki-url: "http://localhost:3100/loki/api/v1/push"
+        loki-url: "${LOKI_URL:-http://localhost:3100/loki/api/v1/push}"
         loki-retries: "3"
-    labels:
+    labels: &traefik-labels
       - "traefik.enable=true"
 
       # CORS preflight OPTIONS для /api/v2/comments/* и /api/v2/*/comments
-      - "traefik.http.routers.comment-options.rule=Host(`realtimemap.ru`) && PathPrefix(`/api/v2/`) && PathRegexp(`/api/v2/(comments|[^/]+/comments)`) && Method(`OPTIONS`)"
+      - "traefik.http.routers.comment-options.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/api/v2/`) && PathRegexp(`/api/v2/(comments|[^/]+/comments)`) && Method(`OPTIONS`)"
       - "traefik.http.routers.comment-options.entrypoints=websecure"
       - "traefik.http.routers.comment-options.priority=200"
       - "traefik.http.routers.comment-options.service=comment"
@@ -26,7 +25,7 @@ services:
       - "traefik.http.routers.comment-options.tls=true"
 
       # GET /comment/health - health check (публичный)
-      - "traefik.http.routers.comment-health.rule=Host(`realtimemap.ru`) && Path(`/comment/health`) && Method(`GET`)"
+      - "traefik.http.routers.comment-health.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/comment/health`) && Method(`GET`)"
       - "traefik.http.routers.comment-health.entrypoints=websecure"
       - "traefik.http.routers.comment-health.priority=100"
       - "traefik.http.routers.comment-health.service=comment"
@@ -36,7 +35,7 @@ services:
       # GET /api/v2/:id/comments - список комментариев (публичный).
       # auth-optional: гость получает 200 и meta.isLiked/canLike = false,
       # у авторизованного проставляются X-User-* и флаги считаются по его лайкам.
-      - "traefik.http.routers.comment-list.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/[^/]+/comments/?$`) && Method(`GET`)"
+      - "traefik.http.routers.comment-list.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/[^/]+/comments/?$`) && Method(`GET`)"
       - "traefik.http.routers.comment-list.entrypoints=websecure"
       - "traefik.http.routers.comment-list.priority=90"
       - "traefik.http.routers.comment-list.service=comment"
@@ -44,7 +43,7 @@ services:
       - "traefik.http.routers.comment-list.tls=true"
 
       # GET /api/v2/:id/comments/:parentID/replies - ответы на комментарий (публичный)
-      - "traefik.http.routers.comment-replies.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/[^/]+/comments/[^/]+/replies/?$`) && Method(`GET`)"
+      - "traefik.http.routers.comment-replies.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/[^/]+/comments/[^/]+/replies/?$`) && Method(`GET`)"
       - "traefik.http.routers.comment-replies.entrypoints=websecure"
       - "traefik.http.routers.comment-replies.priority=95"
       - "traefik.http.routers.comment-replies.service=comment"
@@ -52,7 +51,7 @@ services:
       - "traefik.http.routers.comment-replies.tls=true"
 
       # POST /api/v2/comments - создание комментария (с auth)
-      - "traefik.http.routers.comment-create.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/comments/?$`) && Method(`POST`)"
+      - "traefik.http.routers.comment-create.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/comments/?$`) && Method(`POST`)"
       - "traefik.http.routers.comment-create.entrypoints=websecure"
       - "traefik.http.routers.comment-create.priority=100"
       - "traefik.http.routers.comment-create.service=comment"
@@ -61,7 +60,7 @@ services:
 
       # POST|DELETE /api/v2/:id/comments/reaction - лайк и снятие лайка (с auth).
       # DELETE соответствует хендлеру Unlike — без него запрос не доходил до сервиса.
-      - "traefik.http.routers.comment-reaction.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/[^/]+/comments/reaction/?$`) && (Method(`POST`) || Method(`DELETE`))"
+      - "traefik.http.routers.comment-reaction.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/[^/]+/comments/reaction/?$`) && (Method(`POST`) || Method(`DELETE`))"
       - "traefik.http.routers.comment-reaction.entrypoints=websecure"
       - "traefik.http.routers.comment-reaction.priority=100"
       - "traefik.http.routers.comment-reaction.service=comment"
@@ -69,7 +68,7 @@ services:
       - "traefik.http.routers.comment-reaction.tls=true"
 
       # PATCH /api/v2/:id/comments - обновление комментария (с auth)
-      - "traefik.http.routers.comment-update.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/[^/]+/comments/?$`) && Method(`PATCH`)"
+      - "traefik.http.routers.comment-update.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/[^/]+/comments/?$`) && Method(`PATCH`)"
       - "traefik.http.routers.comment-update.entrypoints=websecure"
       - "traefik.http.routers.comment-update.priority=90"
       - "traefik.http.routers.comment-update.service=comment"
@@ -77,7 +76,7 @@ services:
       - "traefik.http.routers.comment-update.tls=true"
 
       # DELETE /api/v2/:id/comments - удаление комментария (с auth)
-      - "traefik.http.routers.comment-delete.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/[^/]+/comments/?$`) && Method(`DELETE`)"
+      - "traefik.http.routers.comment-delete.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/[^/]+/comments/?$`) && Method(`DELETE`)"
       - "traefik.http.routers.comment-delete.entrypoints=websecure"
       - "traefik.http.routers.comment-delete.priority=90"
       - "traefik.http.routers.comment-delete.service=comment"
@@ -86,6 +85,14 @@ services:
 
       # Service configuration
       - "traefik.http.services.comment.loadbalancer.server.port=8080"
+      # Реплика, не отвечающая на health, выводится из балансировки
+      - "traefik.http.services.comment.loadbalancer.healthcheck.path=/comment/health"
+      - "traefik.http.services.comment.loadbalancer.healthcheck.interval=10s"
+      - "traefik.http.services.comment.loadbalancer.healthcheck.timeout=3s"
+    deploy:
+      replicas: ${COMMENT_REPLICAS:-1}
+      # Swarm читает labels сервиса, compose — labels контейнера
+      labels: *traefik-labels
     volumes:
       - ./config/config.yaml:/app/config/config.yaml:ro
     networks:

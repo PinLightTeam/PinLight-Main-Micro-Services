@@ -73,7 +73,7 @@ services:
       - "traefik.enable=true"
 
       # Kafka UI доступен по /kafka-ui
-      - "traefik.http.routers.kafka-ui.rule=Host(`realtimemap.ru`) && PathPrefix(`/kafka-ui`)"
+      - "traefik.http.routers.kafka-ui.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/kafka-ui`)"
       - "traefik.http.routers.kafka-ui.entrypoints=websecure"
       - "traefik.http.routers.kafka-ui.service=kafka-ui"
       - "traefik.http.routers.kafka-ui.tls=true"

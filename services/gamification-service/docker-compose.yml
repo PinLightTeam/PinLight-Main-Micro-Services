@@ -7,18 +7,17 @@ services:
       dockerfile: build/Dockerfile
       args:
         SERVICE: gamification-service
-    container_name: gamification-service
     restart: always
     logging:
       driver: loki
       options:
-        loki-url: "http://localhost:3100/loki/api/v1/push"
+        loki-url: "${LOKI_URL:-http://localhost:3100/loki/api/v1/push}"
         loki-retries: "3"
-    labels:
+    labels: &traefik-labels
       - "traefik.enable=true"
 
       # CORS preflight OPTIONS для /api/v2/level/* и /api/v2/achievement/*
-      - "traefik.http.routers.gamification-options.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/(level|achievement)(/.*)?$`) && Method(`OPTIONS`)"
+      - "traefik.http.routers.gamification-options.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/(level|achievement)(/.*)?$`) && Method(`OPTIONS`)"
       - "traefik.http.routers.gamification-options.entrypoints=websecure"
       - "traefik.http.routers.gamification-options.priority=200"
       - "traefik.http.routers.gamification-options.service=gamification"
@@ -26,7 +25,7 @@ services:
       - "traefik.http.routers.gamification-options.tls=true"
 
       # GET /api/v2/level/ - список уровней (публичный)
-      - "traefik.http.routers.gamification-levels.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/level/?$`) && Method(`GET`)"
+      - "traefik.http.routers.gamification-levels.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/level/?$`) && Method(`GET`)"
       - "traefik.http.routers.gamification-levels.entrypoints=websecure"
       - "traefik.http.routers.gamification-levels.priority=100"
       - "traefik.http.routers.gamification-levels.service=gamification"
@@ -34,7 +33,7 @@ services:
       - "traefik.http.routers.gamification-levels.tls=true"
 
       # POST /api/v2/achievement/create - создание достижения (с auth, admin only)
-      - "traefik.http.routers.gamification-achievement-create.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/achievement/create/?$`) && Method(`POST`)"
+      - "traefik.http.routers.gamification-achievement-create.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/achievement/create/?$`) && Method(`POST`)"
       - "traefik.http.routers.gamification-achievement-create.entrypoints=websecure"
       - "traefik.http.routers.gamification-achievement-create.priority=110"
       - "traefik.http.routers.gamification-achievement-create.service=gamification"
@@ -44,7 +43,7 @@ services:
       # GET /api/v2/achievement/all - каталог всех достижений (публичный).
       # Приоритет выше, чем у gamification-achievement-info: статический сегмент
       # `all` иначе попал бы под шаблон :achID.
-      - "traefik.http.routers.gamification-achievement-all.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/achievement/all/?$`) && Method(`GET`)"
+      - "traefik.http.routers.gamification-achievement-all.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/achievement/all/?$`) && Method(`GET`)"
       - "traefik.http.routers.gamification-achievement-all.entrypoints=websecure"
       - "traefik.http.routers.gamification-achievement-all.priority=110"
       - "traefik.http.routers.gamification-achievement-all.service=gamification"
@@ -52,7 +51,7 @@ services:
       - "traefik.http.routers.gamification-achievement-all.tls=true"
 
       # GET /api/v2/achievement/user/:userID/nearest - ближайшие достижения (публичный)
-      - "traefik.http.routers.gamification-achievement-nearest.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/achievement/user/[0-9]+/nearest/?$`) && Method(`GET`)"
+      - "traefik.http.routers.gamification-achievement-nearest.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/achievement/user/[0-9]+/nearest/?$`) && Method(`GET`)"
       - "traefik.http.routers.gamification-achievement-nearest.entrypoints=websecure"
       - "traefik.http.routers.gamification-achievement-nearest.priority=105"
       - "traefik.http.routers.gamification-achievement-nearest.service=gamification"
@@ -60,7 +59,7 @@ services:
       - "traefik.http.routers.gamification-achievement-nearest.tls=true"
 
       # GET /api/v2/achievement/user/:userID - полученные достижения пользователя (публичный)
-      - "traefik.http.routers.gamification-achievement-list.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/achievement/user/[0-9]+/?$`) && Method(`GET`)"
+      - "traefik.http.routers.gamification-achievement-list.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/achievement/user/[0-9]+/?$`) && Method(`GET`)"
       - "traefik.http.routers.gamification-achievement-list.entrypoints=websecure"
       - "traefik.http.routers.gamification-achievement-list.priority=100"
       - "traefik.http.routers.gamification-achievement-list.service=gamification"
@@ -68,7 +67,7 @@ services:
       - "traefik.http.routers.gamification-achievement-list.tls=true"
 
       # GET /api/v2/achievement/:achID - одно достижение по ID (публичный)
-      - "traefik.http.routers.gamification-achievement-info.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/achievement/[0-9]+/?$`) && Method(`GET`)"
+      - "traefik.http.routers.gamification-achievement-info.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/achievement/[0-9]+/?$`) && Method(`GET`)"
       - "traefik.http.routers.gamification-achievement-info.entrypoints=websecure"
       - "traefik.http.routers.gamification-achievement-info.priority=90"
       - "traefik.http.routers.gamification-achievement-info.service=gamification"
@@ -76,7 +75,7 @@ services:
       - "traefik.http.routers.gamification-achievement-info.tls=true"
 
       # Static files (store) — только фотографии gamification-service
-      - "traefik.http.routers.gamification-store.rule=Host(`realtimemap.ru`) && PathPrefix(`/store/photos/achievements`)"
+      - "traefik.http.routers.gamification-store.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/store/photos/achievements`)"
       - "traefik.http.routers.gamification-store.entrypoints=websecure"
       - "traefik.http.routers.gamification-store.priority=10"
       - "traefik.http.routers.gamification-store.service=gamification"
@@ -84,7 +83,7 @@ services:
       - "traefik.http.routers.gamification-store.tls=true"
 
       # GET /gamification/health - health check (публичный)
-      - "traefik.http.routers.gamification-health.rule=Host(`realtimemap.ru`) && Path(`/gamification/health`) && Method(`GET`)"
+      - "traefik.http.routers.gamification-health.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/gamification/health`) && Method(`GET`)"
       - "traefik.http.routers.gamification-health.entrypoints=websecure"
       - "traefik.http.routers.gamification-health.priority=10"
       - "traefik.http.routers.gamification-health.service=gamification"
@@ -93,6 +92,14 @@ services:
 
       # Service configuration
       - "traefik.http.services.gamification.loadbalancer.server.port=8080"
+      # Реплика, не отвечающая на health, выводится из балансировки
+      - "traefik.http.services.gamification.loadbalancer.healthcheck.path=/gamification/health"
+      - "traefik.http.services.gamification.loadbalancer.healthcheck.interval=10s"
+      - "traefik.http.services.gamification.loadbalancer.healthcheck.timeout=3s"
+    deploy:
+      replicas: ${GAMIFICATION_REPLICAS:-1}
+      # Swarm читает labels сервиса, compose — labels контейнера
+      labels: *traefik-labels
     volumes:
       - ./config/config.yaml:/app/config/config.yaml:ro
       - gamification_store_data:/app/store

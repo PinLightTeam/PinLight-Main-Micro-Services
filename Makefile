@@ -13,13 +13,19 @@ JOBS ?=
 PROCS ?=
 BUILD_ARGS := $(if $(JOBS),--build-arg BUILD_JOBS=$(JOBS)) $(if $(PROCS),--build-arg GOMAXPROCS=$(PROCS))
 
-.PHONY: help pull up down deploy logs ps build build-one push-one
+.PHONY: help pull up down deploy logs ps build build-one push-one swarm-networks stack-config stack-deploy stack-ps
 
 help:
 	@echo "Прод:"
 	@echo "  make deploy            — pull свежих образов + перезапуск"
 	@echo "  make pull / up / down  — по отдельности"
 	@echo "  make ps / logs         — состояние и логи"
+	@echo ""
+	@echo "Swarm:"
+	@echo "  make swarm-networks    — один раз: overlay-сети"
+	@echo "  make stack-deploy      — выкатить стек (нужен DATA_VOLUME_PREFIX в .env)"
+	@echo "  make stack-config      — проверить итоговый стек без выкатки"
+	@echo "  make stack-ps          — состояние сервисов стека"
 	@echo ""
 	@echo "Локальная сборка (не на проде):"
 	@echo "  make build                       — все сервисы"
@@ -49,6 +55,42 @@ ps:
 
 logs:
 	docker compose logs -f --tail=100
+
+# ---------- swarm ----------
+
+STACK ?= rtm
+STACK_FILES := -f docker-compose.yml -f docker-compose.swarm.yml
+
+# Хэши файлов попадают в имена секретов (см. docker-compose.swarm.yml)
+define STACK_ENV
+rev() { sha256sum "$$1" | cut -c1-12; }; \
+for s in $(SERVICES); do \
+	n=$$(echo $${s%-service} | tr a-z A-Z); \
+	export "$${n}_CONFIG_REV=$$(rev services/$$s/config/config.yaml)"; \
+done; \
+export NOTIFICATION_FCM_REV=$$(rev services/notification-service/secrets/serviceAccountKey.json); \
+export LEGACY_STORE_REV=$$(rev deploy/legacy-store.nginx.conf);
+endef
+
+# stack deploy не принимает поле name и порты-строки из вывода compose config
+STACK_RENDER = docker compose -p $(STACK) $(STACK_FILES) config | \
+	sed -E -e '/^name:/d' -e 's/^( +published: )"([0-9]+)"/\1\2/'
+
+# attachable — чтобы контейнеры вне стека (auth-backend, kafka) остались в тех же сетях
+swarm-networks:
+	@for n in web service-network kafka-network; do \
+		docker network inspect $$n >/dev/null 2>&1 || \
+			docker network create --driver overlay --attachable $$n; \
+	done
+
+stack-config:
+	@$(STACK_ENV) $(STACK_RENDER) | docker stack config -c - >/dev/null && echo "Стек корректен"
+
+stack-deploy:
+	@$(STACK_ENV) $(STACK_RENDER) | docker stack deploy --with-registry-auth -c - $(STACK)
+
+stack-ps:
+	docker stack services $(STACK)
 
 # ---------- локальная сборка ----------
 

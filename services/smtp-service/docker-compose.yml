@@ -7,18 +7,17 @@ services:
       dockerfile: build/Dockerfile
       args:
         SERVICE: smtp-service
-    container_name: smtp-service
     restart: always
     logging:
       driver: loki
       options:
-        loki-url: "http://localhost:3100/loki/api/v1/push"
+        loki-url: "${LOKI_URL:-http://localhost:3100/loki/api/v1/push}"
         loki-retries: "3"
-    labels:
+    labels: &traefik-labels
       - "traefik.enable=true"
 
       # CORS preflight для ручек сервиса
-      - "traefik.http.routers.smtp-options.rule=Host(`realtimemap.ru`) && (PathPrefix(`/api/v2/emails/`) || PathPrefix(`/api/v2/service/`) || PathPrefix(`/api/v2/keys/`)) && Method(`OPTIONS`)"
+      - "traefik.http.routers.smtp-options.rule=Host(`${DOMAIN:-realtimemap.ru}`) && (PathPrefix(`/api/v2/emails/`) || PathPrefix(`/api/v2/service/`) || PathPrefix(`/api/v2/keys/`)) && Method(`OPTIONS`)"
       - "traefik.http.routers.smtp-options.entrypoints=websecure"
       - "traefik.http.routers.smtp-options.priority=200"
       - "traefik.http.routers.smtp-options.service=smtp"
@@ -26,7 +25,7 @@ services:
       - "traefik.http.routers.smtp-options.tls=true"
 
       # /api/v2/emails/admin[/*] — отправка и просмотр писем.
-      - "traefik.http.routers.smtp-admin.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/emails/admin(/.*)?$`)"
+      - "traefik.http.routers.smtp-admin.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/emails/admin(/.*)?$`)"
       - "traefik.http.routers.smtp-admin.entrypoints=websecure"
       - "traefik.http.routers.smtp-admin.priority=100"
       - "traefik.http.routers.smtp-admin.service=smtp"
@@ -34,7 +33,7 @@ services:
       - "traefik.http.routers.smtp-admin.tls=true"
 
       # POST /api/v2/keys/create — выпуск API-ключей, тоже под администратором.
-      - "traefik.http.routers.smtp-keys.rule=Host(`realtimemap.ru`) && PathPrefix(`/api/v2/keys/`)"
+      - "traefik.http.routers.smtp-keys.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/api/v2/keys/`)"
       - "traefik.http.routers.smtp-keys.entrypoints=websecure"
       - "traefik.http.routers.smtp-keys.priority=100"
       - "traefik.http.routers.smtp-keys.service=smtp"
@@ -43,7 +42,7 @@ services:
 
       # POST /api/v2/service/emails — межсервисная отправка.
       # Аутентификация идёт по API-ключу в самом сервисе.
-      - "traefik.http.routers.smtp-service-api.rule=Host(`realtimemap.ru`) && PathPrefix(`/api/v2/service/emails`)"
+      - "traefik.http.routers.smtp-service-api.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/api/v2/service/emails`)"
       - "traefik.http.routers.smtp-service-api.entrypoints=websecure"
       - "traefik.http.routers.smtp-service-api.priority=100"
       - "traefik.http.routers.smtp-service-api.service=smtp"
@@ -51,7 +50,7 @@ services:
       - "traefik.http.routers.smtp-service-api.tls=true"
 
       # GET /smtp/health — health check (публичный)
-      - "traefik.http.routers.smtp-health.rule=Host(`realtimemap.ru`) && Path(`/smtp/health`) && Method(`GET`)"
+      - "traefik.http.routers.smtp-health.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/smtp/health`) && Method(`GET`)"
       - "traefik.http.routers.smtp-health.entrypoints=websecure"
       - "traefik.http.routers.smtp-health.priority=10"
       - "traefik.http.routers.smtp-health.service=smtp"
@@ -59,6 +58,10 @@ services:
       - "traefik.http.routers.smtp-health.tls=true"
 
       - "traefik.http.services.smtp.loadbalancer.server.port=8080"
+    deploy:
+      replicas: ${SMTP_REPLICAS:-1}
+      # Swarm читает labels сервиса, compose — labels контейнера
+      labels: *traefik-labels
     volumes:
       - ./config/config.yaml:/app/config/config.yaml:ro
     networks:

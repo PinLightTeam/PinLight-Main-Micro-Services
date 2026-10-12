@@ -1,7 +1,7 @@
 http:
   routers:
     auth-public:
-      rule: "Host(`realtimemap.ru`) && (PathPrefix(`/api/v2/auth/`) || PathPrefix(`/api/v2/user/`) || PathPrefix(`/admin/`) || PathPrefix(`/static/`) || PathPrefix(`/api/v2/sessions/`))"
+      rule: "Host(`{{ env "DOMAIN" }}`) && (PathPrefix(`/api/v2/auth/`) || PathPrefix(`/api/v2/user/`) || PathPrefix(`/admin/`) || PathPrefix(`/static/`) || PathPrefix(`/api/v2/sessions/`))"
       entryPoints:
         - websecure
       service: auth-service
@@ -11,7 +11,7 @@ http:
       tls: {}
 
     sessions-options:
-      rule: "Host(`realtimemap.ru`) && PathPrefix(`/api/v2/sessions`) && Method(`OPTIONS`)"
+      rule: "Host(`{{ env "DOMAIN" }}`) && PathPrefix(`/api/v2/sessions`) && Method(`OPTIONS`)"
       entryPoints:
         - websecure
       service: auth-service
@@ -21,7 +21,7 @@ http:
       tls: {}
 
     sessions:
-      rule: "Host(`realtimemap.ru`) && PathPrefix(`/api/v2/sessions`)"
+      rule: "Host(`{{ env "DOMAIN" }}`) && PathPrefix(`/api/v2/sessions`)"
       entryPoints:
         - websecure
       service: auth-service
@@ -31,14 +31,14 @@ http:
       priority: 100
       tls: {}
 
-    # --- Админ-панель: admin.realtimemap.ru ---
+    # --- Админ-панель: admin.<DOMAIN> ---
     # Статику отдаёт контейнер admin-ui (роутер объявлен его labels),
     # здесь — только API, которое панель дёргает с того же домена.
 
     # Логин и RBAC: auth-check не вешаем — на логине токена ещё нет,
     # а /rbac/me и /bans/* проверяют его сами через fastapi-users.
     admin-ui-auth:
-      rule: "Host(`admin.realtimemap.ru`) && (PathPrefix(`/api/v2/auth/`) || PathPrefix(`/api/v2/rbac/`) || PathPrefix(`/api/v2/bans/`))"
+      rule: "Host(`admin.{{ env "DOMAIN" }}`) && (PathPrefix(`/api/v2/auth/`) || PathPrefix(`/api/v2/rbac/`) || PathPrefix(`/api/v2/bans/`))"
       entryPoints:
         - websecure
       service: auth-service
@@ -49,7 +49,7 @@ http:
 
     # Данные админки — в admin-service
     admin-ui-api:
-      rule: "Host(`admin.realtimemap.ru`) && PathPrefix(`/api/v2/admin/`)"
+      rule: "Host(`admin.{{ env "DOMAIN" }}`) && PathPrefix(`/api/v2/admin/`)"
       entryPoints:
         - websecure
       service: admin-service
@@ -60,7 +60,7 @@ http:
       tls: {}
 
     admin-ui-options:
-      rule: "Host(`admin.realtimemap.ru`) && PathPrefix(`/api/`) && Method(`OPTIONS`)"
+      rule: "Host(`admin.{{ env "DOMAIN" }}`) && PathPrefix(`/api/`) && Method(`OPTIONS`)"
       entryPoints:
         - websecure
       service: auth-service
@@ -101,12 +101,12 @@ http:
           - "^http://localhost:[0-9]+$"
         accessControlAllowOriginList:
           - "https://real-time-map-frontend.vercel.app"
-          - "https://realtimemap.ru"
+          - "https://{{ env "DOMAIN" }}"
           - "https://localhost"
           - "capacitor://localhost"
-          - "https://docs.realtimemap.ru"
-          - "https://task.realtimemap.ru"
-          - "https://admin.realtimemap.ru"
+          - "https://docs.{{ env "DOMAIN" }}"
+          - "https://task.{{ env "DOMAIN" }}"
+          - "https://admin.{{ env "DOMAIN" }}"
           - "http://127.0.0.1:5173"
         accessControlAllowHeaders:
           - "Origin"
@@ -186,11 +186,11 @@ http:
           - "/rttask"
 tls:
   certificates:
-    - certFile: /etc/letsencrypt/live/realtimemap.ru/fullchain.pem
-      keyFile: /etc/letsencrypt/live/realtimemap.ru/privkey.pem
+    - certFile: /etc/letsencrypt/live/{{ env "DOMAIN" }}/fullchain.pem
+      keyFile: /etc/letsencrypt/live/{{ env "DOMAIN" }}/privkey.pem
 
   stores:
     default:
       defaultCertificate:
-        certFile: /etc/letsencrypt/live/realtimemap.ru/fullchain.pem
-        keyFile: /etc/letsencrypt/live/realtimemap.ru/privkey.pem
+        certFile: /etc/letsencrypt/live/{{ env "DOMAIN" }}/fullchain.pem
+        keyFile: /etc/letsencrypt/live/{{ env "DOMAIN" }}/privkey.pem

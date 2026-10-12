@@ -6,18 +6,17 @@ services:
       dockerfile: build/Dockerfile
       args:
         SERVICE: social-service
-    container_name: social-service
     restart: always
     logging:
       driver: loki
       options:
-        loki-url: "http://localhost:3100/loki/api/v1/push"
+        loki-url: "${LOKI_URL:-http://localhost:3100/loki/api/v1/push}"
         loki-retries: "3"
-    labels:
+    labels: &traefik-labels
       - "traefik.enable=true"
 
       # CORS preflight OPTIONS для /api/v2/profile/*
-      - "traefik.http.routers.social-options.rule=Host(`realtimemap.ru`) && PathPrefix(`/api/v2/profile/`) && Method(`OPTIONS`)"
+      - "traefik.http.routers.social-options.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/api/v2/profile/`) && Method(`OPTIONS`)"
       - "traefik.http.routers.social-options.entrypoints=websecure"
       - "traefik.http.routers.social-options.priority=200"
       - "traefik.http.routers.social-options.service=social"
@@ -25,7 +24,7 @@ services:
       - "traefik.http.routers.social-options.tls=true"
 
       # GET /api/v2/profile/me - мой профиль (с auth)
-      - "traefik.http.routers.social-me.rule=Host(`realtimemap.ru`) && Path(`/api/v2/profile/me`) && (Method(`GET`) || Method(`PATCH`))"
+      - "traefik.http.routers.social-me.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/profile/me`) && (Method(`GET`) || Method(`PATCH`))"
       - "traefik.http.routers.social-me.entrypoints=websecure"
       - "traefik.http.routers.social-me.priority=100"
       - "traefik.http.routers.social-me.service=social"
@@ -33,7 +32,7 @@ services:
       - "traefik.http.routers.social-me.tls=true"
 
       # GET|PATCH /api/v2/profile/settings - настройки приватности (с auth)
-      - "traefik.http.routers.social-settings.rule=Host(`realtimemap.ru`) && Path(`/api/v2/profile/settings`) && (Method(`GET`) || Method(`PATCH`))"
+      - "traefik.http.routers.social-settings.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/profile/settings`) && (Method(`GET`) || Method(`PATCH`))"
       - "traefik.http.routers.social-settings.entrypoints=websecure"
       - "traefik.http.routers.social-settings.priority=100"
       - "traefik.http.routers.social-settings.service=social"
@@ -41,7 +40,7 @@ services:
       - "traefik.http.routers.social-settings.tls=true"
 
       # GET /api/v2/profile/search - поиск профилей (публичный)
-      - "traefik.http.routers.social-search.rule=Host(`realtimemap.ru`) && Path(`/api/v2/profile/search`) && Method(`GET`)"
+      - "traefik.http.routers.social-search.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/profile/search`) && Method(`GET`)"
       - "traefik.http.routers.social-search.entrypoints=websecure"
       - "traefik.http.routers.social-search.priority=100"
       - "traefik.http.routers.social-search.service=social"
@@ -49,7 +48,7 @@ services:
       - "traefik.http.routers.social-search.tls=true"
 
       # GET /api/v2/profile/:profileID - детали профиля (публичный)
-      - "traefik.http.routers.social-detail.rule=Host(`realtimemap.ru`) && PathRegexp(`/api/v2/profile/[0-9]+$`) && Method(`GET`)"
+      - "traefik.http.routers.social-detail.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`/api/v2/profile/[0-9]+$`) && Method(`GET`)"
       - "traefik.http.routers.social-detail.entrypoints=websecure"
       - "traefik.http.routers.social-detail.priority=90"
       - "traefik.http.routers.social-detail.service=social"
@@ -57,7 +56,7 @@ services:
       - "traefik.http.routers.social-detail.tls=true"
 
       # GET /api/v2/profile/:profileID/statistics/{summary,monthly,heatmap} - статистика профиля (публичный)
-      - "traefik.http.routers.social-statistics.rule=Host(`realtimemap.ru`) && PathRegexp(`/api/v2/profile/[0-9]+/statistics/(summary|monthly|heatmap|categories)$`) && Method(`GET`)"
+      - "traefik.http.routers.social-statistics.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`/api/v2/profile/[0-9]+/statistics/(summary|monthly|heatmap|categories)$`) && Method(`GET`)"
       - "traefik.http.routers.social-statistics.entrypoints=websecure"
       - "traefik.http.routers.social-statistics.priority=95"
       - "traefik.http.routers.social-statistics.service=social"
@@ -65,7 +64,7 @@ services:
       - "traefik.http.routers.social-statistics.tls=true"
 
       # Static files (store) — только фотографии social-service
-      - "traefik.http.routers.social-store.rule=Host(`realtimemap.ru`) && PathPrefix(`/store/photos/avatars`)"
+      - "traefik.http.routers.social-store.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/store/photos/avatars`)"
       - "traefik.http.routers.social-store.entrypoints=websecure"
       - "traefik.http.routers.social-store.priority=10"
       - "traefik.http.routers.social-store.service=social"
@@ -74,7 +73,7 @@ services:
 
 
       # GET /social/health
-      - "traefik.http.routers.social-health.rule=Host(`realtimemap.ru`) && Path(`/social/health`) && Method(`GET`)"
+      - "traefik.http.routers.social-health.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/social/health`) && Method(`GET`)"
       - "traefik.http.routers.social-health.entrypoints=websecure"
       - "traefik.http.routers.social-health.priority=10"
       - "traefik.http.routers.social-health.service=social"
@@ -85,7 +84,7 @@ services:
 
       # CORS preflight OPTIONS для чата — без auth-check (браузер шлёт OPTIONS без
       # Authorization, auth-check завернул бы его на 401).
-      - "traefik.http.routers.social-chats-options.rule=Host(`realtimemap.ru`) && PathPrefix(`/api/v2/chats`) && Method(`OPTIONS`)"
+      - "traefik.http.routers.social-chats-options.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/api/v2/chats`) && Method(`OPTIONS`)"
       - "traefik.http.routers.social-chats-options.entrypoints=websecure"
       - "traefik.http.routers.social-chats-options.priority=210"
       - "traefik.http.routers.social-chats-options.service=social"
@@ -93,7 +92,7 @@ services:
       - "traefik.http.routers.social-chats-options.tls=true"
 
       # GET /api/v2/chats — список чатов пользователя (точный путь без слэша)
-      - "traefik.http.routers.social-chats-list.rule=Host(`realtimemap.ru`) && Path(`/api/v2/chats`) && Method(`GET`)"
+      - "traefik.http.routers.social-chats-list.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/chats`) && Method(`GET`)"
       - "traefik.http.routers.social-chats-list.entrypoints=websecure"
       - "traefik.http.routers.social-chats-list.priority=120"
       - "traefik.http.routers.social-chats-list.service=social"
@@ -101,7 +100,7 @@ services:
       - "traefik.http.routers.social-chats-list.tls=true"
 
       # /api/v2/chats/* — вложенные пути чата (direct, group, messages, history, DELETE /{id})
-      - "traefik.http.routers.social-chats.rule=Host(`realtimemap.ru`) && PathPrefix(`/api/v2/chats/`)"
+      - "traefik.http.routers.social-chats.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/api/v2/chats/`)"
       - "traefik.http.routers.social-chats.entrypoints=websecure"
       - "traefik.http.routers.social-chats.priority=100"
       - "traefik.http.routers.social-chats.service=social"
@@ -111,7 +110,7 @@ services:
       # ===== ДРУЗЬЯ И БЛОКИРОВКИ (/api/v2/friends) =====
 
       # CORS preflight OPTIONS для друзей — без auth-check.
-      - "traefik.http.routers.social-friends-options.rule=Host(`realtimemap.ru`) && PathPrefix(`/api/v2/friends`) && Method(`OPTIONS`)"
+      - "traefik.http.routers.social-friends-options.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/api/v2/friends`) && Method(`OPTIONS`)"
       - "traefik.http.routers.social-friends-options.entrypoints=websecure"
       - "traefik.http.routers.social-friends-options.priority=210"
       - "traefik.http.routers.social-friends-options.service=social"
@@ -119,7 +118,7 @@ services:
       - "traefik.http.routers.social-friends-options.tls=true"
 
       # GET /api/v2/friends — список друзей (точный путь без слэша)
-      - "traefik.http.routers.social-friends-list.rule=Host(`realtimemap.ru`) && Path(`/api/v2/friends`) && Method(`GET`)"
+      - "traefik.http.routers.social-friends-list.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/friends`) && Method(`GET`)"
       - "traefik.http.routers.social-friends-list.entrypoints=websecure"
       - "traefik.http.routers.social-friends-list.priority=120"
       - "traefik.http.routers.social-friends-list.service=social"
@@ -128,7 +127,7 @@ services:
 
       # /api/v2/friends/* — заявки, блокировки, список заблокированных
       # (request, accept, decline, remove, block, unblock, blocked)
-      - "traefik.http.routers.social-friends.rule=Host(`realtimemap.ru`) && PathPrefix(`/api/v2/friends/`)"
+      - "traefik.http.routers.social-friends.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/api/v2/friends/`)"
       - "traefik.http.routers.social-friends.entrypoints=websecure"
       - "traefik.http.routers.social-friends.priority=100"
       - "traefik.http.routers.social-friends.service=social"
@@ -138,7 +137,7 @@ services:
       # ===== ПОДПИСКИ (/api/v2/subscriptions) =====
 
       # CORS preflight OPTIONS для подписок — без auth-check.
-      - "traefik.http.routers.social-subs-options.rule=Host(`realtimemap.ru`) && PathPrefix(`/api/v2/subscriptions`) && Method(`OPTIONS`)"
+      - "traefik.http.routers.social-subs-options.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/api/v2/subscriptions`) && Method(`OPTIONS`)"
       - "traefik.http.routers.social-subs-options.entrypoints=websecure"
       - "traefik.http.routers.social-subs-options.priority=210"
       - "traefik.http.routers.social-subs-options.service=social"
@@ -146,7 +145,7 @@ services:
       - "traefik.http.routers.social-subs-options.tls=true"
 
       # GET /api/v2/subscriptions — мои подписки (точный путь без слэша)
-      - "traefik.http.routers.social-subs-list.rule=Host(`realtimemap.ru`) && Path(`/api/v2/subscriptions`) && Method(`GET`)"
+      - "traefik.http.routers.social-subs-list.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/subscriptions`) && Method(`GET`)"
       - "traefik.http.routers.social-subs-list.entrypoints=websecure"
       - "traefik.http.routers.social-subs-list.priority=120"
       - "traefik.http.routers.social-subs-list.service=social"
@@ -154,7 +153,7 @@ services:
       - "traefik.http.routers.social-subs-list.tls=true"
 
       # /api/v2/subscriptions/* — subscribe, unsubscribe, subscribers, status/:profileID
-      - "traefik.http.routers.social-subs.rule=Host(`realtimemap.ru`) && PathPrefix(`/api/v2/subscriptions/`)"
+      - "traefik.http.routers.social-subs.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/api/v2/subscriptions/`)"
       - "traefik.http.routers.social-subs.entrypoints=websecure"
       - "traefik.http.routers.social-subs.priority=100"
       - "traefik.http.routers.social-subs.service=social"
@@ -164,7 +163,7 @@ services:
       # /socket.io/* — WebSocket чата. auth-check валидирует Bearer на handshake и
       # вклеивает X-User-Id/X-User-Name; socket-сервер читает их из Handshake().Headers.
       # forwardAuth срабатывает на HTTP GET Upgrade — этого достаточно, дальше туннель.
-      - "traefik.http.routers.social-socket.rule=Host(`realtimemap.ru`) && PathPrefix(`/socket.io/`)"
+      - "traefik.http.routers.social-socket.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/socket.io/`)"
       - "traefik.http.routers.social-socket.entrypoints=websecure"
       - "traefik.http.routers.social-socket.priority=100"
       - "traefik.http.routers.social-socket.service=social"
@@ -173,7 +172,15 @@ services:
 
       # Service configuration
       - "traefik.http.services.social.loadbalancer.server.port=8080"
+      # Реплика, не отвечающая на health, выводится из балансировки
+      - "traefik.http.services.social.loadbalancer.healthcheck.path=/social/health"
+      - "traefik.http.services.social.loadbalancer.healthcheck.interval=10s"
+      - "traefik.http.services.social.loadbalancer.healthcheck.timeout=3s"
 
+    deploy:
+      replicas: ${SOCIAL_REPLICAS:-1}
+      # Swarm читает labels сервиса, compose — labels контейнера
+      labels: *traefik-labels
     networks:
       - web
       - service-network
