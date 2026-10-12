@@ -20,7 +20,7 @@ services:
       - "traefik.enable=true"
 
       # grafana доступен по /grafana
-      - "traefik.http.routers.grafana.rule=Host(`realtimemap.ru`) && PathPrefix(`/grafana`)"
+      - "traefik.http.routers.grafana.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/grafana`)"
       - "traefik.http.routers.grafana.entrypoints=websecure"
       - "traefik.http.routers.grafana.service=grafana"
       - "traefik.http.routers.grafana.tls=true"

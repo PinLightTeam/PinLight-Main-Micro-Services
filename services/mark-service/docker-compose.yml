@@ -6,16 +6,15 @@ services:
       dockerfile: build/Dockerfile
       args:
         SERVICE: mark-service
-    container_name: mark-service
     logging:
       driver: loki
       options:
-        loki-url: "http://localhost:3100/loki/api/v1/push"
+        loki-url: "${LOKI_URL:-http://localhost:3100/loki/api/v1/push}"
         loki-retries: "3"
-    labels:
+    labels: &traefik-labels
       - "traefik.enable=true"
       # CORS preflight OPTIONS для всех /api/v2/* эндпоинтов
-      - "traefik.http.routers.mark-options.rule=Host(`realtimemap.ru`) && PathPrefix(`/api/v2/`) && Method(`OPTIONS`)"
+      - "traefik.http.routers.mark-options.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/api/v2/`) && Method(`OPTIONS`)"
       - "traefik.http.routers.mark-options.entrypoints=websecure"
       - "traefik.http.routers.mark-options.priority=200"
       - "traefik.http.routers.mark-options.service=mark"
@@ -24,7 +23,7 @@ services:
 
 
       # GET /api/v2/* - публичные (health, etc)
-      - "traefik.http.routers.mark-public.rule=Host(`realtimemap.ru`) && PathPrefix(`/api/v2/`) && Method(`GET`)"
+      - "traefik.http.routers.mark-public.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/api/v2/`) && Method(`GET`)"
       - "traefik.http.routers.mark-public.entrypoints=websecure"
       - "traefik.http.routers.mark-public.priority=5"
       - "traefik.http.routers.mark-public.service=mark"
@@ -32,7 +31,7 @@ services:
       - "traefik.http.routers.mark-public.tls=true"
 
       # POST /api/v2/marks/ - список меток с фильтрацией (публичный)
-      - "traefik.http.routers.marks-list.rule=Host(`realtimemap.ru`) && Path(`/api/v2/marks/`) && Method(`POST`)"
+      - "traefik.http.routers.marks-list.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/marks/`) && Method(`POST`)"
       - "traefik.http.routers.marks-list.entrypoints=websecure"
       - "traefik.http.routers.marks-list.priority=96"
       - "traefik.http.routers.marks-list.service=mark"
@@ -40,7 +39,7 @@ services:
       - "traefik.http.routers.marks-list.tls=true"
 
       # POST /api/v2/marks/:markID - детали метки (публичный)
-      - "traefik.http.routers.marks-detail.rule=Host(`realtimemap.ru`) && PathRegexp(`/api/v2/marks/[^/]+$`) && Method(`GET`)"
+      - "traefik.http.routers.marks-detail.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`/api/v2/marks/[^/]+$`) && Method(`GET`)"
       - "traefik.http.routers.marks-detail.entrypoints=websecure"
       - "traefik.http.routers.marks-detail.priority=94"
       - "traefik.http.routers.marks-detail.service=mark"
@@ -50,7 +49,7 @@ services:
       # GET /api/v2/marks/:markID/list - метки пользователя (публичный)
       # Path() не поддерживает regex, поэтому PathRegexp(). Приоритет выше marks-detail,
       # иначе `/marks/[^/]+$` перехватить не может, но порядок держим явным.
-      - "traefik.http.routers.marks-person.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/marks/[0-9]+/list$`) && Method(`GET`)"
+      - "traefik.http.routers.marks-person.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/marks/[0-9]+/list$`) && Method(`GET`)"
       - "traefik.http.routers.marks-person.entrypoints=websecure"
       - "traefik.http.routers.marks-person.priority=96"
       - "traefik.http.routers.marks-person.service=mark"
@@ -59,7 +58,7 @@ services:
 
       # GET /api/v2/marks/random - случайная активная метка (публичный)
       # Статический путь: приоритет выше marks-detail, чтобы не зависеть от `/marks/[^/]+$`.
-      - "traefik.http.routers.marks-random.rule=Host(`realtimemap.ru`) && Path(`/api/v2/marks/random`) && Method(`GET`)"
+      - "traefik.http.routers.marks-random.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/marks/random`) && Method(`GET`)"
       - "traefik.http.routers.marks-random.entrypoints=websecure"
       - "traefik.http.routers.marks-random.priority=100"
       - "traefik.http.routers.marks-random.service=mark"
@@ -67,7 +66,7 @@ services:
       - "traefik.http.routers.marks-random.tls=true"
 
       # POST /api/v2/marks/create - создание метки (с auth)
-      - "traefik.http.routers.marks-create.rule=Host(`realtimemap.ru`) && Path(`/api/v2/marks/create`) && Method(`POST`)"
+      - "traefik.http.routers.marks-create.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/marks/create`) && Method(`POST`)"
       - "traefik.http.routers.marks-create.entrypoints=websecure"
       - "traefik.http.routers.marks-create.priority=100"
       - "traefik.http.routers.marks-create.middlewares=cors-headers@file,auth-check@file"
@@ -75,7 +74,7 @@ services:
       - "traefik.http.routers.marks-create.tls=true"
 
       # PATCH /api/v2/marks/:id - обновление метки (с auth)
-      - "traefik.http.routers.marks-update.rule=Host(`realtimemap.ru`) && PathPrefix(`/api/v2/marks/`) && Method(`PATCH`)"
+      - "traefik.http.routers.marks-update.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/api/v2/marks/`) && Method(`PATCH`)"
       - "traefik.http.routers.marks-update.entrypoints=websecure"
       - "traefik.http.routers.marks-update.priority=90"
       - "traefik.http.routers.marks-update.middlewares=cors-headers@file,auth-check@file"
@@ -83,7 +82,7 @@ services:
       - "traefik.http.routers.marks-update.tls=true"
 
       # DELETE /api/v2/marks/:id - удаление метки (с auth)
-      - "traefik.http.routers.marks-delete.rule=Host(`realtimemap.ru`) && PathPrefix(`/api/v2/marks/`) && Method(`DELETE`)"
+      - "traefik.http.routers.marks-delete.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/api/v2/marks/`) && Method(`DELETE`)"
       - "traefik.http.routers.marks-delete.entrypoints=websecure"
       - "traefik.http.routers.marks-delete.priority=90"
       - "traefik.http.routers.marks-delete.middlewares=cors-headers@file,auth-check@file"
@@ -91,7 +90,7 @@ services:
       - "traefik.http.routers.marks-delete.tls=true"
 
       # POST /api/v2/accrual/:markID/share - поделиться меткой (публичный)
-      - "traefik.http.routers.accrual-share.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/accrual/[0-9]+/share$`) && Method(`POST`)"
+      - "traefik.http.routers.accrual-share.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/accrual/[0-9]+/share$`) && Method(`POST`)"
       - "traefik.http.routers.accrual-share.entrypoints=websecure"
       - "traefik.http.routers.accrual-share.priority=98"
       - "traefik.http.routers.accrual-share.service=mark"
@@ -99,7 +98,7 @@ services:
       - "traefik.http.routers.accrual-share.tls=true"
 
       # POST /api/v2/accrual/:markID/like - поставить лайк (с auth)
-      - "traefik.http.routers.accrual-like.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/accrual/[0-9]+/like$`) && Method(`POST`)"
+      - "traefik.http.routers.accrual-like.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/accrual/[0-9]+/like$`) && Method(`POST`)"
       - "traefik.http.routers.accrual-like.entrypoints=websecure"
       - "traefik.http.routers.accrual-like.priority=98"
       - "traefik.http.routers.accrual-like.middlewares=cors-headers@file,auth-check@file"
@@ -107,7 +106,7 @@ services:
       - "traefik.http.routers.accrual-like.tls=true"
 
       # DELETE /api/v2/accrual/:markID/like - убрать лайк (с auth)
-      - "traefik.http.routers.accrual-unlike.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/accrual/[0-9]+/like$`) && Method(`DELETE`)"
+      - "traefik.http.routers.accrual-unlike.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/accrual/[0-9]+/like$`) && Method(`DELETE`)"
       - "traefik.http.routers.accrual-unlike.entrypoints=websecure"
       - "traefik.http.routers.accrual-unlike.priority=98"
       - "traefik.http.routers.accrual-unlike.middlewares=cors-headers@file,auth-check@file"
@@ -117,7 +116,7 @@ services:
       # GET /api/v2/accrual/:markID/stat - статистика метки (публичный, auth опционален)
       # auth-optional прокидывает X-User-* при валидном токене и не режет анонима 401,
       # благодаря чему isLiked/canLike отражают реакцию залогиненного пользователя.
-      - "traefik.http.routers.accrual-stat.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/accrual/[0-9]+/stat$`) && Method(`GET`)"
+      - "traefik.http.routers.accrual-stat.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/accrual/[0-9]+/stat$`) && Method(`GET`)"
       - "traefik.http.routers.accrual-stat.entrypoints=websecure"
       - "traefik.http.routers.accrual-stat.priority=98"
       - "traefik.http.routers.accrual-stat.service=mark"
@@ -126,7 +125,7 @@ services:
 
       # POST /api/v2/category и /api/v2/category/ - создание категории (только админ)
       # Хендлер зарегистрирован на оба варианта (со слэшем и без), роутер покрывает оба.
-      - "traefik.http.routers.category-create.rule=Host(`realtimemap.ru`) && (Path(`/api/v2/category`) || Path(`/api/v2/category/`)) && Method(`POST`)"
+      - "traefik.http.routers.category-create.rule=Host(`${DOMAIN:-realtimemap.ru}`) && (Path(`/api/v2/category`) || Path(`/api/v2/category/`)) && Method(`POST`)"
       - "traefik.http.routers.category-create.entrypoints=websecure"
       - "traefik.http.routers.category-create.priority=95"
       - "traefik.http.routers.category-create.middlewares=cors-headers@file,auth-check@file"
@@ -134,7 +133,7 @@ services:
       - "traefik.http.routers.category-create.tls=true"
 
       # GET /api/v2/category/all - список категорий (публичный)
-      - "traefik.http.routers.category-list.rule=Host(`realtimemap.ru`) && Path(`/api/v2/category/all`) && Method(`GET`)"
+      - "traefik.http.routers.category-list.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/category/all`) && Method(`GET`)"
       - "traefik.http.routers.category-list.entrypoints=websecure"
       - "traefik.http.routers.category-list.priority=95"
       - "traefik.http.routers.category-list.middlewares=cors-headers@file"
@@ -142,7 +141,7 @@ services:
       - "traefik.http.routers.category-list.tls=true"
 
       # POST /api/v2/create-test - тестовое создание метки (с auth)
-      - "traefik.http.routers.marks-create-test.rule=Host(`realtimemap.ru`) && Path(`/api/v2/create-test`) && Method(`POST`)"
+      - "traefik.http.routers.marks-create-test.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/create-test`) && Method(`POST`)"
       - "traefik.http.routers.marks-create-test.entrypoints=websecure"
       - "traefik.http.routers.marks-create-test.priority=100"
       - "traefik.http.routers.marks-create-test.middlewares=cors-headers@file,auth-check@file"
@@ -150,7 +149,7 @@ services:
       - "traefik.http.routers.marks-create-test.tls=true"
 
       # GET /api/v2/admin/mark/ - админка (с auth)
-      - "traefik.http.routers.admin-marks.rule=Host(`realtimemap.ru`) && PathPrefix(`/api/v2/admin/`) && Method(`GET`)"
+      - "traefik.http.routers.admin-marks.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/api/v2/admin/`) && Method(`GET`)"
       - "traefik.http.routers.admin-marks.entrypoints=websecure"
       - "traefik.http.routers.admin-marks.priority=97"
       - "traefik.http.routers.admin-marks.middlewares=cors-headers@file,auth-check@file"
@@ -158,7 +157,7 @@ services:
       - "traefik.http.routers.admin-marks.tls=true"
 
       # POST /api/v2/personal/create - создание персональной метки (с auth)
-      - "traefik.http.routers.personal-create.rule=Host(`realtimemap.ru`) && Path(`/api/v2/personal/create`) && Method(`POST`)"
+      - "traefik.http.routers.personal-create.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/personal/create`) && Method(`POST`)"
       - "traefik.http.routers.personal-create.entrypoints=websecure"
       - "traefik.http.routers.personal-create.priority=100"
       - "traefik.http.routers.personal-create.middlewares=cors-headers@file,auth-check@file"
@@ -167,7 +166,7 @@ services:
 
       # GET /api/v2/personal/sync - синхронизация персональных данных (с auth).
       # Приоритет выше mark-public (5), иначе GET уйдёт в публичный роутер без auth-check.
-      - "traefik.http.routers.personal-sync.rule=Host(`realtimemap.ru`) && Path(`/api/v2/personal/sync`) && Method(`GET`)"
+      - "traefik.http.routers.personal-sync.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/personal/sync`) && Method(`GET`)"
       - "traefik.http.routers.personal-sync.entrypoints=websecure"
       - "traefik.http.routers.personal-sync.priority=100"
       - "traefik.http.routers.personal-sync.middlewares=cors-headers@file,auth-check@file"
@@ -178,7 +177,7 @@ services:
       # PathRegexp, а не PathPrefix: иначе правило перехватило бы и /personal/sync.
       # Приоритет выше mark-public (5), иначе GET уйдёт в публичный роутер без auth-check,
       # но ниже personal-sync (100), чтобы статический путь выигрывал у шаблона.
-      - "traefik.http.routers.personal-detail.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/personal/[0-9]+$`) && Method(`GET`)"
+      - "traefik.http.routers.personal-detail.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/personal/[0-9]+$`) && Method(`GET`)"
       - "traefik.http.routers.personal-detail.entrypoints=websecure"
       - "traefik.http.routers.personal-detail.priority=98"
       - "traefik.http.routers.personal-detail.middlewares=cors-headers@file,auth-check@file"
@@ -186,7 +185,7 @@ services:
       - "traefik.http.routers.personal-detail.tls=true"
 
       # PATCH /api/v2/personal/{markID} - обновление персональной метки (с auth)
-      - "traefik.http.routers.personal-update.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/personal/[0-9]+$`) && Method(`PATCH`)"
+      - "traefik.http.routers.personal-update.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/personal/[0-9]+$`) && Method(`PATCH`)"
       - "traefik.http.routers.personal-update.entrypoints=websecure"
       - "traefik.http.routers.personal-update.priority=98"
       - "traefik.http.routers.personal-update.middlewares=cors-headers@file,auth-check@file"
@@ -194,7 +193,7 @@ services:
       - "traefik.http.routers.personal-update.tls=true"
 
       # DELETE /api/v2/personal/{markID} - удаление персональной метки (с auth)
-      - "traefik.http.routers.personal-delete.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/personal/[0-9]+$`) && Method(`DELETE`)"
+      - "traefik.http.routers.personal-delete.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/personal/[0-9]+$`) && Method(`DELETE`)"
       - "traefik.http.routers.personal-delete.entrypoints=websecure"
       - "traefik.http.routers.personal-delete.priority=98"
       - "traefik.http.routers.personal-delete.middlewares=cors-headers@file,auth-check@file"
@@ -202,7 +201,7 @@ services:
       - "traefik.http.routers.personal-delete.tls=true"
 
       # POST /api/v2/group/create - создание группы меток (с auth)
-      - "traefik.http.routers.group-create.rule=Host(`realtimemap.ru`) && Path(`/api/v2/group/create`) && Method(`POST`)"
+      - "traefik.http.routers.group-create.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/group/create`) && Method(`POST`)"
       - "traefik.http.routers.group-create.entrypoints=websecure"
       - "traefik.http.routers.group-create.priority=100"
       - "traefik.http.routers.group-create.middlewares=cors-headers@file,auth-check@file"
@@ -211,7 +210,7 @@ services:
 
       # GET /api/v2/group/list - список групп пользователя (с auth).
       # Приоритет выше mark-public (5) по той же причине, что и у personal-sync.
-      - "traefik.http.routers.group-list.rule=Host(`realtimemap.ru`) && Path(`/api/v2/group/list`) && Method(`GET`)"
+      - "traefik.http.routers.group-list.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/group/list`) && Method(`GET`)"
       - "traefik.http.routers.group-list.entrypoints=websecure"
       - "traefik.http.routers.group-list.priority=100"
       - "traefik.http.routers.group-list.middlewares=cors-headers@file,auth-check@file"
@@ -223,7 +222,7 @@ services:
       # Идентификатор группы — UUID, поэтому шаблон описывает его, а не число:
       # с [0-9]+ запрос не нашёл бы роутер и ушёл бы в публичный catch-all.
       # Приоритет выше mark-public (5), но ниже group-list (100).
-      - "traefik.http.routers.group-detail.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/group/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`) && Method(`GET`)"
+      - "traefik.http.routers.group-detail.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/group/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`) && Method(`GET`)"
       - "traefik.http.routers.group-detail.entrypoints=websecure"
       - "traefik.http.routers.group-detail.priority=98"
       - "traefik.http.routers.group-detail.middlewares=cors-headers@file,auth-check@file"
@@ -231,7 +230,7 @@ services:
       - "traefik.http.routers.group-detail.tls=true"
 
       # PATCH /api/v2/group/{groupID} - обновление группы (с auth)
-      - "traefik.http.routers.group-update.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/group/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`) && Method(`PATCH`)"
+      - "traefik.http.routers.group-update.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/group/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`) && Method(`PATCH`)"
       - "traefik.http.routers.group-update.entrypoints=websecure"
       - "traefik.http.routers.group-update.priority=98"
       - "traefik.http.routers.group-update.middlewares=cors-headers@file,auth-check@file"
@@ -239,7 +238,7 @@ services:
       - "traefik.http.routers.group-update.tls=true"
 
       # DELETE /api/v2/group/{groupID} - удаление группы (с auth)
-      - "traefik.http.routers.group-delete.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/group/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`) && Method(`DELETE`)"
+      - "traefik.http.routers.group-delete.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/group/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`) && Method(`DELETE`)"
       - "traefik.http.routers.group-delete.entrypoints=websecure"
       - "traefik.http.routers.group-delete.priority=98"
       - "traefik.http.routers.group-delete.middlewares=cors-headers@file,auth-check@file"
@@ -247,7 +246,7 @@ services:
       - "traefik.http.routers.group-delete.tls=true"
 
       # POST /api/v2/attraction/create - создание достопримечательности (только админ)
-      - "traefik.http.routers.attraction-create.rule=Host(`realtimemap.ru`) && Path(`/api/v2/attraction/create`) && Method(`POST`)"
+      - "traefik.http.routers.attraction-create.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/attraction/create`) && Method(`POST`)"
       - "traefik.http.routers.attraction-create.entrypoints=websecure"
       - "traefik.http.routers.attraction-create.priority=100"
       - "traefik.http.routers.attraction-create.middlewares=cors-headers@file,auth-check@file"
@@ -255,7 +254,7 @@ services:
       - "traefik.http.routers.attraction-create.tls=true"
 
       # GET /api/v2/attraction/list?city= - достопримечательности города (публичный)
-      - "traefik.http.routers.attraction-list.rule=Host(`realtimemap.ru`) && Path(`/api/v2/attraction/list`) && Method(`GET`)"
+      - "traefik.http.routers.attraction-list.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/attraction/list`) && Method(`GET`)"
       - "traefik.http.routers.attraction-list.entrypoints=websecure"
       - "traefik.http.routers.attraction-list.priority=100"
       - "traefik.http.routers.attraction-list.middlewares=cors-headers@file"
@@ -264,7 +263,7 @@ services:
 
       # GET /api/v2/attraction/{attractionID} - детальная достопримечательность со слайдами (публичный).
       # PathRegexp по UUID, чтобы не перехватить /attraction/list.
-      - "traefik.http.routers.attraction-detail.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/attraction/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`) && Method(`GET`)"
+      - "traefik.http.routers.attraction-detail.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/attraction/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`) && Method(`GET`)"
       - "traefik.http.routers.attraction-detail.entrypoints=websecure"
       - "traefik.http.routers.attraction-detail.priority=98"
       - "traefik.http.routers.attraction-detail.middlewares=cors-headers@file"
@@ -272,7 +271,7 @@ services:
       - "traefik.http.routers.attraction-detail.tls=true"
 
       # PATCH /api/v2/attraction/{attractionID} - обновление достопримечательности (только админ)
-      - "traefik.http.routers.attraction-update.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/attraction/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`) && Method(`PATCH`)"
+      - "traefik.http.routers.attraction-update.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/attraction/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`) && Method(`PATCH`)"
       - "traefik.http.routers.attraction-update.entrypoints=websecure"
       - "traefik.http.routers.attraction-update.priority=98"
       - "traefik.http.routers.attraction-update.middlewares=cors-headers@file,auth-check@file"
@@ -280,7 +279,7 @@ services:
       - "traefik.http.routers.attraction-update.tls=true"
 
       # DELETE /api/v2/attraction/{attractionID} - удаление достопримечательности (только админ)
-      - "traefik.http.routers.attraction-delete.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/attraction/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`) && Method(`DELETE`)"
+      - "traefik.http.routers.attraction-delete.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/attraction/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`) && Method(`DELETE`)"
       - "traefik.http.routers.attraction-delete.entrypoints=websecure"
       - "traefik.http.routers.attraction-delete.priority=98"
       - "traefik.http.routers.attraction-delete.middlewares=cors-headers@file,auth-check@file"
@@ -288,7 +287,7 @@ services:
       - "traefik.http.routers.attraction-delete.tls=true"
 
       # Socket.IO
-      - "traefik.http.routers.mark-socketio.rule=Host(`realtimemap.ru`) && PathPrefix(`/marks/socket.io`)"
+      - "traefik.http.routers.mark-socketio.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/marks/socket.io`)"
       - "traefik.http.routers.mark-socketio.entrypoints=websecure"
       - "traefik.http.routers.mark-socketio.priority=20"
       - "traefik.http.routers.mark-socketio.service=mark"
@@ -298,7 +297,7 @@ services:
       # Socket.IO по прямому пути /socket.io (без префикса /marks).
       # Хендлер смонтирован на GET и POST /socket.io/*any — polling-транспорту
       # нужен POST, поэтому ограничения по методу нет.
-      - "traefik.http.routers.mark-socketio-direct.rule=Host(`realtimemap.ru`) && PathPrefix(`/socket.io`)"
+      - "traefik.http.routers.mark-socketio-direct.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/socket.io`)"
       - "traefik.http.routers.mark-socketio-direct.entrypoints=websecure"
       - "traefik.http.routers.mark-socketio-direct.priority=20"
       - "traefik.http.routers.mark-socketio-direct.service=mark"
@@ -309,7 +308,7 @@ services:
       - "traefik.http.middlewares.strip-marks.stripprefix.prefixes=/marks"
 
       # Static files (store) — только фотографии mark-service
-      - "traefik.http.routers.mark-store.rule=Host(`realtimemap.ru`) && PathPrefix(`/store/photos/marks`) || PathPrefix(`/store/photos/categories`)"
+      - "traefik.http.routers.mark-store.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/store/photos/marks`) || PathPrefix(`/store/photos/categories`)"
       - "traefik.http.routers.mark-store.entrypoints=websecure"
       - "traefik.http.routers.mark-store.priority=10"
       - "traefik.http.routers.mark-store.service=mark"
@@ -318,7 +317,7 @@ services:
 
 
       # GET /mark/health
-      - "traefik.http.routers.mark-health.rule=Host(`realtimemap.ru`) && Path(`/mark/health`) && Method(`GET`)"
+      - "traefik.http.routers.mark-health.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/mark/health`) && Method(`GET`)"
       - "traefik.http.routers.mark-health.entrypoints=websecure"
       - "traefik.http.routers.mark-health.priority=10"
       - "traefik.http.routers.mark-health.service=mark"
@@ -327,10 +326,18 @@ services:
 
       # Service configuration
       - "traefik.http.services.mark.loadbalancer.server.port=8080"
+      # Реплика, не отвечающая на health, выводится из балансировки
+      - "traefik.http.services.mark.loadbalancer.healthcheck.path=/mark/health"
+      - "traefik.http.services.mark.loadbalancer.healthcheck.interval=10s"
+      - "traefik.http.services.mark.loadbalancer.healthcheck.timeout=3s"
       - "traefik.http.services.mark.loadbalancer.sticky.cookie=true"
       - "traefik.http.services.mark.loadbalancer.sticky.cookie.name=mark_session"
       - "traefik.http.services.mark.loadbalancer.sticky.cookie.secure=true"
 
+    deploy:
+      replicas: ${MARK_REPLICAS:-1}
+      # Swarm читает labels сервиса, compose — labels контейнера
+      labels: *traefik-labels
     volumes:
       - ./config/config.yaml:/app/config/config.yaml:ro
       - mark_store_data:/app/store

@@ -1,0 +1,46 @@
+# Статическая конфигурация для Swarm. Отличается от traefik.yml только блоком providers.
+api:
+  insecure: true
+  dashboard: true
+
+entryPoints:
+  web:
+    address: ":82"
+
+  websecure:
+    address: ":443"
+    http3: {}
+    http:
+      middlewares:
+        - compress@file
+
+  metrics:
+    address: ":8082"
+
+log:
+  level: INFO
+
+accessLog:
+  format: common
+
+metrics:
+  prometheus:
+    entryPoint: metrics
+    addEntryPointsLabels: true
+    addRoutersLabels: true
+    addServicesLabels: true
+
+providers:
+  # Сервисы стека: labels из deploy.labels, балансировка по IP реплик.
+  swarm:
+    exposedByDefault: false
+    network: web
+  # Обычные контейнеры на этой же ноде (auth-backend, admin-ui, kafka-ui, grafana).
+  # Контейнеры Swarm исключены, иначе их роутеры задвоились бы.
+  docker:
+    exposedByDefault: false
+    network: web
+    constraints: "!LabelRegex(`com.docker.swarm.service.name`, `.+`)"
+  file:
+    filename: /etc/traefik/dynamic.yml
+    watch: true

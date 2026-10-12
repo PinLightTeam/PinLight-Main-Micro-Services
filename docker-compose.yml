@@ -14,6 +14,8 @@ services:
     image: traefik:v3.6.1
     environment:
       - DOCKER_API_VERSION=1.45
+      # dynamic.yml читает домен через {{ env "DOMAIN" }}
+      - DOMAIN=${DOMAIN:-realtimemap.ru}
     ports:
       - "80:80"
       - "443:443"
@@ -23,12 +25,12 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./traefik/traefik.yml:/etc/traefik/traefik.yml:ro
       - ./traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro
-      - /etc/letsencrypt/live/realtimemap.ru:/etc/letsencrypt/live/realtimemap.ru:ro
-      - /etc/letsencrypt/archive/realtimemap.ru:/etc/letsencrypt/archive/realtimemap.ru:ro
+      - /etc/letsencrypt/live/${DOMAIN:-realtimemap.ru}:/etc/letsencrypt/live/${DOMAIN:-realtimemap.ru}:ro
+      - /etc/letsencrypt/archive/${DOMAIN:-realtimemap.ru}:/etc/letsencrypt/archive/${DOMAIN:-realtimemap.ru}:ro
     logging:
       driver: loki
       options:
-        loki-url: "http://localhost:3100/loki/api/v1/push"
+        loki-url: "${LOKI_URL:-http://localhost:3100/loki/api/v1/push}"
         loki-retries: "3"
     networks:
       - web
@@ -111,13 +113,13 @@ services:
       - "8333:8333"
     volumes:
       - seaweedfs_data:/data
-    labels:
+    labels: &media-labels
       - "traefik.enable=true"
 
       # Раздача медиафайлов: /files/v1/... -> бакет rtm-media.
       # Анонимно читается только префикс v1/ (см. s3.json выше),
       # поэтому auth-check здесь намеренно не подключён.
-      - "traefik.http.routers.media-public.rule=Host(`realtimemap.ru`) && PathPrefix(`/files/`)"
+      - "traefik.http.routers.media-public.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/files/`)"
       - "traefik.http.routers.media-public.entrypoints=websecure"
       - "traefik.http.routers.media-public.priority=100"
       - "traefik.http.routers.media-public.service=media"
@@ -131,6 +133,9 @@ services:
 
 
       - "traefik.http.services.media.loadbalancer.server.port=8333"
+    deploy:
+      # Swarm читает labels сервиса, compose — labels контейнера
+      labels: *media-labels
     networks:
       # service-network — доступ из Go-сервисов; web — раздача через traefik
       # (providers.docker.network: web в traefik.yml)

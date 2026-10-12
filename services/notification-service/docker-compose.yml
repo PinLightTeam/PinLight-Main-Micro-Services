@@ -7,18 +7,17 @@ services:
       dockerfile: build/Dockerfile
       args:
         SERVICE: notification-service
-    container_name: notification-service
     restart: always
     logging:
       driver: loki
       options:
-        loki-url: "http://localhost:3100/loki/api/v1/push"
+        loki-url: "${LOKI_URL:-http://localhost:3100/loki/api/v1/push}"
         loki-retries: "3"
-    labels:
+    labels: &traefik-labels
       - "traefik.enable=true"
 
       # CORS preflight для ручек сервиса
-      - "traefik.http.routers.notification-options.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/tokens(/.*)?$`) && Method(`OPTIONS`)"
+      - "traefik.http.routers.notification-options.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/tokens(/.*)?$`) && Method(`OPTIONS`)"
       - "traefik.http.routers.notification-options.entrypoints=websecure"
       - "traefik.http.routers.notification-options.priority=200"
       - "traefik.http.routers.notification-options.service=notification"
@@ -28,7 +27,7 @@ services:
       # POST /api/v2/tokens — регистрация FCM-токена устройства.
       # PathRegexp, а не PathPrefix: последний перехватил бы будущие соседние
       # пути вроде /api/v2/tokens/refresh с другими правилами доступа.
-      - "traefik.http.routers.notification-tokens.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/tokens/?$`) && Method(`POST`)"
+      - "traefik.http.routers.notification-tokens.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/tokens/?$`) && Method(`POST`)"
       - "traefik.http.routers.notification-tokens.entrypoints=websecure"
       - "traefik.http.routers.notification-tokens.priority=100"
       - "traefik.http.routers.notification-tokens.service=notification"
@@ -39,7 +38,7 @@ services:
       # Отдельный роутер, а не расширение предыдущего: у него другой метод и
       # другой путь, а склеивать их в один PathRegexp значило бы пустить POST
       # на /me и PATCH на /tokens.
-      - "traefik.http.routers.notification-token-settings.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/tokens/me/?$`) && Method(`PATCH`)"
+      - "traefik.http.routers.notification-token-settings.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/tokens/me/?$`) && Method(`PATCH`)"
       - "traefik.http.routers.notification-token-settings.entrypoints=websecure"
       - "traefik.http.routers.notification-token-settings.priority=100"
       - "traefik.http.routers.notification-token-settings.service=notification"
@@ -47,7 +46,7 @@ services:
       - "traefik.http.routers.notification-token-settings.tls=true"
 
       # DELETE /api/v2/tokens/me — удаление устройства при выходе из аккаунта.
-      - "traefik.http.routers.notification-token-delete.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/tokens/me/?$`) && Method(`DELETE`)"
+      - "traefik.http.routers.notification-token-delete.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/tokens/me/?$`) && Method(`DELETE`)"
       - "traefik.http.routers.notification-token-delete.entrypoints=websecure"
       - "traefik.http.routers.notification-token-delete.priority=100"
       - "traefik.http.routers.notification-token-delete.service=notification"
@@ -55,7 +54,7 @@ services:
       - "traefik.http.routers.notification-token-delete.tls=true"
 
       # GET /notification/health — health check (публичный)
-      - "traefik.http.routers.notification-health.rule=Host(`realtimemap.ru`) && Path(`/notification/health`) && Method(`GET`)"
+      - "traefik.http.routers.notification-health.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/notification/health`) && Method(`GET`)"
       - "traefik.http.routers.notification-health.entrypoints=websecure"
       - "traefik.http.routers.notification-health.priority=10"
       - "traefik.http.routers.notification-health.service=notification"
@@ -64,7 +63,15 @@ services:
 
       # Service configuration
       - "traefik.http.services.notification.loadbalancer.server.port=8080"
+      # Реплика, не отвечающая на health, выводится из балансировки
+      - "traefik.http.services.notification.loadbalancer.healthcheck.path=/notification/health"
+      - "traefik.http.services.notification.loadbalancer.healthcheck.interval=10s"
+      - "traefik.http.services.notification.loadbalancer.healthcheck.timeout=3s"
 
+    deploy:
+      replicas: ${NOTIFICATION_REPLICAS:-1}
+      # Swarm читает labels сервиса, compose — labels контейнера
+      labels: *traefik-labels
     environment:
       GOOGLE_APPLICATION_CREDENTIALS: "/app/secrets/serviceAccountKey.json"
     volumes:

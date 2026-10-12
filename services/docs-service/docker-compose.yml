@@ -3,13 +3,12 @@ services:
     build:
       context: ../..
       dockerfile: services/docs-service/Dockerfile
-    container_name: docs-service
     restart: always
     labels:
       - "traefik.enable=true"
 
       # Основной роутер — SPA документации
-      - "traefik.http.routers.docs.rule=Host(`docs.realtimemap.ru`)"
+      - "traefik.http.routers.docs.rule=Host(`docs.${DOMAIN:-realtimemap.ru}`)"
       - "traefik.http.routers.docs.entrypoints=websecure"
       - "traefik.http.routers.docs.priority=100"
       - "traefik.http.routers.docs.service=docs"

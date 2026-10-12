@@ -6,7 +6,6 @@ services:
       dockerfile: build/Dockerfile
       args:
         SERVICE: admin-service
-    container_name: admin-service
     restart: always
     environment:
       - PORT=8080
@@ -21,12 +20,12 @@ services:
     logging:
       driver: loki
       options:
-        loki-url: "http://localhost:3100/loki/api/v1/push"
+        loki-url: "${LOKI_URL:-http://localhost:3100/loki/api/v1/push}"
         loki-retries: "3"
-    labels:
+    labels: &traefik-labels
       - "traefik.enable=true"
       # CORS preflight для /api/v2/admin/*
-      - "traefik.http.routers.admin-options.rule=Host(`realtimemap.ru`) && PathPrefix(`/api/v2/admin/`) && Method(`OPTIONS`)"
+      - "traefik.http.routers.admin-options.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/api/v2/admin/`) && Method(`OPTIONS`)"
       - "traefik.http.routers.admin-options.entrypoints=websecure"
       - "traefik.http.routers.admin-options.priority=200"
       - "traefik.http.routers.admin-options.service=admin"
@@ -34,7 +33,7 @@ services:
       - "traefik.http.routers.admin-options.tls=true"
 
       # GET /api/v2/admin/users — список пользователей
-      - "traefik.http.routers.admin-users-list.rule=Host(`realtimemap.ru`) && Path(`/api/v2/admin/users`) && Method(`GET`)"
+      - "traefik.http.routers.admin-users-list.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/admin/users`) && Method(`GET`)"
       - "traefik.http.routers.admin-users-list.entrypoints=websecure"
       - "traefik.http.routers.admin-users-list.priority=100"
       - "traefik.http.routers.admin-users-list.service=admin"
@@ -42,7 +41,7 @@ services:
       - "traefik.http.routers.admin-users-list.tls=true"
 
       # GET /api/v2/admin/users/{id} — карточка: данные + бан + сессии
-      - "traefik.http.routers.admin-users-get.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/admin/users/[0-9]+$`) && Method(`GET`)"
+      - "traefik.http.routers.admin-users-get.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/admin/users/[0-9]+$`) && Method(`GET`)"
       - "traefik.http.routers.admin-users-get.entrypoints=websecure"
       - "traefik.http.routers.admin-users-get.priority=100"
       - "traefik.http.routers.admin-users-get.service=admin"
@@ -55,7 +54,7 @@ services:
       # и то, чего в сервисе нет.
 
       # GET /api/v2/admin/marks — список меток
-      - "traefik.http.routers.admin-marks-list.rule=Host(`realtimemap.ru`) && Path(`/api/v2/admin/marks`) && Method(`GET`)"
+      - "traefik.http.routers.admin-marks-list.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/admin/marks`) && Method(`GET`)"
       - "traefik.http.routers.admin-marks-list.entrypoints=websecure"
       - "traefik.http.routers.admin-marks-list.priority=100"
       - "traefik.http.routers.admin-marks-list.service=admin"
@@ -63,7 +62,7 @@ services:
       - "traefik.http.routers.admin-marks-list.tls=true"
 
       # GET /api/v2/admin/marks/{id} — карточка метки
-      - "traefik.http.routers.admin-marks-get.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/admin/marks/[0-9]+$`) && Method(`GET`)"
+      - "traefik.http.routers.admin-marks-get.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/admin/marks/[0-9]+$`) && Method(`GET`)"
       - "traefik.http.routers.admin-marks-get.entrypoints=websecure"
       - "traefik.http.routers.admin-marks-get.priority=100"
       - "traefik.http.routers.admin-marks-get.service=admin"
@@ -71,7 +70,7 @@ services:
       - "traefik.http.routers.admin-marks-get.tls=true"
 
       # PATCH /api/v2/admin/marks/{id} — снять метку с карты или вернуть
-      - "traefik.http.routers.admin-marks-update.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/admin/marks/[0-9]+$`) && Method(`PATCH`)"
+      - "traefik.http.routers.admin-marks-update.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/admin/marks/[0-9]+$`) && Method(`PATCH`)"
       - "traefik.http.routers.admin-marks-update.entrypoints=websecure"
       - "traefik.http.routers.admin-marks-update.priority=100"
       - "traefik.http.routers.admin-marks-update.service=admin"
@@ -79,7 +78,7 @@ services:
       - "traefik.http.routers.admin-marks-update.tls=true"
 
       # DELETE /api/v2/admin/marks/{id} — мягкое удаление
-      - "traefik.http.routers.admin-marks-delete.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/admin/marks/[0-9]+$`) && Method(`DELETE`)"
+      - "traefik.http.routers.admin-marks-delete.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/admin/marks/[0-9]+$`) && Method(`DELETE`)"
       - "traefik.http.routers.admin-marks-delete.entrypoints=websecure"
       - "traefik.http.routers.admin-marks-delete.priority=100"
       - "traefik.http.routers.admin-marks-delete.service=admin"
@@ -89,7 +88,7 @@ services:
       # POST /api/v2/admin/marks/{id}/restore — восстановление.
       # Приоритет выше соседей по /marks/{id}: их PathRegexp заканчивается
       # на id и этот путь не захватит, но порядок делает это явным.
-      - "traefik.http.routers.admin-marks-restore.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/admin/marks/[0-9]+/restore$`) && Method(`POST`)"
+      - "traefik.http.routers.admin-marks-restore.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/admin/marks/[0-9]+/restore$`) && Method(`POST`)"
       - "traefik.http.routers.admin-marks-restore.entrypoints=websecure"
       - "traefik.http.routers.admin-marks-restore.priority=110"
       - "traefik.http.routers.admin-marks-restore.service=admin"
@@ -101,7 +100,7 @@ services:
       # по /marks перехватил бы и сами метки.
 
       # GET /api/v2/admin/marks/{id}/comments — лента метки
-      - "traefik.http.routers.admin-comments-list.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/admin/marks/[0-9]+/comments$`) && Method(`GET`)"
+      - "traefik.http.routers.admin-comments-list.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/admin/marks/[0-9]+/comments$`) && Method(`GET`)"
       - "traefik.http.routers.admin-comments-list.entrypoints=websecure"
       - "traefik.http.routers.admin-comments-list.priority=110"
       - "traefik.http.routers.admin-comments-list.service=admin"
@@ -109,7 +108,7 @@ services:
       - "traefik.http.routers.admin-comments-list.tls=true"
 
       # DELETE /api/v2/admin/marks/{id}/comments/{commentId} — снять
-      - "traefik.http.routers.admin-comments-remove.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/admin/marks/[0-9]+/comments/[0-9]+$`) && Method(`DELETE`)"
+      - "traefik.http.routers.admin-comments-remove.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/admin/marks/[0-9]+/comments/[0-9]+$`) && Method(`DELETE`)"
       - "traefik.http.routers.admin-comments-remove.entrypoints=websecure"
       - "traefik.http.routers.admin-comments-remove.priority=110"
       - "traefik.http.routers.admin-comments-remove.service=admin"
@@ -119,7 +118,7 @@ services:
       # POST /api/v2/admin/marks/{id}/comments/{commentId}/restore — вернуть.
       # Приоритет выше соседей: их регексы заканчиваются на id и этот
       # путь не захватят, но порядок делает это явным.
-      - "traefik.http.routers.admin-comments-restore.rule=Host(`realtimemap.ru`) && PathRegexp(`^/api/v2/admin/marks/[0-9]+/comments/[0-9]+/restore$`) && Method(`POST`)"
+      - "traefik.http.routers.admin-comments-restore.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/admin/marks/[0-9]+/comments/[0-9]+/restore$`) && Method(`POST`)"
       - "traefik.http.routers.admin-comments-restore.entrypoints=websecure"
       - "traefik.http.routers.admin-comments-restore.priority=120"
       - "traefik.http.routers.admin-comments-restore.service=admin"
@@ -127,7 +126,7 @@ services:
       - "traefik.http.routers.admin-comments-restore.tls=true"
 
       # GET /admin/health — health check (публичный)
-      - "traefik.http.routers.admin-health.rule=Host(`realtimemap.ru`) && Path(`/admin/health`) && Method(`GET`)"
+      - "traefik.http.routers.admin-health.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/admin/health`) && Method(`GET`)"
       - "traefik.http.routers.admin-health.entrypoints=websecure"
       - "traefik.http.routers.admin-health.priority=10"
       - "traefik.http.routers.admin-health.service=admin"
@@ -135,6 +134,14 @@ services:
       - "traefik.http.routers.admin-health.tls=true"
 
       - "traefik.http.services.admin.loadbalancer.server.port=8080"
+      # Реплика, не отвечающая на health, выводится из балансировки
+      - "traefik.http.services.admin.loadbalancer.healthcheck.path=/admin/health"
+      - "traefik.http.services.admin.loadbalancer.healthcheck.interval=10s"
+      - "traefik.http.services.admin.loadbalancer.healthcheck.timeout=3s"
+    deploy:
+      replicas: ${ADMIN_REPLICAS:-1}
+      # Swarm читает labels сервиса, compose — labels контейнера
+      labels: *traefik-labels
     volumes:
       - ./config/config.yaml:/app/config/config.yaml:ro
     networks:
