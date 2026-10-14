@@ -150,7 +150,7 @@ secrets:
     file: ./services/notification-service/config/config.yaml
   notification_fcm_key:
     name: rtm_notification_fcm_key_${NOTIFICATION_FCM_REV:?}
-    file: ./services/notification-service/secrets/serviceAccountKey.json
+    file: ./services/notification-service/config/serviceAccountKey.json
   admin_config:
     name: rtm_admin_config_${ADMIN_CONFIG_REV:?}
     file: ./services/admin-service/config/config.yaml

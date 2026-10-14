@@ -76,7 +76,7 @@ services:
       GOOGLE_APPLICATION_CREDENTIALS: "/app/secrets/serviceAccountKey.json"
     volumes:
       - ./config/config.yaml:/app/config/config.yaml:ro
-      - ./secrets/serviceAccountKey.json:/app/secrets/serviceAccountKey.json:ro
+      - ./config/serviceAccountKey.json:/app/secrets/serviceAccountKey.json:ro
     networks:
       - web
       - service-network
