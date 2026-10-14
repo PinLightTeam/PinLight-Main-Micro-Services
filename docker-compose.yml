@@ -18,6 +18,8 @@ services:
       - DOMAIN=${DOMAIN:-realtimemap.ru}
       # Каталог сертификата в /etc/letsencrypt/live: certbot называет его по первому -d
       - CERT_NAME=${CERT_NAME:-${DOMAIN:-realtimemap.ru}}
+      # Основной домен для поддоменов admin., docs., task. (DOMAIN — хост API)
+      - BASE_DOMAIN=${BASE_DOMAIN:-${DOMAIN:-realtimemap.ru}}
     ports:
       - "80:80"
       - "443:443"
