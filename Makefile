@@ -68,8 +68,7 @@ for s in $(SERVICES); do \
 	n=$$(echo $${s%-service} | tr a-z A-Z); \
 	export "$${n}_CONFIG_REV=$$(rev services/$$s/config/config.yaml)"; \
 done; \
-export NOTIFICATION_FCM_REV=$$(rev services/notification-service/secrets/serviceAccountKey.json); \
-export LEGACY_STORE_REV=$$(rev deploy/legacy-store.nginx.conf);
+export NOTIFICATION_FCM_REV=$$(rev services/notification-service/secrets/serviceAccountKey.json);
 endef
 
 # stack deploy не принимает поле name и порты-строки из вывода compose config
