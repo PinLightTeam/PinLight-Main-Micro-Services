@@ -186,11 +186,11 @@ http:
           - "/rttask"
 tls:
   certificates:
-    - certFile: /etc/letsencrypt/live/{{ env "DOMAIN" }}/fullchain.pem
-      keyFile: /etc/letsencrypt/live/{{ env "DOMAIN" }}/privkey.pem
+    - certFile: /etc/letsencrypt/live/{{ env "CERT_NAME" }}/fullchain.pem
+      keyFile: /etc/letsencrypt/live/{{ env "CERT_NAME" }}/privkey.pem
 
   stores:
     default:
       defaultCertificate:
-        certFile: /etc/letsencrypt/live/{{ env "DOMAIN" }}/fullchain.pem
-        keyFile: /etc/letsencrypt/live/{{ env "DOMAIN" }}/privkey.pem
+        certFile: /etc/letsencrypt/live/{{ env "CERT_NAME" }}/fullchain.pem
+        keyFile: /etc/letsencrypt/live/{{ env "CERT_NAME" }}/privkey.pem
