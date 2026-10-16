@@ -13,6 +13,11 @@ import (
 func RegisterRoutes(g *gin.Engine, di *app.Container) {
 	api := g.Group("/api/v2/admin", auth.NotBanned(), auth.WithPermissions())
 
+	handlers.NewMeHandler(api, handlers.MeHandlerDeps{
+		Logger:  di.Logger,
+		UseCase: di.Me,
+	})
+
 	handlers.NewUserHandler(api, handlers.UserHandlerDeps{
 		Logger:  di.Logger,
 		UseCase: di.UserCases,
@@ -46,6 +51,13 @@ func RegisterRoutes(g *gin.Engine, di *app.Container) {
 		handlers.NewAttractionHandler(api, handlers.AttractionHandlerDeps{
 			Logger:  di.Logger,
 			UseCase: di.AttractionCases,
+		})
+	}
+
+	if di.PushCases != nil {
+		handlers.NewPushHandler(api, handlers.PushHandlerDeps{
+			Logger:  di.Logger,
+			UseCase: di.PushCases,
 		})
 	}
 

@@ -23,6 +23,9 @@ const (
 	// виден всем, кто открывает раздел, а наполнять карту доверено не всем.
 	AttractionRead   = "admin.attraction.read"
 	AttractionManage = "admin.attraction.manage"
+	// Push: одно право на адресную отправку и рассылку — писать
+	// пользователям от имени сервиса доверено не всем.
+	NotificationSend = "admin.notification.send"
 )
 
 var All = []rbac.Permission{
@@ -35,4 +38,5 @@ var All = []rbac.Permission{
 	{Code: CommentModerate, Description: "Админ-панель: снятие и восстановление комментариев"},
 	{Code: AttractionRead, Description: "Админ-панель: справочник достопримечательностей"},
 	{Code: AttractionManage, Description: "Админ-панель: создание, изменение и удаление достопримечательностей"},
+	{Code: NotificationSend, Description: "Админ-панель: отправка push-уведомлений пользователю и рассылка всем"},
 }

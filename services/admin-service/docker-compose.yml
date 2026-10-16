@@ -16,6 +16,12 @@ services:
       # CommentAdminService: лента комментариев под меткой. Пустое
       # значение выключает раздел — метка откроется без комментариев.
       - COMMENT_ADMIN_ADDRESS=comment-service:50054
+      # NotificationAdminService: push из панели. Пустое значение
+      # выключает раздел.
+      - NOTIFICATION_ADMIN_ADDRESS=notification-service:50055
+      # ProfileService social-service: профиль в шапке панели. Пустое
+      # значение — шапка покажет имя из токена.
+      - PROFILE_GRPC_ADDRESS=social-service:9090
       - GAMIFICATION_GRPC_ADDRESS=gamification-service:9091
     logging:
       driver: loki
@@ -124,6 +130,32 @@ services:
       - "traefik.http.routers.admin-comments-restore.service=admin"
       - "traefik.http.routers.admin-comments-restore.middlewares=cors-headers@file,auth-check@file"
       - "traefik.http.routers.admin-comments-restore.tls=true"
+
+      # GET /api/v2/admin/me — текущий пользователь панели: профиль и права
+      - "traefik.http.routers.admin-me.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/admin/me`) && Method(`GET`)"
+      - "traefik.http.routers.admin-me.entrypoints=websecure"
+      - "traefik.http.routers.admin-me.priority=100"
+      - "traefik.http.routers.admin-me.service=admin"
+      - "traefik.http.routers.admin-me.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-me.tls=true"
+
+      # --- Push-уведомления ---
+
+      # POST /api/v2/admin/notifications/users/{id} — push пользователю
+      - "traefik.http.routers.admin-push-user.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/admin/notifications/users/[0-9]+$`) && Method(`POST`)"
+      - "traefik.http.routers.admin-push-user.entrypoints=websecure"
+      - "traefik.http.routers.admin-push-user.priority=100"
+      - "traefik.http.routers.admin-push-user.service=admin"
+      - "traefik.http.routers.admin-push-user.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-push-user.tls=true"
+
+      # POST /api/v2/admin/notifications/broadcast — рассылка всем
+      - "traefik.http.routers.admin-push-broadcast.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/admin/notifications/broadcast`) && Method(`POST`)"
+      - "traefik.http.routers.admin-push-broadcast.entrypoints=websecure"
+      - "traefik.http.routers.admin-push-broadcast.priority=100"
+      - "traefik.http.routers.admin-push-broadcast.service=admin"
+      - "traefik.http.routers.admin-push-broadcast.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-push-broadcast.tls=true"
 
       # GET /admin/health — health check (публичный)
       - "traefik.http.routers.admin-health.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/admin/health`) && Method(`GET`)"
