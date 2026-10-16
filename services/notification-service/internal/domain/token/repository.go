@@ -23,4 +23,14 @@ type Repository interface {
 	// DeleteByUser удаляет все устройства пользователя — по удалению
 	// аккаунта. Отсутствие устройств не ошибка.
 	DeleteByUser(ctx context.Context, userID uint) (int64, error)
+
+	// ListAfter отдаёт устройства с id больше afterID по возрастанию id —
+	// постраничный обход всей базы для рассылки.
+	ListAfter(ctx context.Context, afterID uint, limit int) ([]Model, error)
+
+	// CountEnabled — устройства с включёнными уведомлениями.
+	CountEnabled(ctx context.Context) (int64, error)
+
+	// DeleteByTokens удаляет устройства с отозванными FCM-токенами.
+	DeleteByTokens(ctx context.Context, tokens []string) (int64, error)
 }

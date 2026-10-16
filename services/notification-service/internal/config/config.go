@@ -6,6 +6,7 @@ import (
 	pkgconfig "github.com/RealTimeMap/RealTimeMap-backend/pkg/config"
 	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database"
 	"github.com/RealTimeMap/RealTimeMap-backend/pkg/redis"
+	servergrpc "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/grpc"
 	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
 )
 
@@ -70,6 +71,9 @@ type Config struct {
 	Kafka    Kafka        `yaml:"kafka"`
 	Redis    redis.Config `yaml:"redis"`
 	Collapse Collapse     `yaml:"collapse"`
+	// GrpcServer — NotificationAdminService для админ-панели. Нулевой
+	// порт выключает его, и сервис остаётся чисто HTTP-шным.
+	GrpcServer servergrpc.Config `yaml:"grpcServer"`
 }
 
 func MustLoad() *Config {

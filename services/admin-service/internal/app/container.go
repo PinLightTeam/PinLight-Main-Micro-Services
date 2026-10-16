@@ -5,6 +5,8 @@ import (
 
 	commentadminclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/commentadmin"
 	markadminclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/markadmin"
+	notificationadminclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/notificationadmin"
+	profileclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/profile"
 	progressclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/progress"
 	markclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/stats/mark"
 	userclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/user"
@@ -13,11 +15,15 @@ import (
 	categorycases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/category"
 	commentcases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/comment"
 	markcases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/mark"
+	mecases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/me"
+	pushcases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/push"
 	usercases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/user"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/config"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/grpc/auth"
 	grpccommentadmin "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/grpc/commentadmin"
 	grpcmarkadmin "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/grpc/markadmin"
+	grpcnotificationadmin "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/grpc/notificationadmin"
+	grpcprofile "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/grpc/profile"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/grpc/stats"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/permission"
 	"go.uber.org/zap"
@@ -29,6 +35,8 @@ type Container struct {
 	MarkCases       *markcases.Application
 	CommentCases    *commentcases.Application
 	AttractionCases *attractioncases.Application
+	PushCases       *pushcases.Application
+	Me              *mecases.Handler
 	Logger          *zap.Logger
 
 	Auth *auth.Client
@@ -38,6 +46,8 @@ type Container struct {
 	progress   *progressclient.Client
 	categories *markadminclient.Client
 	comments   *commentadminclient.Client
+	pushes     *notificationadminclient.Client
+	profiles   *profileclient.Client
 	cancel     context.CancelFunc
 }
 
@@ -166,11 +176,54 @@ func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
 		logger.Warn("comment admin address is empty, comments section disabled")
 	}
 
+	// Push: отдельный сервис. Пустой адрес выключает раздел, остальная
+	// панель работает.
+	var (
+		pushesClient *notificationadminclient.Client
+		pushCases    *pushcases.Application
+	)
+	if addr := cfg.NotificationAdmin.Address; addr != "" {
+		pushesClient, err = notificationadminclient.NewClient(notificationadminclient.Config{
+			Address: addr,
+			Timeout: cfg.NotificationAdmin.Timeout,
+		})
+		if err != nil {
+			logger.Warn("notification admin client unavailable", zap.Error(err))
+		} else {
+			provider := grpcnotificationadmin.NewPushes(pushesClient)
+			pushCases = &pushcases.Application{
+				SendToUser: pushcases.NewSendToUserHandler(provider, logger),
+				Broadcast:  pushcases.NewBroadcastHandler(provider, logger),
+			}
+		}
+	} else {
+		logger.Warn("notification admin address is empty, push section disabled")
+	}
+
+	// Профиль для шапки: без social панель покажет имя из токена.
+	var (
+		profilesClient *profileclient.Client
+		profilesPort   mecases.ProfileProvider
+	)
+	if addr := cfg.Profile.Address; addr != "" {
+		profilesClient, err = profileclient.NewClient(&profileclient.Config{
+			Address: addr,
+			Timeout: cfg.Profile.Timeout,
+		})
+		if err != nil {
+			logger.Warn("profile client unavailable, header shows token name", zap.Error(err))
+		} else {
+			profilesPort = grpcprofile.NewProfiles(profilesClient)
+		}
+	}
+
 	return &Container{
 		CategoryCases:   categoryCases,
 		CommentCases:    commentCases,
 		MarkCases:       markCases,
 		AttractionCases: attractionCases,
+		PushCases:       pushCases,
+		Me:              mecases.NewHandler(profilesPort, logger),
 		UserCases: &usercases.Application{
 			List: usercases.NewListUsersHandler(authClient, authClient, logger),
 			Get:  usercases.NewGetUserHandler(authClient, authClient, authClient, logger),
@@ -185,6 +238,8 @@ func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
 		progress:   progressClient,
 		categories: categoriesClient,
 		comments:   commentsClient,
+		pushes:     pushesClient,
+		profiles:   profilesClient,
 		cancel:     cancel,
 	}, nil
 }
@@ -203,6 +258,12 @@ func (c *Container) Close() error {
 	}
 	if c.comments != nil {
 		_ = c.comments.Close()
+	}
+	if c.pushes != nil {
+		_ = c.pushes.Close()
+	}
+	if c.profiles != nil {
+		_ = c.profiles.Close()
 	}
 	return c.Auth.Close()
 }

@@ -8,7 +8,7 @@ services:
       - "traefik.enable=true"
 
       # Основной роутер — SPA документации
-      - "traefik.http.routers.docs.rule=Host(`docs.${DOMAIN:-realtimemap.ru}`)"
+      - "traefik.http.routers.docs.rule=Host(`docs.${BASE_DOMAIN:-${DOMAIN:-realtimemap.ru}}`)"
       - "traefik.http.routers.docs.entrypoints=websecure"
       - "traefik.http.routers.docs.priority=100"
       - "traefik.http.routers.docs.service=docs"

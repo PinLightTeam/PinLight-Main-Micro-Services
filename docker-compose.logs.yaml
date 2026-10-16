@@ -14,6 +14,8 @@ services:
       - "3000:3000"
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASS}
+      GF_SERVER_ROOT_URL: https://${DOMAIN:-realtimemap.ru}/grafana/
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
     depends_on:
       - loki
     labels:
@@ -30,6 +32,8 @@ services:
 
     networks:
       - web
+      # default — общая сеть с loki, иначе http://loki:3100 не резолвится
+      - default
 
 
 networks:

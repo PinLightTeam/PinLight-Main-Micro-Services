@@ -102,3 +102,37 @@ func (r *PgUserTokenRepository) DeleteByUser(ctx context.Context, userID uint) (
 	res := r.db.WithContext(ctx).Where("user_id = ?", userID).Delete(&token.Model{})
 	return res.RowsAffected, res.Error
 }
+
+// ListAfter — keyset по id: OFFSET на большой таблице деградирует, а
+// вставки во время рассылки не сдвигают уже пройденные страницы.
+func (r *PgUserTokenRepository) ListAfter(ctx context.Context, afterID uint, limit int) ([]token.Model, error) {
+	var objs []token.Model
+
+	err := r.db.WithContext(ctx).Model(&token.Model{}).
+		Where("id > ?", afterID).
+		Order("id ASC").
+		Limit(limit).
+		Find(&objs).Error
+	if err != nil {
+		return nil, err
+	}
+
+	return objs, nil
+}
+
+func (r *PgUserTokenRepository) CountEnabled(ctx context.Context) (int64, error) {
+	var count int64
+
+	err := r.db.WithContext(ctx).Model(&token.Model{}).
+		Where("(settings->>'enabled')::boolean IS TRUE").
+		Count(&count).Error
+	return count, err
+}
+
+func (r *PgUserTokenRepository) DeleteByTokens(ctx context.Context, tokens []string) (int64, error) {
+	if len(tokens) == 0 {
+		return 0, nil
+	}
+	res := r.db.WithContext(ctx).Where("token IN ?", tokens).Delete(&token.Model{})
+	return res.RowsAffected, res.Error
+}

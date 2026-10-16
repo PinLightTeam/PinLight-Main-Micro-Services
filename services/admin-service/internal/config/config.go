@@ -41,6 +41,20 @@ type CommentAdmin struct {
 	Timeout time.Duration `yaml:"timeout" env:"COMMENT_ADMIN_TIMEOUT" env-default:"3s"`
 }
 
+// NotificationAdmin — NotificationAdminService notification-service:
+// ручные push. Пустой адрес выключает раздел.
+type NotificationAdmin struct {
+	Address string        `yaml:"address" env:"NOTIFICATION_ADMIN_ADDRESS"`
+	Timeout time.Duration `yaml:"timeout" env:"NOTIFICATION_ADMIN_TIMEOUT" env-default:"10s"`
+}
+
+// Profile — ProfileService social-service: профиль текущего пользователя
+// для шапки панели. Необязательный: без него имя берётся из токена.
+type Profile struct {
+	Address string        `yaml:"address" env:"PROFILE_GRPC_ADDRESS"`
+	Timeout time.Duration `yaml:"timeout" env:"PROFILE_GRPC_TIMEOUT" env-default:"2s"`
+}
+
 type Config struct {
 	Env          string       `env:"ENV" env-default:"local"`
 	Http         http.Config  `yaml:"http"`
@@ -49,6 +63,9 @@ type Config struct {
 	Gamification Gamification `yaml:"gamification"`
 	MarkAdmin    MarkAdmin    `yaml:"markAdmin"`
 	CommentAdmin CommentAdmin `yaml:"commentAdmin"`
+
+	NotificationAdmin NotificationAdmin `yaml:"notificationAdmin"`
+	Profile           Profile           `yaml:"profile"`
 }
 
 func MustLoad() *Config {

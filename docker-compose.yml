@@ -16,6 +16,10 @@ services:
       - DOCKER_API_VERSION=1.45
       # dynamic.yml читает домен через {{ env "DOMAIN" }}
       - DOMAIN=${DOMAIN:-realtimemap.ru}
+      # Каталог сертификата в /etc/letsencrypt/live: certbot называет его по первому -d
+      - CERT_NAME=${CERT_NAME:-${DOMAIN:-realtimemap.ru}}
+      # Основной домен для поддоменов admin., docs., task. (DOMAIN — хост API)
+      - BASE_DOMAIN=${BASE_DOMAIN:-${DOMAIN:-realtimemap.ru}}
     ports:
       - "80:80"
       - "443:443"
@@ -25,8 +29,8 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./traefik/traefik.yml:/etc/traefik/traefik.yml:ro
       - ./traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro
-      - /etc/letsencrypt/live/${DOMAIN:-realtimemap.ru}:/etc/letsencrypt/live/${DOMAIN:-realtimemap.ru}:ro
-      - /etc/letsencrypt/archive/${DOMAIN:-realtimemap.ru}:/etc/letsencrypt/archive/${DOMAIN:-realtimemap.ru}:ro
+      - /etc/letsencrypt/live/${CERT_NAME:-${DOMAIN:-realtimemap.ru}}:/etc/letsencrypt/live/${CERT_NAME:-${DOMAIN:-realtimemap.ru}}:ro
+      - /etc/letsencrypt/archive/${CERT_NAME:-${DOMAIN:-realtimemap.ru}}:/etc/letsencrypt/archive/${CERT_NAME:-${DOMAIN:-realtimemap.ru}}:ro
     logging:
       driver: loki
       options:

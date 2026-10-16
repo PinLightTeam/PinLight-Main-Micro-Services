@@ -74,9 +74,12 @@ services:
       labels: *traefik-labels
     environment:
       GOOGLE_APPLICATION_CREDENTIALS: "/app/secrets/serviceAccountKey.json"
+      # NotificationAdminService для admin-service: только внутри
+      # service-network, наружу через traefik не публикуется.
+      GRPC_PORT: "50055"
     volumes:
       - ./config/config.yaml:/app/config/config.yaml:ro
-      - ./secrets/serviceAccountKey.json:/app/secrets/serviceAccountKey.json:ro
+      - ./config/serviceAccountKey.json:/app/secrets/serviceAccountKey.json:ro
     networks:
       - web
       - service-network

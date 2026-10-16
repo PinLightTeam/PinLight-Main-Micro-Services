@@ -9,6 +9,7 @@ import (
 
 	pkgredis "github.com/RealTimeMap/RealTimeMap-backend/pkg/redis"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/notification-service/internal/app/use_cases/notify"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/notification-service/internal/app/use_cases/push"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/notification-service/internal/config"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/notification-service/internal/domain/collapse"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/notification-service/internal/domain/notification"
@@ -27,9 +28,11 @@ type Container struct {
 	CollapseLimiter collapse.Limiter
 
 	NotifyUseCase *notify.Application
-	DB            *gorm.DB
-	Redis         *redis.Client
-	Logger        *zap.Logger
+	// PushUseCase — ручные уведомления из админ-панели.
+	PushUseCase *push.Application
+	DB          *gorm.DB
+	Redis       *redis.Client
+	Logger      *zap.Logger
 }
 
 func NewContainer(cfg *config.Config, db *gorm.DB, logger *zap.Logger) *Container {
@@ -57,11 +60,17 @@ func NewContainer(cfg *config.Config, db *gorm.DB, logger *zap.Logger) *Containe
 		NotifyEvent: notify.NewEventNotifyHandler(notifyUser, limiter, cfg.Collapse.Window, logger),
 	}
 
+	pushUseCases := &push.Application{
+		SendToUser: push.NewSendToUserHandler(tokenSrv, fcm, tokenRepo, logger),
+		Broadcast:  push.NewBroadcastHandler(tokenRepo, fcm, tokenRepo, logger),
+	}
+
 	return &Container{
 		TokenService:    tokenSrv,
 		Fcm:             fcm,
 		CollapseLimiter: limiter,
 		NotifyUseCase:   notifyUseCases,
+		PushUseCase:     pushUseCases,
 		DB:              db,
 		Redis:           rdb,
 		Logger:          logger,

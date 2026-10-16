@@ -1,6 +1,77 @@
 {
   "endpoints": [
     {
+      "id": "admin-me",
+      "method": "GET",
+      "path": "/api/v2/admin/me",
+      "summary": "Текущий пользователь панели",
+      "description": "Профиль из social-service (gRPC ProfileService) вместе с ролями и правами из заголовков gateway: по ним панель строит меню и шапку. Отдельного права не требует. Если social недоступен или профиля ещё нет, ответ всё равно 200: username берётся из токена, profileLoaded = false. Забаненному — 403.",
+      "tags": [
+        "Панель"
+      ],
+      "auth": true,
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Профиль и права",
+          "schema": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": true,
+              "description": "ID пользователя"
+            },
+            {
+              "name": "username",
+              "type": "string",
+              "required": true,
+              "description": "Имя из профиля social, при его недоступности — из токена"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "required": false,
+              "description": "Тег профиля"
+            },
+            {
+              "name": "avatar",
+              "type": "string",
+              "required": false,
+              "description": "URL аватара"
+            },
+            {
+              "name": "isAdmin",
+              "type": "boolean",
+              "required": true,
+              "description": "Бейдж администратора из профиля; для оформления, не для проверки прав"
+            },
+            {
+              "name": "profileLoaded",
+              "type": "boolean",
+              "required": true,
+              "description": "false — social недоступен или профиля нет"
+            },
+            {
+              "name": "roles",
+              "type": "array",
+              "required": true,
+              "description": "Роли пользователя"
+            },
+            {
+              "name": "permissions",
+              "type": "array",
+              "required": true,
+              "description": "Итоговые коды прав; \"*\" — все права"
+            }
+          ]
+        }
+      ],
+      "errors": [
+        "unauthorized",
+        "forbidden"
+      ]
+    },
+    {
       "id": "admin-users-list",
       "method": "GET",
       "path": "/api/v2/admin/users",
@@ -1948,6 +2019,157 @@
         "unauthorized",
         "forbidden",
         "not-found",
+        "conflict"
+      ]
+    },
+    {
+      "id": "admin-push-user",
+      "method": "POST",
+      "path": "/api/v2/admin/notifications/users/{id}",
+      "summary": "Push-уведомление пользователю",
+      "description": "Синхронно отправляет push на все устройства пользователя через gRPC NotificationAdminService notification-service и отвечает итогом по устройствам. Отправка системная: отписка по типам не действует, пропускаются только устройства с выключенными уведомлениями. Недействительные FCM-токены удаляются. Требуется право admin.notification.send. Нет устройств — 404.",
+      "tags": [
+        "Push-уведомления"
+      ],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "location": "path",
+          "description": "ID пользователя"
+        }
+      ],
+      "requestBody": {
+        "description": "Лимиты совпадают с notification-service; нарушение — 422 до похода по сети.",
+        "contentType": "application/json",
+        "schema": [
+          {
+            "name": "title",
+            "type": "string",
+            "required": true,
+            "description": "Заголовок уведомления, до 120 символов"
+          },
+          {
+            "name": "body",
+            "type": "string",
+            "required": true,
+            "description": "Текст уведомления, до 1000 символов"
+          },
+          {
+            "name": "data",
+            "type": "object",
+            "required": false,
+            "description": "Полезная нагрузка для приложения (строка → строка, до 10 ключей), например link → deep link. Зарезервированные ключи FCM (from, message_type, google.*, gcm.*) отвергаются"
+          }
+        ],
+        "example": {
+          "title": "Обновление карты",
+          "body": "Добавили новые категории меток",
+          "data": {
+            "link": "realtimemap://marks/42"
+          }
+        }
+      },
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Итог отправки",
+          "schema": [
+            {
+              "name": "devices",
+              "type": "integer",
+              "required": true,
+              "description": "Всего устройств у пользователя"
+            },
+            {
+              "name": "sent",
+              "type": "integer",
+              "required": true,
+              "description": "Доставлено в FCM"
+            },
+            {
+              "name": "failed",
+              "type": "integer",
+              "required": true,
+              "description": "Отвергнуто FCM"
+            },
+            {
+              "name": "skipped",
+              "type": "integer",
+              "required": true,
+              "description": "Пропущено: уведомления на устройстве выключены"
+            }
+          ]
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
+        "not-found"
+      ]
+    },
+    {
+      "id": "admin-push-broadcast",
+      "method": "POST",
+      "path": "/api/v2/admin/notifications/broadcast",
+      "summary": "Push-рассылка всем пользователям",
+      "description": "Запускает рассылку на все устройства с включёнными уведомлениями и отвечает 202, не дожидаясь доставки: она идёт в фоне пачками по 500, итог пишется в лог notification-service. Пока рассылка идёт, повторный запуск отвергается с 409. Требуется право admin.notification.send.",
+      "tags": [
+        "Push-уведомления"
+      ],
+      "auth": true,
+      "requestBody": {
+        "description": "Лимиты совпадают с notification-service; нарушение — 422 до похода по сети.",
+        "contentType": "application/json",
+        "schema": [
+          {
+            "name": "title",
+            "type": "string",
+            "required": true,
+            "description": "Заголовок уведомления, до 120 символов"
+          },
+          {
+            "name": "body",
+            "type": "string",
+            "required": true,
+            "description": "Текст уведомления, до 1000 символов"
+          },
+          {
+            "name": "data",
+            "type": "object",
+            "required": false,
+            "description": "Полезная нагрузка для приложения (строка → строка, до 10 ключей), например link → deep link. Зарезервированные ключи FCM (from, message_type, google.*, gcm.*) отвергаются"
+          }
+        ],
+        "example": {
+          "title": "Обновление карты",
+          "body": "Добавили новые категории меток",
+          "data": {
+            "link": "realtimemap://marks/42"
+          }
+        }
+      },
+      "responses": [
+        {
+          "statusCode": 202,
+          "description": "Рассылка запущена",
+          "schema": [
+            {
+              "name": "devices",
+              "type": "integer",
+              "required": true,
+              "description": "Устройств с включёнными уведомлениями на момент запуска"
+            }
+          ]
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
         "conflict"
       ]
     }

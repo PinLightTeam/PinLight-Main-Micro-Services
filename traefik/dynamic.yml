@@ -31,14 +31,14 @@ http:
       priority: 100
       tls: {}
 
-    # --- Админ-панель: admin.<DOMAIN> ---
+    # --- Админ-панель: admin.<BASE_DOMAIN> ---
     # Статику отдаёт контейнер admin-ui (роутер объявлен его labels),
     # здесь — только API, которое панель дёргает с того же домена.
 
     # Логин и RBAC: auth-check не вешаем — на логине токена ещё нет,
     # а /rbac/me и /bans/* проверяют его сами через fastapi-users.
     admin-ui-auth:
-      rule: "Host(`admin.{{ env "DOMAIN" }}`) && (PathPrefix(`/api/v2/auth/`) || PathPrefix(`/api/v2/rbac/`) || PathPrefix(`/api/v2/bans/`))"
+      rule: "Host(`admin.{{ env "BASE_DOMAIN" }}`) && (PathPrefix(`/api/v2/auth/`) || PathPrefix(`/api/v2/rbac/`) || PathPrefix(`/api/v2/bans/`))"
       entryPoints:
         - websecure
       service: auth-service
@@ -49,7 +49,7 @@ http:
 
     # Данные админки — в admin-service
     admin-ui-api:
-      rule: "Host(`admin.{{ env "DOMAIN" }}`) && PathPrefix(`/api/v2/admin/`)"
+      rule: "Host(`admin.{{ env "BASE_DOMAIN" }}`) && PathPrefix(`/api/v2/admin/`)"
       entryPoints:
         - websecure
       service: admin-service
@@ -60,7 +60,7 @@ http:
       tls: {}
 
     admin-ui-options:
-      rule: "Host(`admin.{{ env "DOMAIN" }}`) && PathPrefix(`/api/`) && Method(`OPTIONS`)"
+      rule: "Host(`admin.{{ env "BASE_DOMAIN" }}`) && PathPrefix(`/api/`) && Method(`OPTIONS`)"
       entryPoints:
         - websecure
       service: auth-service
@@ -102,11 +102,12 @@ http:
         accessControlAllowOriginList:
           - "https://real-time-map-frontend.vercel.app"
           - "https://{{ env "DOMAIN" }}"
+          - "https://{{ env "BASE_DOMAIN" }}"
           - "https://localhost"
           - "capacitor://localhost"
-          - "https://docs.{{ env "DOMAIN" }}"
-          - "https://task.{{ env "DOMAIN" }}"
-          - "https://admin.{{ env "DOMAIN" }}"
+          - "https://docs.{{ env "BASE_DOMAIN" }}"
+          - "https://task.{{ env "BASE_DOMAIN" }}"
+          - "https://admin.{{ env "BASE_DOMAIN" }}"
           - "http://127.0.0.1:5173"
         accessControlAllowHeaders:
           - "Origin"
@@ -186,11 +187,11 @@ http:
           - "/rttask"
 tls:
   certificates:
-    - certFile: /etc/letsencrypt/live/{{ env "DOMAIN" }}/fullchain.pem
-      keyFile: /etc/letsencrypt/live/{{ env "DOMAIN" }}/privkey.pem
+    - certFile: /etc/letsencrypt/live/{{ env "CERT_NAME" }}/fullchain.pem
+      keyFile: /etc/letsencrypt/live/{{ env "CERT_NAME" }}/privkey.pem
 
   stores:
     default:
       defaultCertificate:
-        certFile: /etc/letsencrypt/live/{{ env "DOMAIN" }}/fullchain.pem
-        keyFile: /etc/letsencrypt/live/{{ env "DOMAIN" }}/privkey.pem
+        certFile: /etc/letsencrypt/live/{{ env "CERT_NAME" }}/fullchain.pem
+        keyFile: /etc/letsencrypt/live/{{ env "CERT_NAME" }}/privkey.pem

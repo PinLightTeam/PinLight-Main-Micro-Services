@@ -39,7 +39,49 @@ func NewFirebaseSender(ctx context.Context, projectID string, logger *zap.Logger
 }
 
 func (s *FirebaseSender) Send(ctx context.Context, mess notification.Message) error {
-	message := &messaging.Message{
+	response, err := s.cli.Send(ctx, toMessage(mess))
+	if err != nil {
+		err = classify(err)
+		s.logger.Error("firebase sending via error", zap.Error(err))
+		return err
+	}
+
+	s.logger.Info("send notification", zap.String("result", response))
+	return nil
+}
+
+func (s *FirebaseSender) SendEach(ctx context.Context, msgs []notification.Message) ([]error, error) {
+	if len(msgs) == 0 {
+		return nil, nil
+	}
+
+	batch := make([]*messaging.Message, 0, len(msgs))
+	for _, m := range msgs {
+		batch = append(batch, toMessage(m))
+	}
+
+	response, err := s.cli.SendEach(ctx, batch)
+	if err != nil {
+		err = classify(err)
+		s.logger.Error("firebase batch sending error", zap.Int("size", len(msgs)), zap.Error(err))
+		return nil, err
+	}
+
+	errs := make([]error, len(msgs))
+	for i, r := range response.Responses {
+		if !r.Success {
+			errs[i] = classify(r.Error)
+			s.logger.Warn("firebase message rejected", zap.Int("index", i), zap.Error(errs[i]))
+		}
+	}
+
+	s.logger.Info("send notification batch",
+		zap.Int("success", response.SuccessCount), zap.Int("failure", response.FailureCount))
+	return errs, nil
+}
+
+func toMessage(mess notification.Message) *messaging.Message {
+	return &messaging.Message{
 		Data: mess.Data,
 		Notification: &messaging.Notification{
 			Title: mess.Title,
@@ -53,13 +95,4 @@ func (s *FirebaseSender) Send(ctx context.Context, mess notification.Message) er
 		},
 		Token: mess.Token,
 	}
-	response, err := s.cli.Send(ctx, message)
-	if err != nil {
-		err = classify(err)
-		s.logger.Error("firebase sending via error", zap.Error(err))
-		return err
-	}
-
-	s.logger.Info("send notification", zap.String("result", response))
-	return nil
 }
