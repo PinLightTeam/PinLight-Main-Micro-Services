@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: rtm
+    folder: RTM
+    type: file
+    # Дашборды живут в репозитории: правка в UI Grafana не переживёт
+    # перезапуск, поэтому редактирование выключено.
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards

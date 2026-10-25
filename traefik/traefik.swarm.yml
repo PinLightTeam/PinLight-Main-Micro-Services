@@ -29,6 +29,10 @@ metrics:
     addEntryPointsLabels: true
     addRoutersLabels: true
     addServicesLabels: true
+    # Бакеты по умолчанию (0.1, 0.3, 1.2, 5 с) слишком грубые: p50/p95
+    # быстрых ответов интерполируются в ~95 мс. Мелкая шкала — честные
+    # квантили для панели «Сервисы» и дашборда rtm-services.
+    buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10]
 
 providers:
   # Сервисы стека: labels из deploy.labels, балансировка по IP реплик.

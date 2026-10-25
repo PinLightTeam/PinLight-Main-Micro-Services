@@ -1,41 +1,112 @@
+# Наблюдаемость: логи (Loki), метрики (Prometheus + cAdvisor) и Grafana.
+#
+# Запускается обычным compose на ноде с Traefik, рядом со стеком:
+#   docker compose -f docker-compose.logs.yaml up -d
+#
+# Наружу открыта только Grafana — через Traefik на ${GRAFANA_DOMAIN}.
+# Prometheus и Loki слушают внутри сетей: админ-панель читает их через
+# admin-service (/api/v2/admin/monitoring/*), он же проверяет права.
 
-
-version: "3"
 services:
   loki:
     image: grafana/loki:latest
+    restart: unless-stopped
     ports:
-      - "3100:3100"
+      # Docker-драйвер loki пишет с хоста (LOKI_URL=http://localhost:3100),
+      # поэтому порт нужен — но только на loopback, не в интернет.
+      - "127.0.0.1:3100:3100"
     command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - loki_data:/loki
+    networks:
+      - default
+      # admin-service читает логи для раздела «Сервисы»
+      - service-network
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      # Неделя — самый длинный период в панели; запас на разбор инцидентов.
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    networks:
+      - default
+      # web — скрейп метрик Traefik (entryPoint metrics, :8082)
+      - web
+      # admin-service читает метрики для раздела «Сервисы»
+      - service-network
+
+  # Ресурсы контейнеров: CPU, память, время старта. Видит контейнеры
+  # своей ноды — на многонодовом Swarm его нужно запускать на каждой.
+  # Не ниже v0.60: старые версии не разбирают контейнеры при хранилище
+  # образов containerd (по умолчанию в Docker 29) — метрики приходят без name.
+  cadvisor:
+    image: ghcr.io/google/cadvisor:v0.60.6
+    restart: unless-stopped
+    privileged: true
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=15s
+      # Тяжёлые и ненужные панели метрики — выключены.
+      - --disable_metrics=percpu,sched,tcp,udp,disk,diskIO,hugetlb,referenced_memory,cpu_topology,resctrl,process
+      - --store_container_labels=false
+      - --whitelisted_container_labels=com.docker.swarm.service.name,com.docker.compose.service
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    devices:
+      - /dev/kmsg
+    networks:
+      - default
 
   grafana:
     image: grafana/grafana:latest
+    restart: unless-stopped
     ports:
-      - "3000:3000"
+      # Прямой доступ — только с самой ноды; снаружи — через Traefik.
+      - "127.0.0.1:3000:3000"
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASS}
-      GF_SERVER_ROOT_URL: https://${DOMAIN:-realtimemap.ru}/grafana/
-      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_SERVER_DOMAIN: ${GRAFANA_DOMAIN:-monitoring.rtm-app.ru}
+      GF_SERVER_ROOT_URL: https://${GRAFANA_DOMAIN:-monitoring.rtm-app.ru}/
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      # Источники (Prometheus, Loki) и дашборд «RTM · Сервисы» — из репозитория:
+      # ссылки «Открыть в Grafana» в админке ведут на их uid.
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
     depends_on:
       - loki
+      - prometheus
     labels:
       - "traefik.enable=true"
-
-      # grafana доступен по /grafana
-      - "traefik.http.routers.grafana.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/grafana`)"
+      - "traefik.http.routers.grafana.rule=Host(`${GRAFANA_DOMAIN:-monitoring.rtm-app.ru}`)"
       - "traefik.http.routers.grafana.entrypoints=websecure"
       - "traefik.http.routers.grafana.service=grafana"
       - "traefik.http.routers.grafana.tls=true"
-
-      # Service configuration
       - "traefik.http.services.grafana.loadbalancer.server.port=3000"
-
     networks:
       - web
-      # default — общая сеть с loki, иначе http://loki:3100 не резолвится
+      # default — общая сеть с loki и prometheus
       - default
 
+volumes:
+  loki_data:
+  prometheus_data:
+  grafana_data:
 
 networks:
   web:
     external: true
+  service-network:
+    external: true
+    name: service-network

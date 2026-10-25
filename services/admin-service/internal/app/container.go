@@ -38,6 +38,9 @@ type Container struct {
 	PushCases       *pushcases.Application
 	Me              *mecases.Handler
 	Logger          *zap.Logger
+	// Monitoring — адреса Prometheus и Loki: прокси без своей логики,
+	// поэтому в контейнер попадает конфиг, а не use case.
+	Monitoring config.Monitoring
 
 	Auth *auth.Client
 
@@ -232,6 +235,7 @@ func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
 			),
 		},
 		Logger:     logger,
+		Monitoring: cfg.Monitoring,
 		Auth:       authClient,
 		users:      users,
 		marks:      marksClient,

@@ -55,6 +55,15 @@ type Profile struct {
 	Timeout time.Duration `yaml:"timeout" env:"PROFILE_GRPC_TIMEOUT" env-default:"2s"`
 }
 
+// Monitoring — Prometheus и Loki для раздела «Сервисы». Панель не ходит
+// в них сама: наружу они не открыты, а права проверяет admin-service.
+// Пустой адрес выключает свою половину раздела.
+type Monitoring struct {
+	PrometheusURL string        `yaml:"prometheusUrl" env:"MONITORING_PROMETHEUS_URL"`
+	LokiURL       string        `yaml:"lokiUrl" env:"MONITORING_LOKI_URL"`
+	Timeout       time.Duration `yaml:"timeout" env:"MONITORING_TIMEOUT" env-default:"10s"`
+}
+
 type Config struct {
 	Env          string       `env:"ENV" env-default:"local"`
 	Http         http.Config  `yaml:"http"`
@@ -66,6 +75,7 @@ type Config struct {
 
 	NotificationAdmin NotificationAdmin `yaml:"notificationAdmin"`
 	Profile           Profile           `yaml:"profile"`
+	Monitoring        Monitoring        `yaml:"monitoring"`
 }
 
 func MustLoad() *Config {

@@ -23,6 +23,11 @@ services:
       # значение — шапка покажет имя из токена.
       - PROFILE_GRPC_ADDRESS=social-service:9090
       - GAMIFICATION_GRPC_ADDRESS=gamification-service:9091
+      # Раздел «Сервисы»: Prometheus и Loki из docker-compose.logs.yaml,
+      # общая сеть — service-network. Пустое значение выключает свою
+      # половину раздела (метрики или логи).
+      - MONITORING_PROMETHEUS_URL=http://prometheus:9090
+      - MONITORING_LOKI_URL=http://loki:3100
     logging:
       driver: loki
       options:

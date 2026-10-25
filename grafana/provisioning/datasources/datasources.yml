@@ -1,0 +1,19 @@
+# uid зафиксированы: на них ссылаются дашборд rtm-services и ссылки
+# «Открыть в Grafana» из админ-панели (VITE_GRAFANA_LOKI_UID).
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+
+  - name: Loki
+    uid: loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    editable: false

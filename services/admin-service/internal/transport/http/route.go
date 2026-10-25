@@ -61,6 +61,16 @@ func RegisterRoutes(g *gin.Engine, di *app.Container) {
 		})
 	}
 
+	// Без обоих адресов раздела нет: 404 честнее, чем 503 на каждый запрос.
+	if m := di.Monitoring; m.PrometheusURL != "" || m.LokiURL != "" {
+		handlers.NewMonitoringHandler(api, handlers.MonitoringHandlerDeps{
+			Logger:        di.Logger,
+			PrometheusURL: m.PrometheusURL,
+			LokiURL:       m.LokiURL,
+			Timeout:       m.Timeout,
+		})
+	}
+
 	g.GET("/admin/health", func(c *gin.Context) {
 		if !di.Auth.Healthy() {
 			c.JSON(nethttp.StatusServiceUnavailable, gin.H{"status": "unhealthy", "service": "admin-service"})
