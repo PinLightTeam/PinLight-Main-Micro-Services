@@ -26,6 +26,9 @@ const (
 	// Push: одно право на адресную отправку и рассылку — писать
 	// пользователям от имени сервиса доверено не всем.
 	NotificationSend = "admin.notification.send"
+	// Мониторинг: метрики Prometheus и логи Loki через прокси. Только
+	// чтение, но в логах бывают персональные данные — право отдельное.
+	MonitoringRead = "admin.monitoring.read"
 )
 
 var All = []rbac.Permission{
@@ -39,4 +42,5 @@ var All = []rbac.Permission{
 	{Code: AttractionRead, Description: "Админ-панель: справочник достопримечательностей"},
 	{Code: AttractionManage, Description: "Админ-панель: создание, изменение и удаление достопримечательностей"},
 	{Code: NotificationSend, Description: "Админ-панель: отправка push-уведомлений пользователю и рассылка всем"},
+	{Code: MonitoringRead, Description: "Админ-панель: состояние сервисов — метрики Prometheus и логи Loki"},
 }

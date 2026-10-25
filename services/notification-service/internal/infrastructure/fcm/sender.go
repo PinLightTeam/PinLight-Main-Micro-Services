@@ -19,6 +19,8 @@ type FirebaseSender struct {
 
 var androidTTL = 1 * time.Hour
 
+const webIcon = "/pwa-192x192.png"
+
 func NewFirebaseSender(ctx context.Context, projectID string, logger *zap.Logger) (notification.Sender, error) {
 	config := &firebase.Config{ProjectID: projectID}
 
@@ -91,6 +93,12 @@ func toMessage(mess notification.Message) *messaging.Message {
 			TTL: &androidTTL,
 			Notification: &messaging.AndroidNotification{
 				Color: "#973bff",
+			},
+		},
+		// Web-уведомление показывает Firebase SDK в service worker, иконка — отсюда
+		Webpush: &messaging.WebpushConfig{
+			Notification: &messaging.WebpushNotification{
+				Icon: webIcon,
 			},
 		},
 		Token: mess.Token,

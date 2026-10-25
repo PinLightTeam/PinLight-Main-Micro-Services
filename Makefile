@@ -78,8 +78,13 @@ STACK_RENDER = docker compose -p $(STACK) $(STACK_FILES) config | \
 # attachable — чтобы контейнеры вне стека (auth-backend, kafka) остались в тех же сетях
 swarm-networks:
 	@for n in web service-network kafka-network; do \
-		docker network inspect $$n >/dev/null 2>&1 || \
+		scope=$$(docker network inspect -f '{{.Scope}}' $$n 2>/dev/null); \
+		if [ -z "$$scope" ]; then \
 			docker network create --driver overlay --attachable $$n; \
+		elif [ "$$scope" != swarm ]; then \
+			echo "сеть $$n имеет scope=$$scope, нужна overlay: отключите контейнеры и удалите её (docker network rm $$n)"; \
+			exit 1; \
+		fi; \
 	done
 
 stack-config:

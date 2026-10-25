@@ -2,6 +2,23 @@ global:
   scrape_interval: 15s
 
 scrape_configs:
+  # Запросы по сервисам: traefik_service_* (время ответа, коды, RPS).
+  # В Swarm Traefik — сервис стека rtm, снаружи стека он виден как
+  # rtm_traefik. При запуске без Swarm (make up) цель — traefik:8082.
   - job_name: traefik
     static_configs:
-      - targets: ["traefik:8082"]
+      - targets: ["rtm_traefik:8082"]
+
+  # Ресурсы контейнеров: CPU, память, время старта.
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["cadvisor:8080"]
+    metric_relabel_configs:
+      # Остальные серии cAdvisor панели не нужны, а место занимают.
+      - source_labels: [__name__]
+        regex: "container_cpu_usage_seconds_total|container_memory_working_set_bytes|container_start_time_seconds|machine_cpu_cores|machine_memory_bytes"
+        action: keep
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
