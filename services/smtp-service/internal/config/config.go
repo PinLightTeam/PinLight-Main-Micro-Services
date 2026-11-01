@@ -21,7 +21,7 @@ type SMTP struct {
 	From string `yaml:"from" env:"SMTP_FROM"`
 
 	// FromName — отображаемое имя отправителя.
-	FromName string `yaml:"from_name" env:"SMTP_FROM_NAME" env-default:"RealTimeMap"`
+	FromName string `yaml:"from_name" env:"SMTP_FROM_NAME" env-default:"PinLight"`
 
 	// AllowInsecure разрешает соединение без шифрования — только для
 	// локального релея вроде MailHog. В продакшене письма несут персональные
