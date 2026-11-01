@@ -10,23 +10,34 @@ import (
 	progressclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/progress"
 	markclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/stats/mark"
 	userclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/user"
+	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database"
+	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/txmanager"
 	"github.com/RealTimeMap/RealTimeMap-backend/pkg/rbac"
+	"github.com/RealTimeMap/RealTimeMap-backend/pkg/storage"
+	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/producer"
 	attractioncases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/attraction"
 	categorycases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/category"
 	commentcases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/comment"
+	integrationcases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/integration"
 	markcases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/mark"
 	mecases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/me"
+	postcases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/post"
 	pushcases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/push"
 	usercases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/user"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/config"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/crypto"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/grpc/auth"
 	grpccommentadmin "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/grpc/commentadmin"
 	grpcmarkadmin "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/grpc/markadmin"
 	grpcnotificationadmin "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/grpc/notificationadmin"
 	grpcprofile "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/grpc/profile"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/grpc/stats"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/outbox"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/persistence/postgres"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/scheduler"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/permission"
 	"go.uber.org/zap"
+	"gorm.io/gorm"
 )
 
 type Container struct {
@@ -36,8 +47,16 @@ type Container struct {
 	CommentCases    *commentcases.Application
 	AttractionCases *attractioncases.Application
 	PushCases       *pushcases.Application
-	Me              *mecases.Handler
-	Logger          *zap.Logger
+	PostCases       *postcases.Application
+	// OutboxRelay — фоновая отправка событий постов в Kafka. nil, если
+	// раздела постов нет или шина выключена.
+	OutboxRelay *outbox.Relay
+	// PostScheduler — публикация запланированных постов. nil без раздела постов.
+	PostScheduler *scheduler.Scheduler
+	// IntegrationCases — токен бота и канал. nil без базы или ключа шифрования.
+	IntegrationCases *integrationcases.Application
+	Me               *mecases.Handler
+	Logger           *zap.Logger
 	// Monitoring — адреса Prometheus и Loki: прокси без своей логики,
 	// поэтому в контейнер попадает конфиг, а не use case.
 	Monitoring config.Monitoring
@@ -51,6 +70,7 @@ type Container struct {
 	comments   *commentadminclient.Client
 	pushes     *notificationadminclient.Client
 	profiles   *profileclient.Client
+	db         *gorm.DB
 	cancel     context.CancelFunc
 }
 
@@ -220,13 +240,24 @@ func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
 		}
 	}
 
+	postCases, relay, db := newPosts(cfg, logger)
+	var postScheduler *scheduler.Scheduler
+	if postCases != nil {
+		postScheduler = scheduler.New(postCases.PublishDue, postcases.DueBatch, logger)
+	}
+	integrationCases := newIntegrations(cfg, db, logger)
+
 	return &Container{
-		CategoryCases:   categoryCases,
-		CommentCases:    commentCases,
-		MarkCases:       markCases,
-		AttractionCases: attractionCases,
-		PushCases:       pushCases,
-		Me:              mecases.NewHandler(profilesPort, logger),
+		PostCases:        postCases,
+		OutboxRelay:      relay,
+		PostScheduler:    postScheduler,
+		IntegrationCases: integrationCases,
+		CategoryCases:    categoryCases,
+		CommentCases:     commentCases,
+		MarkCases:        markCases,
+		AttractionCases:  attractionCases,
+		PushCases:        pushCases,
+		Me:               mecases.NewHandler(profilesPort, logger),
 		UserCases: &usercases.Application{
 			List: usercases.NewListUsersHandler(authClient, authClient, logger),
 			Get:  usercases.NewGetUserHandler(authClient, authClient, authClient, logger),
@@ -244,8 +275,90 @@ func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
 		comments:   commentsClient,
 		pushes:     pushesClient,
 		profiles:   profilesClient,
+		db:         db,
 		cancel:     cancel,
 	}, nil
+}
+
+// newPosts поднимает раздел постов: базу rtm_admin, S3 и outbox-релей.
+//
+// Как и прочие разделы, он не роняет панель: пустой database.host или
+// недоступная база выключают только посты. Выключенная Kafka не выключает
+// ничего — события копятся в outbox и уйдут, когда шину включат.
+func newPosts(cfg *config.Config, logger *zap.Logger) (*postcases.Application, *outbox.Relay, *gorm.DB) {
+	if cfg.Database.Host == "" {
+		logger.Warn("database host is empty, posts section disabled")
+		return nil, nil, nil
+	}
+
+	db, err := database.New(cfg.Database.Config(), logger)
+	if err != nil {
+		logger.Error("database unavailable, posts section disabled", zap.Error(err))
+		return nil, nil, nil
+	}
+	if err := postgres.Migrate(db); err != nil {
+		logger.Error("posts migration failed, posts section disabled", zap.Error(err))
+		_ = database.Close(db)
+		return nil, nil, nil
+	}
+
+	// Без S3 раздел работает: посты, расписание и фото по ссылке хранилищу
+	// не нужны. Отказывает только загрузка файлов — 503 на сам запрос.
+	var files postcases.FileStorage
+	if s3, err := storage.NewS3Storage(cfg.Storage, logger); err != nil {
+		logger.Error("storage unavailable, post file uploads disabled", zap.Error(err))
+		files = postcases.UnavailableStorage{Cause: err}
+	} else {
+		files = s3
+	}
+
+	repo := postgres.NewPosts(db)
+	events := postgres.NewPostEvents(db, cfg.Kafka.Topic)
+	tx := txmanager.NewTxManager(db)
+	cases := &postcases.Application{
+		List:           postcases.NewListHandler(repo, logger),
+		Get:            postcases.NewGetHandler(repo, logger),
+		Create:         postcases.NewCreateHandler(repo, events, &tx, files, logger),
+		Update:         postcases.NewUpdateHandler(repo, events, &tx, files, logger),
+		Publish:        postcases.NewPublishHandler(repo, events, &tx, logger),
+		Unschedule:     postcases.NewUnscheduleHandler(repo, events, &tx),
+		Delete:         postcases.NewDeleteHandler(repo, events, &tx, logger),
+		PublishDue:     postcases.NewPublishDueHandler(repo, events, &tx, logger),
+		ReportDelivery: postcases.NewReportDeliveryHandler(repo, &tx, logger),
+		RetryDelivery:  postcases.NewRetryDeliveryHandler(repo, events, &tx),
+	}
+
+	if !cfg.Kafka.Enabled || len(cfg.Kafka.Brokers) == 0 {
+		logger.Warn("kafka disabled, post events stay in outbox until it is enabled")
+		return cases, nil, db
+	}
+	p := producer.New(
+		producer.DefaultConfig().
+			WithBrokers(cfg.Kafka.Brokers...).
+			WithTopic(cfg.Kafka.Topic),
+		producer.WithLogger(logger),
+	)
+	return cases, outbox.NewRelay(postgres.NewOutboxStore(db), p, logger), db
+}
+
+// newIntegrations живёт в той же базе rtm_admin, что и посты. Без ключа
+// шифрования раздел выключается целиком: сохранить токен открытым
+// текстом хуже, чем не дать его сохранить.
+func newIntegrations(cfg *config.Config, db *gorm.DB, logger *zap.Logger) *integrationcases.Application {
+	if db == nil {
+		return nil
+	}
+	secrets, err := crypto.New(cfg.Integrations.SecretKey)
+	if err != nil {
+		logger.Warn("integrations section disabled", zap.Error(err))
+		return nil
+	}
+	tx := txmanager.NewTxManager(db)
+	return integrationcases.New(
+		postgres.NewIntegrations(db, secrets),
+		postgres.NewIntegrationEvents(db, cfg.Kafka.Topic),
+		&tx,
+	)
 }
 
 func (c *Container) Close() error {
@@ -268,6 +381,9 @@ func (c *Container) Close() error {
 	}
 	if c.profiles != nil {
 		_ = c.profiles.Close()
+	}
+	if c.db != nil {
+		_ = database.Close(c.db)
 	}
 	return c.Auth.Close()
 }

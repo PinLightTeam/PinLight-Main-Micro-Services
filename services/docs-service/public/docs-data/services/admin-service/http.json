@@ -72,6 +72,99 @@
       ]
     },
     {
+      "id": "admin-permissions-list",
+      "method": "GET",
+      "path": "/api/v2/admin/permissions",
+      "summary": "Каталог прав панели",
+      "description": "Все коды прав, которые admin-service регистрирует в auth-бэкенде (RegisterPermissions), в порядке разделов, с описанием и отметкой, выдано ли право текущему пользователю (по X-User-Permissions, с учётом \"*\"). Отдельного права не требует — как и /me. Права, которые auth-бэкенд держит для других сервисов, сюда не входят.",
+      "tags": [
+        "Права"
+      ],
+      "auth": true,
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Каталог",
+          "schema": [
+            {
+              "name": "items",
+              "type": "array",
+              "required": true,
+              "description": "Права в порядке разделов",
+              "children": [
+                {
+                  "name": "code",
+                  "type": "string",
+                  "required": true,
+                  "description": "Код вида admin.<ресурс>.<действие>"
+                },
+                {
+                  "name": "service",
+                  "type": "string",
+                  "required": true,
+                  "description": "Сервис-владелец кода"
+                },
+                {
+                  "name": "section",
+                  "type": "string",
+                  "required": true,
+                  "description": "Ресурс из кода, например post"
+                },
+                {
+                  "name": "sectionName",
+                  "type": "string",
+                  "required": true,
+                  "description": "Название раздела панели"
+                },
+                {
+                  "name": "action",
+                  "type": "string",
+                  "required": true,
+                  "description": "Действие из кода, например read"
+                },
+                {
+                  "name": "description",
+                  "type": "string",
+                  "required": true,
+                  "description": "Что даёт право"
+                },
+                {
+                  "name": "granted",
+                  "type": "boolean",
+                  "required": true,
+                  "description": "Право есть у текущего пользователя"
+                }
+              ]
+            },
+            {
+              "name": "wildcard",
+              "type": "boolean",
+              "required": true,
+              "description": "У пользователя \"*\" — разрешено всё"
+            }
+          ],
+          "example": {
+            "items": [
+              {
+                "code": "admin.post.read",
+                "service": "admin-service",
+                "section": "post",
+                "sectionName": "Посты Telegram-канала",
+                "action": "read",
+                "description": "Админ-панель: просмотр постов Telegram-канала",
+                "granted": true
+              }
+            ],
+            "wildcard": false
+          }
+        }
+      ],
+      "errors": [
+        "unauthorized",
+        "forbidden"
+      ]
+    },
+    {
       "id": "admin-users-list",
       "method": "GET",
       "path": "/api/v2/admin/users",
@@ -2171,6 +2264,2764 @@
         "unauthorized",
         "forbidden",
         "conflict"
+      ]
+    },
+    {
+      "id": "admin-posts-list",
+      "method": "GET",
+      "path": "/api/v2/admin/posts",
+      "summary": "Список постов Telegram-канала",
+      "description": "Посты из собственной базы admin-service (rtm_admin) от новых к старым, с вложениями и счётчиками по статусам для вкладок. Требуется право admin.post.read.",
+      "tags": [
+        "Посты"
+      ],
+      "auth": true,
+      "pagination": "page",
+      "parameters": [
+        {
+          "name": "page",
+          "type": "integer",
+          "required": false,
+          "location": "query",
+          "description": "Номер страницы, с 1"
+        },
+        {
+          "name": "pageSize",
+          "type": "integer",
+          "required": false,
+          "location": "query",
+          "description": "Размер страницы, 1–100 (по умолчанию 25)"
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "required": false,
+          "location": "query",
+          "description": "draft, scheduled или published"
+        },
+        {
+          "name": "search",
+          "type": "string",
+          "required": false,
+          "location": "query",
+          "description": "Подстрока заголовка или текста (до 128 символов)"
+        }
+      ],
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Посты в пагинации плюс counts",
+          "schema": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": true,
+              "description": "ID поста"
+            },
+            {
+              "name": "version",
+              "type": "integer",
+              "required": true,
+              "description": "Версия: растёт с каждой правкой. Передаётся обратно в PATCH, publish, unschedule и DELETE — расхождение даёт 409"
+            },
+            {
+              "name": "status",
+              "type": "string",
+              "required": true,
+              "description": "draft — черновик, scheduled — ждёт времени публикации, published — отдан боту",
+              "enum": [
+                "draft",
+                "scheduled",
+                "published"
+              ]
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "required": true,
+              "description": "Заголовок: в канале первая строка поста жирным"
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "required": true,
+              "description": "Текст в разметке format: markdown — **жирный**, *курсив*, __подчёркнутый__, ~~зачёркнутый~~, ||спойлер||, `код`, [ссылка](https://…), > цитата, ``` блок кода ```, # строка-заголовок, - пункт; html — Telegram-HTML (b, i, u, s, a, code, pre, blockquote, tg-spoiler)"
+            },
+            {
+              "name": "format",
+              "type": "string",
+              "required": true,
+              "description": "Разметка text: markdown или html. Посты, созданные до появления поля, — html",
+              "enum": [
+                "markdown",
+                "html"
+              ]
+            },
+            {
+              "name": "buttons",
+              "type": "array",
+              "required": true,
+              "description": "Ряды кнопок-ссылок под постом: массив рядов, в ряду до 8 кнопок, рядов до 10. У альбома (layout=group при 2+ вложениях) кнопок быть не может — Telegram их не прикрепляет",
+              "children": [
+                {
+                  "name": "text",
+                  "type": "string",
+                  "required": true,
+                  "description": "Подпись кнопки, до 64 символов"
+                },
+                {
+                  "name": "url",
+                  "type": "string",
+                  "required": true,
+                  "description": "Ссылка: http(s) или tg://"
+                }
+              ]
+            },
+            {
+              "name": "attachments",
+              "type": "array",
+              "required": true,
+              "description": "Вложения в порядке показа",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID вложения — передаётся в order при правке"
+                },
+                {
+                  "name": "position",
+                  "type": "integer",
+                  "required": true,
+                  "description": "Порядок в альбоме, с 0; первое — обложка"
+                },
+                {
+                  "name": "kind",
+                  "type": "string",
+                  "required": true,
+                  "description": "Тип вложения",
+                  "enum": [
+                    "photo",
+                    "video"
+                  ]
+                },
+                {
+                  "name": "source",
+                  "type": "string",
+                  "required": true,
+                  "description": "upload — файл в нашем хранилище, url — внешняя ссылка",
+                  "enum": [
+                    "upload",
+                    "url"
+                  ]
+                },
+                {
+                  "name": "url",
+                  "type": "string",
+                  "required": true,
+                  "description": "Публичный URL файла"
+                },
+                {
+                  "name": "mimeType",
+                  "type": "string",
+                  "required": false,
+                  "description": "MIME-тип (у ссылок отсутствует)"
+                },
+                {
+                  "name": "fileName",
+                  "type": "string",
+                  "required": false,
+                  "description": "Исходное имя файла"
+                },
+                {
+                  "name": "size",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Размер в байтах"
+                },
+                {
+                  "name": "width",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Ширина (фото)"
+                },
+                {
+                  "name": "height",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Высота (фото)"
+                }
+              ]
+            },
+            {
+              "name": "layout",
+              "type": "string",
+              "required": true,
+              "description": "Как бот отправит альбом: group — альбомом (media group), slider — слайдшоу: одно rich-сообщение (sendRichMessage, <tg-slideshow>), медиа листаются прямо в посте, текст под ними. Слайдшоу — только при 2+ вложениях",
+              "enum": [
+                "group",
+                "slider"
+              ]
+            },
+            {
+              "name": "delivery",
+              "type": "object",
+              "required": false,
+              "description": "Дошёл ли пост до канала, отчёт бота. null — данных нет: пост не публиковался или вышел до появления отчётов",
+              "children": [
+                {
+                  "name": "status",
+                  "type": "string",
+                  "required": true,
+                  "description": "pending — бот ещё не ответил, delivered — пост в канале, failed — Telegram отверг пост или правку",
+                  "enum": [
+                    "pending",
+                    "delivered",
+                    "failed"
+                  ]
+                },
+                {
+                  "name": "version",
+                  "type": "integer",
+                  "required": true,
+                  "description": "Версия поста, к которой относится отчёт"
+                },
+                {
+                  "name": "error",
+                  "type": "string",
+                  "required": false,
+                  "description": "Причина отказа (при failed)"
+                },
+                {
+                  "name": "at",
+                  "type": "string",
+                  "required": false,
+                  "description": "Когда пришёл отчёт (ISO 8601); null, пока бот не ответил"
+                }
+              ]
+            },
+            {
+              "name": "author",
+              "type": "object",
+              "required": true,
+              "description": "Создатель",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID пользователя"
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "required": true,
+                  "description": "Имя на момент действия"
+                }
+              ]
+            },
+            {
+              "name": "createdAt",
+              "type": "string",
+              "required": true,
+              "description": "RFC 3339"
+            },
+            {
+              "name": "updatedAt",
+              "type": "string",
+              "required": true,
+              "description": "RFC 3339"
+            },
+            {
+              "name": "scheduledAt",
+              "type": "string",
+              "required": false,
+              "description": "Время публикации по расписанию (null вне расписания)"
+            },
+            {
+              "name": "scheduledBy",
+              "type": "object",
+              "required": false,
+              "description": "Кто поставил в расписание",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID пользователя"
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "required": true,
+                  "description": "Имя на момент действия"
+                }
+              ]
+            },
+            {
+              "name": "publishedAt",
+              "type": "string",
+              "required": false,
+              "description": "Время публикации (null у неопубликованного)"
+            },
+            {
+              "name": "publishedBy",
+              "type": "object",
+              "required": false,
+              "description": "Кто опубликовал; у поста из расписания — кто его запланировал",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID пользователя"
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "required": true,
+                  "description": "Имя на момент действия"
+                }
+              ]
+            },
+            {
+              "name": "counts",
+              "type": "object",
+              "required": true,
+              "description": "Число постов по статусам с учётом поиска, без учёта фильтра статуса — для вкладок",
+              "children": [
+                {
+                  "name": "all",
+                  "type": "integer",
+                  "required": true,
+                  "description": "Всего"
+                },
+                {
+                  "name": "draft",
+                  "type": "integer",
+                  "required": true,
+                  "description": "Черновики"
+                },
+                {
+                  "name": "scheduled",
+                  "type": "integer",
+                  "required": true,
+                  "description": "Запланированные"
+                },
+                {
+                  "name": "published",
+                  "type": "integer",
+                  "required": true,
+                  "description": "Опубликованные"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden"
+      ]
+    },
+    {
+      "id": "admin-posts-get",
+      "method": "GET",
+      "path": "/api/v2/admin/posts/{id}",
+      "summary": "Пост Telegram-канала",
+      "description": "Пост с вложениями. Требуется право admin.post.read.",
+      "tags": [
+        "Посты"
+      ],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "location": "path",
+          "description": "ID поста"
+        }
+      ],
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Пост",
+          "schema": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": true,
+              "description": "ID поста"
+            },
+            {
+              "name": "version",
+              "type": "integer",
+              "required": true,
+              "description": "Версия: растёт с каждой правкой. Передаётся обратно в PATCH, publish, unschedule и DELETE — расхождение даёт 409"
+            },
+            {
+              "name": "status",
+              "type": "string",
+              "required": true,
+              "description": "draft — черновик, scheduled — ждёт времени публикации, published — отдан боту",
+              "enum": [
+                "draft",
+                "scheduled",
+                "published"
+              ]
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "required": true,
+              "description": "Заголовок: в канале первая строка поста жирным"
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "required": true,
+              "description": "Текст в разметке format: markdown — **жирный**, *курсив*, __подчёркнутый__, ~~зачёркнутый~~, ||спойлер||, `код`, [ссылка](https://…), > цитата, ``` блок кода ```, # строка-заголовок, - пункт; html — Telegram-HTML (b, i, u, s, a, code, pre, blockquote, tg-spoiler)"
+            },
+            {
+              "name": "format",
+              "type": "string",
+              "required": true,
+              "description": "Разметка text: markdown или html. Посты, созданные до появления поля, — html",
+              "enum": [
+                "markdown",
+                "html"
+              ]
+            },
+            {
+              "name": "buttons",
+              "type": "array",
+              "required": true,
+              "description": "Ряды кнопок-ссылок под постом: массив рядов, в ряду до 8 кнопок, рядов до 10. У альбома (layout=group при 2+ вложениях) кнопок быть не может — Telegram их не прикрепляет",
+              "children": [
+                {
+                  "name": "text",
+                  "type": "string",
+                  "required": true,
+                  "description": "Подпись кнопки, до 64 символов"
+                },
+                {
+                  "name": "url",
+                  "type": "string",
+                  "required": true,
+                  "description": "Ссылка: http(s) или tg://"
+                }
+              ]
+            },
+            {
+              "name": "attachments",
+              "type": "array",
+              "required": true,
+              "description": "Вложения в порядке показа",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID вложения — передаётся в order при правке"
+                },
+                {
+                  "name": "position",
+                  "type": "integer",
+                  "required": true,
+                  "description": "Порядок в альбоме, с 0; первое — обложка"
+                },
+                {
+                  "name": "kind",
+                  "type": "string",
+                  "required": true,
+                  "description": "Тип вложения",
+                  "enum": [
+                    "photo",
+                    "video"
+                  ]
+                },
+                {
+                  "name": "source",
+                  "type": "string",
+                  "required": true,
+                  "description": "upload — файл в нашем хранилище, url — внешняя ссылка",
+                  "enum": [
+                    "upload",
+                    "url"
+                  ]
+                },
+                {
+                  "name": "url",
+                  "type": "string",
+                  "required": true,
+                  "description": "Публичный URL файла"
+                },
+                {
+                  "name": "mimeType",
+                  "type": "string",
+                  "required": false,
+                  "description": "MIME-тип (у ссылок отсутствует)"
+                },
+                {
+                  "name": "fileName",
+                  "type": "string",
+                  "required": false,
+                  "description": "Исходное имя файла"
+                },
+                {
+                  "name": "size",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Размер в байтах"
+                },
+                {
+                  "name": "width",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Ширина (фото)"
+                },
+                {
+                  "name": "height",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Высота (фото)"
+                }
+              ]
+            },
+            {
+              "name": "layout",
+              "type": "string",
+              "required": true,
+              "description": "Как бот отправит альбом: group — альбомом (media group), slider — слайдшоу: одно rich-сообщение (sendRichMessage, <tg-slideshow>), медиа листаются прямо в посте, текст под ними. Слайдшоу — только при 2+ вложениях",
+              "enum": [
+                "group",
+                "slider"
+              ]
+            },
+            {
+              "name": "delivery",
+              "type": "object",
+              "required": false,
+              "description": "Дошёл ли пост до канала, отчёт бота. null — данных нет: пост не публиковался или вышел до появления отчётов",
+              "children": [
+                {
+                  "name": "status",
+                  "type": "string",
+                  "required": true,
+                  "description": "pending — бот ещё не ответил, delivered — пост в канале, failed — Telegram отверг пост или правку",
+                  "enum": [
+                    "pending",
+                    "delivered",
+                    "failed"
+                  ]
+                },
+                {
+                  "name": "version",
+                  "type": "integer",
+                  "required": true,
+                  "description": "Версия поста, к которой относится отчёт"
+                },
+                {
+                  "name": "error",
+                  "type": "string",
+                  "required": false,
+                  "description": "Причина отказа (при failed)"
+                },
+                {
+                  "name": "at",
+                  "type": "string",
+                  "required": false,
+                  "description": "Когда пришёл отчёт (ISO 8601); null, пока бот не ответил"
+                }
+              ]
+            },
+            {
+              "name": "author",
+              "type": "object",
+              "required": true,
+              "description": "Создатель",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID пользователя"
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "required": true,
+                  "description": "Имя на момент действия"
+                }
+              ]
+            },
+            {
+              "name": "createdAt",
+              "type": "string",
+              "required": true,
+              "description": "RFC 3339"
+            },
+            {
+              "name": "updatedAt",
+              "type": "string",
+              "required": true,
+              "description": "RFC 3339"
+            },
+            {
+              "name": "scheduledAt",
+              "type": "string",
+              "required": false,
+              "description": "Время публикации по расписанию (null вне расписания)"
+            },
+            {
+              "name": "scheduledBy",
+              "type": "object",
+              "required": false,
+              "description": "Кто поставил в расписание",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID пользователя"
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "required": true,
+                  "description": "Имя на момент действия"
+                }
+              ]
+            },
+            {
+              "name": "publishedAt",
+              "type": "string",
+              "required": false,
+              "description": "Время публикации (null у неопубликованного)"
+            },
+            {
+              "name": "publishedBy",
+              "type": "object",
+              "required": false,
+              "description": "Кто опубликовал; у поста из расписания — кто его запланировал",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID пользователя"
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "required": true,
+                  "description": "Имя на момент действия"
+                }
+              ]
+            }
+          ],
+          "example": {
+            "id": 12,
+            "version": 3,
+            "status": "scheduled",
+            "title": "Выходные в городе",
+            "text": "**Выходные в городе**\n\nКуда сходить в субботу — [афиша](https://realtimemap.ru/events)",
+            "format": "markdown",
+            "buttons": [
+              [
+                {
+                  "text": "Подробнее",
+                  "url": "https://realtimemap.ru/events"
+                }
+              ]
+            ],
+            "attachments": [
+              {
+                "id": 31,
+                "position": 0,
+                "kind": "photo",
+                "source": "upload",
+                "url": "https://media.realtimemap.ru/rtm-media/ab/cd/abcd.jpg",
+                "mimeType": "image/jpeg",
+                "fileName": "city.jpg",
+                "size": 482113,
+                "width": 1280,
+                "height": 960
+              },
+              {
+                "id": 32,
+                "position": 1,
+                "kind": "photo",
+                "source": "url",
+                "url": "https://example.com/park.jpg"
+              }
+            ],
+            "author": {
+              "id": 7,
+              "name": "admin1"
+            },
+            "createdAt": "2026-10-29T10:00:00Z",
+            "updatedAt": "2026-10-29T10:05:00Z",
+            "scheduledAt": "2026-10-31T07:05:00Z",
+            "scheduledBy": {
+              "id": 7,
+              "name": "admin1"
+            },
+            "publishedAt": null,
+            "publishedBy": null,
+            "layout": "group",
+            "delivery": {
+              "status": "pending",
+              "version": 3,
+              "at": null
+            }
+          }
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
+        "not-found"
+      ]
+    },
+    {
+      "id": "admin-posts-create",
+      "method": "POST",
+      "path": "/api/v2/admin/posts",
+      "summary": "Создать черновик поста",
+      "description": "Создаёт черновик одним запросом: заголовок, текст, файлы и ссылки. Файлы заливаются в S3, пост и событие post.created пишутся одной транзакцией (outbox). Автор — из токена, его имя сохраняется в посте. Лимиты Telegram: до 10 вложений; видимый текст (без разметки) до 4096 символов, а при вложениях — до 1024 (подпись к альбому). Разметка — Markdown или Telegram-HTML (format); заголовок входит в лимит текста. Неподдерживаемый или незакрытый тег — 422. Файлы: фото jpeg/png/webp до 5 МБ, видео mp4 до 20 МБ (тип по содержимому). Ссылки — только фото, http(s). Требуется право admin.post.manage.",
+      "tags": [
+        "Посты"
+      ],
+      "auth": true,
+      "requestBody": {
+        "description": "multipart/form-data. Пустой черновик допустим — проверка на пустоту делается при публикации.",
+        "contentType": "form-data",
+        "schema": [
+          {
+            "name": "title",
+            "type": "string",
+            "required": false,
+            "description": "Заголовок, до 255 символов: в канале — первая строка жирным"
+          },
+          {
+            "name": "text",
+            "type": "string",
+            "required": false,
+            "description": "Текст в разметке format: markdown — **жирный**, *курсив*, __подчёркнутый__, ~~зачёркнутый~~, ||спойлер||, `код`, [ссылка](https://…), > цитата, ``` блок кода ```, # строка-заголовок, - пункт; html — Telegram-HTML (b, i, u, s, a, code, pre, blockquote, tg-spoiler)"
+          },
+          {
+            "name": "format",
+            "type": "string",
+            "required": false,
+            "description": "markdown или html. При создании не прислан — html, при правке — не меняется",
+            "enum": [
+              "markdown",
+              "html"
+            ]
+          },
+          {
+            "name": "buttons",
+            "type": "string",
+            "required": false,
+            "description": "Кнопки JSON-строкой: [[{\"text\":\"Сайт\",\"url\":\"https://…\"}]] — массив рядов. Пустая строка или [] снимает кнопки; при правке не прислано — не меняются. Кнопки можно менять и у опубликованного поста. С альбомом (group, 2+ вложения) — 422"
+          },
+          {
+            "name": "layout",
+            "type": "string",
+            "required": false,
+            "description": "group или slider. slider допустим только при 2+ вложениях (иначе 422); у опубликованного поста режим не меняется (409). При создании не прислан — group, при правке — не меняется",
+            "enum": [
+              "group",
+              "slider"
+            ]
+          },
+          {
+            "name": "files",
+            "type": "file[]",
+            "required": false,
+            "description": "Новые файлы (повторяемое поле)"
+          },
+          {
+            "name": "urls",
+            "type": "string[]",
+            "required": false,
+            "description": "Ссылки на фото (повторяемое поле)"
+          },
+          {
+            "name": "order",
+            "type": "string[]",
+            "required": false,
+            "description": "Порядок альбома, повторяемое поле: \"<id>\" — оставить вложение, \"new:<n>\" — n-й файл из files, \"url:<n>\" — n-я ссылка из urls (с 0). Каждый присланный файл и ссылка должны встретиться ровно один раз, чужой id — 422. Пусто — файлы, затем ссылки"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "statusCode": 201,
+          "description": "Созданный черновик",
+          "schema": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": true,
+              "description": "ID поста"
+            },
+            {
+              "name": "version",
+              "type": "integer",
+              "required": true,
+              "description": "Версия: растёт с каждой правкой. Передаётся обратно в PATCH, publish, unschedule и DELETE — расхождение даёт 409"
+            },
+            {
+              "name": "status",
+              "type": "string",
+              "required": true,
+              "description": "draft — черновик, scheduled — ждёт времени публикации, published — отдан боту",
+              "enum": [
+                "draft",
+                "scheduled",
+                "published"
+              ]
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "required": true,
+              "description": "Заголовок: в канале первая строка поста жирным"
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "required": true,
+              "description": "Текст в разметке format: markdown — **жирный**, *курсив*, __подчёркнутый__, ~~зачёркнутый~~, ||спойлер||, `код`, [ссылка](https://…), > цитата, ``` блок кода ```, # строка-заголовок, - пункт; html — Telegram-HTML (b, i, u, s, a, code, pre, blockquote, tg-spoiler)"
+            },
+            {
+              "name": "format",
+              "type": "string",
+              "required": true,
+              "description": "Разметка text: markdown или html. Посты, созданные до появления поля, — html",
+              "enum": [
+                "markdown",
+                "html"
+              ]
+            },
+            {
+              "name": "buttons",
+              "type": "array",
+              "required": true,
+              "description": "Ряды кнопок-ссылок под постом: массив рядов, в ряду до 8 кнопок, рядов до 10. У альбома (layout=group при 2+ вложениях) кнопок быть не может — Telegram их не прикрепляет",
+              "children": [
+                {
+                  "name": "text",
+                  "type": "string",
+                  "required": true,
+                  "description": "Подпись кнопки, до 64 символов"
+                },
+                {
+                  "name": "url",
+                  "type": "string",
+                  "required": true,
+                  "description": "Ссылка: http(s) или tg://"
+                }
+              ]
+            },
+            {
+              "name": "attachments",
+              "type": "array",
+              "required": true,
+              "description": "Вложения в порядке показа",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID вложения — передаётся в order при правке"
+                },
+                {
+                  "name": "position",
+                  "type": "integer",
+                  "required": true,
+                  "description": "Порядок в альбоме, с 0; первое — обложка"
+                },
+                {
+                  "name": "kind",
+                  "type": "string",
+                  "required": true,
+                  "description": "Тип вложения",
+                  "enum": [
+                    "photo",
+                    "video"
+                  ]
+                },
+                {
+                  "name": "source",
+                  "type": "string",
+                  "required": true,
+                  "description": "upload — файл в нашем хранилище, url — внешняя ссылка",
+                  "enum": [
+                    "upload",
+                    "url"
+                  ]
+                },
+                {
+                  "name": "url",
+                  "type": "string",
+                  "required": true,
+                  "description": "Публичный URL файла"
+                },
+                {
+                  "name": "mimeType",
+                  "type": "string",
+                  "required": false,
+                  "description": "MIME-тип (у ссылок отсутствует)"
+                },
+                {
+                  "name": "fileName",
+                  "type": "string",
+                  "required": false,
+                  "description": "Исходное имя файла"
+                },
+                {
+                  "name": "size",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Размер в байтах"
+                },
+                {
+                  "name": "width",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Ширина (фото)"
+                },
+                {
+                  "name": "height",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Высота (фото)"
+                }
+              ]
+            },
+            {
+              "name": "layout",
+              "type": "string",
+              "required": true,
+              "description": "Как бот отправит альбом: group — альбомом (media group), slider — слайдшоу: одно rich-сообщение (sendRichMessage, <tg-slideshow>), медиа листаются прямо в посте, текст под ними. Слайдшоу — только при 2+ вложениях",
+              "enum": [
+                "group",
+                "slider"
+              ]
+            },
+            {
+              "name": "delivery",
+              "type": "object",
+              "required": false,
+              "description": "Дошёл ли пост до канала, отчёт бота. null — данных нет: пост не публиковался или вышел до появления отчётов",
+              "children": [
+                {
+                  "name": "status",
+                  "type": "string",
+                  "required": true,
+                  "description": "pending — бот ещё не ответил, delivered — пост в канале, failed — Telegram отверг пост или правку",
+                  "enum": [
+                    "pending",
+                    "delivered",
+                    "failed"
+                  ]
+                },
+                {
+                  "name": "version",
+                  "type": "integer",
+                  "required": true,
+                  "description": "Версия поста, к которой относится отчёт"
+                },
+                {
+                  "name": "error",
+                  "type": "string",
+                  "required": false,
+                  "description": "Причина отказа (при failed)"
+                },
+                {
+                  "name": "at",
+                  "type": "string",
+                  "required": false,
+                  "description": "Когда пришёл отчёт (ISO 8601); null, пока бот не ответил"
+                }
+              ]
+            },
+            {
+              "name": "author",
+              "type": "object",
+              "required": true,
+              "description": "Создатель",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID пользователя"
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "required": true,
+                  "description": "Имя на момент действия"
+                }
+              ]
+            },
+            {
+              "name": "createdAt",
+              "type": "string",
+              "required": true,
+              "description": "RFC 3339"
+            },
+            {
+              "name": "updatedAt",
+              "type": "string",
+              "required": true,
+              "description": "RFC 3339"
+            },
+            {
+              "name": "scheduledAt",
+              "type": "string",
+              "required": false,
+              "description": "Время публикации по расписанию (null вне расписания)"
+            },
+            {
+              "name": "scheduledBy",
+              "type": "object",
+              "required": false,
+              "description": "Кто поставил в расписание",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID пользователя"
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "required": true,
+                  "description": "Имя на момент действия"
+                }
+              ]
+            },
+            {
+              "name": "publishedAt",
+              "type": "string",
+              "required": false,
+              "description": "Время публикации (null у неопубликованного)"
+            },
+            {
+              "name": "publishedBy",
+              "type": "object",
+              "required": false,
+              "description": "Кто опубликовал; у поста из расписания — кто его запланировал",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID пользователя"
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "required": true,
+                  "description": "Имя на момент действия"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden"
+      ]
+    },
+    {
+      "id": "admin-posts-update",
+      "method": "PATCH",
+      "path": "/api/v2/admin/posts/{id}",
+      "summary": "Изменить пост",
+      "description": "Меняет заголовок, текст и/или альбом. Не присланное поле не трогается. Если ничего не изменилось, событие не публикуется и версия не растёт; иначе версия +1 и в outbox кладётся post.updated. У опубликованного поста альбом не меняется — Telegram не даёт менять его состав, попытка даёт 409; у запланированного меняется всё. Лимиты Telegram: до 10 вложений; видимый текст (без разметки) до 4096 символов, а при вложениях — до 1024 (подпись к альбому). Разметка — Markdown или Telegram-HTML (format); заголовок входит в лимит текста. Неподдерживаемый или незакрытый тег — 422. Файлы: фото jpeg/png/webp до 5 МБ, видео mp4 до 20 МБ (тип по содержимому). Ссылки — только фото, http(s). Требуется право admin.post.manage.",
+      "tags": [
+        "Посты"
+      ],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "location": "path",
+          "description": "ID поста"
+        }
+      ],
+      "requestBody": {
+        "description": "multipart/form-data.",
+        "contentType": "form-data",
+        "schema": [
+          {
+            "name": "version",
+            "type": "integer",
+            "required": false,
+            "description": "Версия, которую видел редактор. Расхождение — 409. Не прислана — без проверки"
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": false,
+            "description": "Заголовок, до 255 символов: в канале — первая строка жирным"
+          },
+          {
+            "name": "text",
+            "type": "string",
+            "required": false,
+            "description": "Текст в разметке format: markdown — **жирный**, *курсив*, __подчёркнутый__, ~~зачёркнутый~~, ||спойлер||, `код`, [ссылка](https://…), > цитата, ``` блок кода ```, # строка-заголовок, - пункт; html — Telegram-HTML (b, i, u, s, a, code, pre, blockquote, tg-spoiler)"
+          },
+          {
+            "name": "format",
+            "type": "string",
+            "required": false,
+            "description": "markdown или html. При создании не прислан — html, при правке — не меняется",
+            "enum": [
+              "markdown",
+              "html"
+            ]
+          },
+          {
+            "name": "buttons",
+            "type": "string",
+            "required": false,
+            "description": "Кнопки JSON-строкой: [[{\"text\":\"Сайт\",\"url\":\"https://…\"}]] — массив рядов. Пустая строка или [] снимает кнопки; при правке не прислано — не меняются. Кнопки можно менять и у опубликованного поста. С альбомом (group, 2+ вложения) — 422"
+          },
+          {
+            "name": "layout",
+            "type": "string",
+            "required": false,
+            "description": "group или slider. slider допустим только при 2+ вложениях (иначе 422); у опубликованного поста режим не меняется (409). При создании не прислан — group, при правке — не меняется",
+            "enum": [
+              "group",
+              "slider"
+            ]
+          },
+          {
+            "name": "replaceAttachments",
+            "type": "boolean",
+            "required": false,
+            "description": "true — заменить альбом на собранный по order. Без него альбом не трогается; files или urls без него — 422"
+          },
+          {
+            "name": "order",
+            "type": "string[]",
+            "required": false,
+            "description": "Порядок альбома, повторяемое поле: \"<id>\" — оставить вложение, \"new:<n>\" — n-й файл из files, \"url:<n>\" — n-я ссылка из urls (с 0). Каждый присланный файл и ссылка должны встретиться ровно один раз, чужой id — 422. Пусто — файлы, затем ссылки"
+          },
+          {
+            "name": "files",
+            "type": "file[]",
+            "required": false,
+            "description": "Новые файлы (повторяемое поле)"
+          },
+          {
+            "name": "urls",
+            "type": "string[]",
+            "required": false,
+            "description": "Ссылки на фото (повторяемое поле)"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Пост после правки",
+          "schema": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": true,
+              "description": "ID поста"
+            },
+            {
+              "name": "version",
+              "type": "integer",
+              "required": true,
+              "description": "Версия: растёт с каждой правкой. Передаётся обратно в PATCH, publish, unschedule и DELETE — расхождение даёт 409"
+            },
+            {
+              "name": "status",
+              "type": "string",
+              "required": true,
+              "description": "draft — черновик, scheduled — ждёт времени публикации, published — отдан боту",
+              "enum": [
+                "draft",
+                "scheduled",
+                "published"
+              ]
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "required": true,
+              "description": "Заголовок: в канале первая строка поста жирным"
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "required": true,
+              "description": "Текст в разметке format: markdown — **жирный**, *курсив*, __подчёркнутый__, ~~зачёркнутый~~, ||спойлер||, `код`, [ссылка](https://…), > цитата, ``` блок кода ```, # строка-заголовок, - пункт; html — Telegram-HTML (b, i, u, s, a, code, pre, blockquote, tg-spoiler)"
+            },
+            {
+              "name": "format",
+              "type": "string",
+              "required": true,
+              "description": "Разметка text: markdown или html. Посты, созданные до появления поля, — html",
+              "enum": [
+                "markdown",
+                "html"
+              ]
+            },
+            {
+              "name": "buttons",
+              "type": "array",
+              "required": true,
+              "description": "Ряды кнопок-ссылок под постом: массив рядов, в ряду до 8 кнопок, рядов до 10. У альбома (layout=group при 2+ вложениях) кнопок быть не может — Telegram их не прикрепляет",
+              "children": [
+                {
+                  "name": "text",
+                  "type": "string",
+                  "required": true,
+                  "description": "Подпись кнопки, до 64 символов"
+                },
+                {
+                  "name": "url",
+                  "type": "string",
+                  "required": true,
+                  "description": "Ссылка: http(s) или tg://"
+                }
+              ]
+            },
+            {
+              "name": "attachments",
+              "type": "array",
+              "required": true,
+              "description": "Вложения в порядке показа",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID вложения — передаётся в order при правке"
+                },
+                {
+                  "name": "position",
+                  "type": "integer",
+                  "required": true,
+                  "description": "Порядок в альбоме, с 0; первое — обложка"
+                },
+                {
+                  "name": "kind",
+                  "type": "string",
+                  "required": true,
+                  "description": "Тип вложения",
+                  "enum": [
+                    "photo",
+                    "video"
+                  ]
+                },
+                {
+                  "name": "source",
+                  "type": "string",
+                  "required": true,
+                  "description": "upload — файл в нашем хранилище, url — внешняя ссылка",
+                  "enum": [
+                    "upload",
+                    "url"
+                  ]
+                },
+                {
+                  "name": "url",
+                  "type": "string",
+                  "required": true,
+                  "description": "Публичный URL файла"
+                },
+                {
+                  "name": "mimeType",
+                  "type": "string",
+                  "required": false,
+                  "description": "MIME-тип (у ссылок отсутствует)"
+                },
+                {
+                  "name": "fileName",
+                  "type": "string",
+                  "required": false,
+                  "description": "Исходное имя файла"
+                },
+                {
+                  "name": "size",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Размер в байтах"
+                },
+                {
+                  "name": "width",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Ширина (фото)"
+                },
+                {
+                  "name": "height",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Высота (фото)"
+                }
+              ]
+            },
+            {
+              "name": "layout",
+              "type": "string",
+              "required": true,
+              "description": "Как бот отправит альбом: group — альбомом (media group), slider — слайдшоу: одно rich-сообщение (sendRichMessage, <tg-slideshow>), медиа листаются прямо в посте, текст под ними. Слайдшоу — только при 2+ вложениях",
+              "enum": [
+                "group",
+                "slider"
+              ]
+            },
+            {
+              "name": "delivery",
+              "type": "object",
+              "required": false,
+              "description": "Дошёл ли пост до канала, отчёт бота. null — данных нет: пост не публиковался или вышел до появления отчётов",
+              "children": [
+                {
+                  "name": "status",
+                  "type": "string",
+                  "required": true,
+                  "description": "pending — бот ещё не ответил, delivered — пост в канале, failed — Telegram отверг пост или правку",
+                  "enum": [
+                    "pending",
+                    "delivered",
+                    "failed"
+                  ]
+                },
+                {
+                  "name": "version",
+                  "type": "integer",
+                  "required": true,
+                  "description": "Версия поста, к которой относится отчёт"
+                },
+                {
+                  "name": "error",
+                  "type": "string",
+                  "required": false,
+                  "description": "Причина отказа (при failed)"
+                },
+                {
+                  "name": "at",
+                  "type": "string",
+                  "required": false,
+                  "description": "Когда пришёл отчёт (ISO 8601); null, пока бот не ответил"
+                }
+              ]
+            },
+            {
+              "name": "author",
+              "type": "object",
+              "required": true,
+              "description": "Создатель",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID пользователя"
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "required": true,
+                  "description": "Имя на момент действия"
+                }
+              ]
+            },
+            {
+              "name": "createdAt",
+              "type": "string",
+              "required": true,
+              "description": "RFC 3339"
+            },
+            {
+              "name": "updatedAt",
+              "type": "string",
+              "required": true,
+              "description": "RFC 3339"
+            },
+            {
+              "name": "scheduledAt",
+              "type": "string",
+              "required": false,
+              "description": "Время публикации по расписанию (null вне расписания)"
+            },
+            {
+              "name": "scheduledBy",
+              "type": "object",
+              "required": false,
+              "description": "Кто поставил в расписание",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID пользователя"
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "required": true,
+                  "description": "Имя на момент действия"
+                }
+              ]
+            },
+            {
+              "name": "publishedAt",
+              "type": "string",
+              "required": false,
+              "description": "Время публикации (null у неопубликованного)"
+            },
+            {
+              "name": "publishedBy",
+              "type": "object",
+              "required": false,
+              "description": "Кто опубликовал; у поста из расписания — кто его запланировал",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID пользователя"
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "required": true,
+                  "description": "Имя на момент действия"
+                }
+              ]
+            }
+          ],
+          "example": {
+            "id": 12,
+            "version": 3,
+            "status": "scheduled",
+            "title": "Выходные в городе",
+            "text": "**Выходные в городе**\n\nКуда сходить в субботу — [афиша](https://realtimemap.ru/events)",
+            "format": "markdown",
+            "buttons": [
+              [
+                {
+                  "text": "Подробнее",
+                  "url": "https://realtimemap.ru/events"
+                }
+              ]
+            ],
+            "attachments": [
+              {
+                "id": 31,
+                "position": 0,
+                "kind": "photo",
+                "source": "upload",
+                "url": "https://media.realtimemap.ru/rtm-media/ab/cd/abcd.jpg",
+                "mimeType": "image/jpeg",
+                "fileName": "city.jpg",
+                "size": 482113,
+                "width": 1280,
+                "height": 960
+              },
+              {
+                "id": 32,
+                "position": 1,
+                "kind": "photo",
+                "source": "url",
+                "url": "https://example.com/park.jpg"
+              }
+            ],
+            "author": {
+              "id": 7,
+              "name": "admin1"
+            },
+            "createdAt": "2026-10-29T10:00:00Z",
+            "updatedAt": "2026-10-29T10:05:00Z",
+            "scheduledAt": "2026-10-31T07:05:00Z",
+            "scheduledBy": {
+              "id": 7,
+              "name": "admin1"
+            },
+            "publishedAt": null,
+            "publishedBy": null,
+            "layout": "group",
+            "delivery": {
+              "status": "pending",
+              "version": 3,
+              "at": null
+            }
+          }
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
+        "not-found",
+        "conflict"
+      ]
+    },
+    {
+      "id": "admin-posts-publish",
+      "method": "POST",
+      "path": "/api/v2/admin/posts/{id}/publish",
+      "summary": "Опубликовать или запланировать пост",
+      "description": "Без scheduledAt — переводит пост (черновик или запланированный) в published и кладёт в outbox post.published: по нему бот выкладывает пост в канал. Со scheduledAt — ставит в расписание (status=scheduled, событие post.updated), повторный вызов переносит время; когда оно подойдёт, планировщик admin-service (проход раз в 15 с) опубликует пост и отправит post.published от имени запланировавшего. Пустой пост — 422, время в прошлом или дальше года — 422, уже опубликованный или устаревшая version — 409. Требуется право admin.post.publish.",
+      "tags": [
+        "Посты"
+      ],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "location": "path",
+          "description": "ID поста"
+        }
+      ],
+      "requestBody": {
+        "description": "Тело необязательное.",
+        "contentType": "json",
+        "schema": [
+          {
+            "name": "version",
+            "type": "integer",
+            "required": false,
+            "description": "Версия, которую видел редактор. Расхождение — 409"
+          },
+          {
+            "name": "scheduledAt",
+            "type": "string",
+            "required": false,
+            "description": "RFC 3339. Есть — запланировать на это время, нет — опубликовать сейчас"
+          }
+        ],
+        "example": {
+          "version": 3,
+          "scheduledAt": "2026-10-31T07:05:00Z"
+        }
+      },
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Пост после публикации или постановки в расписание",
+          "schema": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": true,
+              "description": "ID поста"
+            },
+            {
+              "name": "version",
+              "type": "integer",
+              "required": true,
+              "description": "Версия: растёт с каждой правкой. Передаётся обратно в PATCH, publish, unschedule и DELETE — расхождение даёт 409"
+            },
+            {
+              "name": "status",
+              "type": "string",
+              "required": true,
+              "description": "draft — черновик, scheduled — ждёт времени публикации, published — отдан боту",
+              "enum": [
+                "draft",
+                "scheduled",
+                "published"
+              ]
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "required": true,
+              "description": "Заголовок: в канале первая строка поста жирным"
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "required": true,
+              "description": "Текст в разметке format: markdown — **жирный**, *курсив*, __подчёркнутый__, ~~зачёркнутый~~, ||спойлер||, `код`, [ссылка](https://…), > цитата, ``` блок кода ```, # строка-заголовок, - пункт; html — Telegram-HTML (b, i, u, s, a, code, pre, blockquote, tg-spoiler)"
+            },
+            {
+              "name": "format",
+              "type": "string",
+              "required": true,
+              "description": "Разметка text: markdown или html. Посты, созданные до появления поля, — html",
+              "enum": [
+                "markdown",
+                "html"
+              ]
+            },
+            {
+              "name": "buttons",
+              "type": "array",
+              "required": true,
+              "description": "Ряды кнопок-ссылок под постом: массив рядов, в ряду до 8 кнопок, рядов до 10. У альбома (layout=group при 2+ вложениях) кнопок быть не может — Telegram их не прикрепляет",
+              "children": [
+                {
+                  "name": "text",
+                  "type": "string",
+                  "required": true,
+                  "description": "Подпись кнопки, до 64 символов"
+                },
+                {
+                  "name": "url",
+                  "type": "string",
+                  "required": true,
+                  "description": "Ссылка: http(s) или tg://"
+                }
+              ]
+            },
+            {
+              "name": "attachments",
+              "type": "array",
+              "required": true,
+              "description": "Вложения в порядке показа",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID вложения — передаётся в order при правке"
+                },
+                {
+                  "name": "position",
+                  "type": "integer",
+                  "required": true,
+                  "description": "Порядок в альбоме, с 0; первое — обложка"
+                },
+                {
+                  "name": "kind",
+                  "type": "string",
+                  "required": true,
+                  "description": "Тип вложения",
+                  "enum": [
+                    "photo",
+                    "video"
+                  ]
+                },
+                {
+                  "name": "source",
+                  "type": "string",
+                  "required": true,
+                  "description": "upload — файл в нашем хранилище, url — внешняя ссылка",
+                  "enum": [
+                    "upload",
+                    "url"
+                  ]
+                },
+                {
+                  "name": "url",
+                  "type": "string",
+                  "required": true,
+                  "description": "Публичный URL файла"
+                },
+                {
+                  "name": "mimeType",
+                  "type": "string",
+                  "required": false,
+                  "description": "MIME-тип (у ссылок отсутствует)"
+                },
+                {
+                  "name": "fileName",
+                  "type": "string",
+                  "required": false,
+                  "description": "Исходное имя файла"
+                },
+                {
+                  "name": "size",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Размер в байтах"
+                },
+                {
+                  "name": "width",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Ширина (фото)"
+                },
+                {
+                  "name": "height",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Высота (фото)"
+                }
+              ]
+            },
+            {
+              "name": "layout",
+              "type": "string",
+              "required": true,
+              "description": "Как бот отправит альбом: group — альбомом (media group), slider — слайдшоу: одно rich-сообщение (sendRichMessage, <tg-slideshow>), медиа листаются прямо в посте, текст под ними. Слайдшоу — только при 2+ вложениях",
+              "enum": [
+                "group",
+                "slider"
+              ]
+            },
+            {
+              "name": "delivery",
+              "type": "object",
+              "required": false,
+              "description": "Дошёл ли пост до канала, отчёт бота. null — данных нет: пост не публиковался или вышел до появления отчётов",
+              "children": [
+                {
+                  "name": "status",
+                  "type": "string",
+                  "required": true,
+                  "description": "pending — бот ещё не ответил, delivered — пост в канале, failed — Telegram отверг пост или правку",
+                  "enum": [
+                    "pending",
+                    "delivered",
+                    "failed"
+                  ]
+                },
+                {
+                  "name": "version",
+                  "type": "integer",
+                  "required": true,
+                  "description": "Версия поста, к которой относится отчёт"
+                },
+                {
+                  "name": "error",
+                  "type": "string",
+                  "required": false,
+                  "description": "Причина отказа (при failed)"
+                },
+                {
+                  "name": "at",
+                  "type": "string",
+                  "required": false,
+                  "description": "Когда пришёл отчёт (ISO 8601); null, пока бот не ответил"
+                }
+              ]
+            },
+            {
+              "name": "author",
+              "type": "object",
+              "required": true,
+              "description": "Создатель",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID пользователя"
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "required": true,
+                  "description": "Имя на момент действия"
+                }
+              ]
+            },
+            {
+              "name": "createdAt",
+              "type": "string",
+              "required": true,
+              "description": "RFC 3339"
+            },
+            {
+              "name": "updatedAt",
+              "type": "string",
+              "required": true,
+              "description": "RFC 3339"
+            },
+            {
+              "name": "scheduledAt",
+              "type": "string",
+              "required": false,
+              "description": "Время публикации по расписанию (null вне расписания)"
+            },
+            {
+              "name": "scheduledBy",
+              "type": "object",
+              "required": false,
+              "description": "Кто поставил в расписание",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID пользователя"
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "required": true,
+                  "description": "Имя на момент действия"
+                }
+              ]
+            },
+            {
+              "name": "publishedAt",
+              "type": "string",
+              "required": false,
+              "description": "Время публикации (null у неопубликованного)"
+            },
+            {
+              "name": "publishedBy",
+              "type": "object",
+              "required": false,
+              "description": "Кто опубликовал; у поста из расписания — кто его запланировал",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID пользователя"
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "required": true,
+                  "description": "Имя на момент действия"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
+        "not-found",
+        "conflict"
+      ]
+    },
+    {
+      "id": "admin-posts-unschedule",
+      "method": "POST",
+      "path": "/api/v2/admin/posts/{id}/unschedule",
+      "summary": "Снять пост с расписания",
+      "description": "Возвращает запланированный пост в черновики (событие post.updated). Пост не в расписании или устаревшая version — 409. Требуется право admin.post.publish.",
+      "tags": [
+        "Посты"
+      ],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "location": "path",
+          "description": "ID поста"
+        }
+      ],
+      "requestBody": {
+        "description": "Тело необязательное.",
+        "contentType": "json",
+        "schema": [
+          {
+            "name": "version",
+            "type": "integer",
+            "required": false,
+            "description": "Версия, которую видел редактор. Расхождение — 409"
+          }
+        ],
+        "example": {
+          "version": 3
+        }
+      },
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Пост-черновик",
+          "schema": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": true,
+              "description": "ID поста"
+            },
+            {
+              "name": "version",
+              "type": "integer",
+              "required": true,
+              "description": "Версия: растёт с каждой правкой. Передаётся обратно в PATCH, publish, unschedule и DELETE — расхождение даёт 409"
+            },
+            {
+              "name": "status",
+              "type": "string",
+              "required": true,
+              "description": "draft — черновик, scheduled — ждёт времени публикации, published — отдан боту",
+              "enum": [
+                "draft",
+                "scheduled",
+                "published"
+              ]
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "required": true,
+              "description": "Заголовок: в канале первая строка поста жирным"
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "required": true,
+              "description": "Текст в разметке format: markdown — **жирный**, *курсив*, __подчёркнутый__, ~~зачёркнутый~~, ||спойлер||, `код`, [ссылка](https://…), > цитата, ``` блок кода ```, # строка-заголовок, - пункт; html — Telegram-HTML (b, i, u, s, a, code, pre, blockquote, tg-spoiler)"
+            },
+            {
+              "name": "format",
+              "type": "string",
+              "required": true,
+              "description": "Разметка text: markdown или html. Посты, созданные до появления поля, — html",
+              "enum": [
+                "markdown",
+                "html"
+              ]
+            },
+            {
+              "name": "buttons",
+              "type": "array",
+              "required": true,
+              "description": "Ряды кнопок-ссылок под постом: массив рядов, в ряду до 8 кнопок, рядов до 10. У альбома (layout=group при 2+ вложениях) кнопок быть не может — Telegram их не прикрепляет",
+              "children": [
+                {
+                  "name": "text",
+                  "type": "string",
+                  "required": true,
+                  "description": "Подпись кнопки, до 64 символов"
+                },
+                {
+                  "name": "url",
+                  "type": "string",
+                  "required": true,
+                  "description": "Ссылка: http(s) или tg://"
+                }
+              ]
+            },
+            {
+              "name": "attachments",
+              "type": "array",
+              "required": true,
+              "description": "Вложения в порядке показа",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID вложения — передаётся в order при правке"
+                },
+                {
+                  "name": "position",
+                  "type": "integer",
+                  "required": true,
+                  "description": "Порядок в альбоме, с 0; первое — обложка"
+                },
+                {
+                  "name": "kind",
+                  "type": "string",
+                  "required": true,
+                  "description": "Тип вложения",
+                  "enum": [
+                    "photo",
+                    "video"
+                  ]
+                },
+                {
+                  "name": "source",
+                  "type": "string",
+                  "required": true,
+                  "description": "upload — файл в нашем хранилище, url — внешняя ссылка",
+                  "enum": [
+                    "upload",
+                    "url"
+                  ]
+                },
+                {
+                  "name": "url",
+                  "type": "string",
+                  "required": true,
+                  "description": "Публичный URL файла"
+                },
+                {
+                  "name": "mimeType",
+                  "type": "string",
+                  "required": false,
+                  "description": "MIME-тип (у ссылок отсутствует)"
+                },
+                {
+                  "name": "fileName",
+                  "type": "string",
+                  "required": false,
+                  "description": "Исходное имя файла"
+                },
+                {
+                  "name": "size",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Размер в байтах"
+                },
+                {
+                  "name": "width",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Ширина (фото)"
+                },
+                {
+                  "name": "height",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Высота (фото)"
+                }
+              ]
+            },
+            {
+              "name": "layout",
+              "type": "string",
+              "required": true,
+              "description": "Как бот отправит альбом: group — альбомом (media group), slider — слайдшоу: одно rich-сообщение (sendRichMessage, <tg-slideshow>), медиа листаются прямо в посте, текст под ними. Слайдшоу — только при 2+ вложениях",
+              "enum": [
+                "group",
+                "slider"
+              ]
+            },
+            {
+              "name": "delivery",
+              "type": "object",
+              "required": false,
+              "description": "Дошёл ли пост до канала, отчёт бота. null — данных нет: пост не публиковался или вышел до появления отчётов",
+              "children": [
+                {
+                  "name": "status",
+                  "type": "string",
+                  "required": true,
+                  "description": "pending — бот ещё не ответил, delivered — пост в канале, failed — Telegram отверг пост или правку",
+                  "enum": [
+                    "pending",
+                    "delivered",
+                    "failed"
+                  ]
+                },
+                {
+                  "name": "version",
+                  "type": "integer",
+                  "required": true,
+                  "description": "Версия поста, к которой относится отчёт"
+                },
+                {
+                  "name": "error",
+                  "type": "string",
+                  "required": false,
+                  "description": "Причина отказа (при failed)"
+                },
+                {
+                  "name": "at",
+                  "type": "string",
+                  "required": false,
+                  "description": "Когда пришёл отчёт (ISO 8601); null, пока бот не ответил"
+                }
+              ]
+            },
+            {
+              "name": "author",
+              "type": "object",
+              "required": true,
+              "description": "Создатель",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID пользователя"
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "required": true,
+                  "description": "Имя на момент действия"
+                }
+              ]
+            },
+            {
+              "name": "createdAt",
+              "type": "string",
+              "required": true,
+              "description": "RFC 3339"
+            },
+            {
+              "name": "updatedAt",
+              "type": "string",
+              "required": true,
+              "description": "RFC 3339"
+            },
+            {
+              "name": "scheduledAt",
+              "type": "string",
+              "required": false,
+              "description": "Время публикации по расписанию (null вне расписания)"
+            },
+            {
+              "name": "scheduledBy",
+              "type": "object",
+              "required": false,
+              "description": "Кто поставил в расписание",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID пользователя"
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "required": true,
+                  "description": "Имя на момент действия"
+                }
+              ]
+            },
+            {
+              "name": "publishedAt",
+              "type": "string",
+              "required": false,
+              "description": "Время публикации (null у неопубликованного)"
+            },
+            {
+              "name": "publishedBy",
+              "type": "object",
+              "required": false,
+              "description": "Кто опубликовал; у поста из расписания — кто его запланировал",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID пользователя"
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "required": true,
+                  "description": "Имя на момент действия"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
+        "not-found",
+        "conflict"
+      ]
+    },
+    {
+      "id": "admin-posts-retry-delivery",
+      "method": "POST",
+      "path": "/api/v2/admin/posts/{id}/retry-delivery",
+      "summary": "Отправить пост в канал ещё раз",
+      "description": "Отдаёт боту пост, который отверг Telegram (delivery.status = failed): выпускает post.updated с той же version и ставит delivery.status = pending. Сам пост и его version не меняются. Доставка не в статусе failed или устаревшая version — 409. Требуется право admin.post.publish.",
+      "tags": [
+        "Посты"
+      ],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "location": "path",
+          "description": "ID поста"
+        }
+      ],
+      "requestBody": {
+        "description": "Тело необязательное.",
+        "contentType": "json",
+        "schema": [
+          {
+            "name": "version",
+            "type": "integer",
+            "required": false,
+            "description": "Версия, которую видел редактор. Расхождение — 409"
+          }
+        ],
+        "example": {
+          "version": 3
+        }
+      },
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Пост-черновик",
+          "schema": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": true,
+              "description": "ID поста"
+            },
+            {
+              "name": "version",
+              "type": "integer",
+              "required": true,
+              "description": "Версия: растёт с каждой правкой. Передаётся обратно в PATCH, publish, unschedule и DELETE — расхождение даёт 409"
+            },
+            {
+              "name": "status",
+              "type": "string",
+              "required": true,
+              "description": "draft — черновик, scheduled — ждёт времени публикации, published — отдан боту",
+              "enum": [
+                "draft",
+                "scheduled",
+                "published"
+              ]
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "required": true,
+              "description": "Заголовок: в канале первая строка поста жирным"
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "required": true,
+              "description": "Текст в разметке format: markdown — **жирный**, *курсив*, __подчёркнутый__, ~~зачёркнутый~~, ||спойлер||, `код`, [ссылка](https://…), > цитата, ``` блок кода ```, # строка-заголовок, - пункт; html — Telegram-HTML (b, i, u, s, a, code, pre, blockquote, tg-spoiler)"
+            },
+            {
+              "name": "format",
+              "type": "string",
+              "required": true,
+              "description": "Разметка text: markdown или html. Посты, созданные до появления поля, — html",
+              "enum": [
+                "markdown",
+                "html"
+              ]
+            },
+            {
+              "name": "buttons",
+              "type": "array",
+              "required": true,
+              "description": "Ряды кнопок-ссылок под постом: массив рядов, в ряду до 8 кнопок, рядов до 10. У альбома (layout=group при 2+ вложениях) кнопок быть не может — Telegram их не прикрепляет",
+              "children": [
+                {
+                  "name": "text",
+                  "type": "string",
+                  "required": true,
+                  "description": "Подпись кнопки, до 64 символов"
+                },
+                {
+                  "name": "url",
+                  "type": "string",
+                  "required": true,
+                  "description": "Ссылка: http(s) или tg://"
+                }
+              ]
+            },
+            {
+              "name": "attachments",
+              "type": "array",
+              "required": true,
+              "description": "Вложения в порядке показа",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID вложения — передаётся в order при правке"
+                },
+                {
+                  "name": "position",
+                  "type": "integer",
+                  "required": true,
+                  "description": "Порядок в альбоме, с 0; первое — обложка"
+                },
+                {
+                  "name": "kind",
+                  "type": "string",
+                  "required": true,
+                  "description": "Тип вложения",
+                  "enum": [
+                    "photo",
+                    "video"
+                  ]
+                },
+                {
+                  "name": "source",
+                  "type": "string",
+                  "required": true,
+                  "description": "upload — файл в нашем хранилище, url — внешняя ссылка",
+                  "enum": [
+                    "upload",
+                    "url"
+                  ]
+                },
+                {
+                  "name": "url",
+                  "type": "string",
+                  "required": true,
+                  "description": "Публичный URL файла"
+                },
+                {
+                  "name": "mimeType",
+                  "type": "string",
+                  "required": false,
+                  "description": "MIME-тип (у ссылок отсутствует)"
+                },
+                {
+                  "name": "fileName",
+                  "type": "string",
+                  "required": false,
+                  "description": "Исходное имя файла"
+                },
+                {
+                  "name": "size",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Размер в байтах"
+                },
+                {
+                  "name": "width",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Ширина (фото)"
+                },
+                {
+                  "name": "height",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Высота (фото)"
+                }
+              ]
+            },
+            {
+              "name": "layout",
+              "type": "string",
+              "required": true,
+              "description": "Как бот отправит альбом: group — альбомом (media group), slider — слайдшоу: одно rich-сообщение (sendRichMessage, <tg-slideshow>), медиа листаются прямо в посте, текст под ними. Слайдшоу — только при 2+ вложениях",
+              "enum": [
+                "group",
+                "slider"
+              ]
+            },
+            {
+              "name": "delivery",
+              "type": "object",
+              "required": false,
+              "description": "Дошёл ли пост до канала, отчёт бота. null — данных нет: пост не публиковался или вышел до появления отчётов",
+              "children": [
+                {
+                  "name": "status",
+                  "type": "string",
+                  "required": true,
+                  "description": "pending — бот ещё не ответил, delivered — пост в канале, failed — Telegram отверг пост или правку",
+                  "enum": [
+                    "pending",
+                    "delivered",
+                    "failed"
+                  ]
+                },
+                {
+                  "name": "version",
+                  "type": "integer",
+                  "required": true,
+                  "description": "Версия поста, к которой относится отчёт"
+                },
+                {
+                  "name": "error",
+                  "type": "string",
+                  "required": false,
+                  "description": "Причина отказа (при failed)"
+                },
+                {
+                  "name": "at",
+                  "type": "string",
+                  "required": false,
+                  "description": "Когда пришёл отчёт (ISO 8601); null, пока бот не ответил"
+                }
+              ]
+            },
+            {
+              "name": "author",
+              "type": "object",
+              "required": true,
+              "description": "Создатель",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID пользователя"
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "required": true,
+                  "description": "Имя на момент действия"
+                }
+              ]
+            },
+            {
+              "name": "createdAt",
+              "type": "string",
+              "required": true,
+              "description": "RFC 3339"
+            },
+            {
+              "name": "updatedAt",
+              "type": "string",
+              "required": true,
+              "description": "RFC 3339"
+            },
+            {
+              "name": "scheduledAt",
+              "type": "string",
+              "required": false,
+              "description": "Время публикации по расписанию (null вне расписания)"
+            },
+            {
+              "name": "scheduledBy",
+              "type": "object",
+              "required": false,
+              "description": "Кто поставил в расписание",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID пользователя"
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "required": true,
+                  "description": "Имя на момент действия"
+                }
+              ]
+            },
+            {
+              "name": "publishedAt",
+              "type": "string",
+              "required": false,
+              "description": "Время публикации (null у неопубликованного)"
+            },
+            {
+              "name": "publishedBy",
+              "type": "object",
+              "required": false,
+              "description": "Кто опубликовал; у поста из расписания — кто его запланировал",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID пользователя"
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "required": true,
+                  "description": "Имя на момент действия"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
+        "not-found",
+        "conflict"
+      ]
+    },
+    {
+      "id": "admin-posts-delete",
+      "method": "DELETE",
+      "path": "/api/v2/admin/posts/{id}",
+      "summary": "Удалить пост",
+      "description": "Удаляет черновик или запланированный пост вместе с вложениями и кладёт в outbox post.deleted. Опубликованный пост уже в канале, удалить его нельзя — 409. Файлы в хранилище не удаляются: оно content-addressed и делит объекты между сущностями. Требуется право admin.post.manage.",
+      "tags": [
+        "Посты"
+      ],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "location": "path",
+          "description": "ID поста"
+        },
+        {
+          "name": "version",
+          "type": "integer",
+          "required": false,
+          "location": "query",
+          "description": "Версия, которую видел редактор. Расхождение — 409"
+        }
+      ],
+      "responses": [
+        {
+          "statusCode": 204,
+          "description": "Пост удалён"
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
+        "not-found",
+        "conflict"
+      ]
+    },
+    {
+      "id": "admin-integrations-telegram-get",
+      "method": "GET",
+      "path": "/api/v2/admin/integrations/telegram",
+      "summary": "Настройки бота Telegram-канала",
+      "description": "Неподключённый бот — не ошибка: 200 с configured=false. Токен и id канала хранятся в rtm_admin зашифрованными (AES-256-GCM, ключ integrations.secretKey в config.yaml). Без ключа раздел выключен — эндпоинты отвечают 404. Требуется право admin.integration.read.",
+      "tags": [
+        "Интеграции"
+      ],
+      "auth": true,
+      "parameters": [],
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Настройки",
+          "schema": [
+            {
+              "name": "configured",
+              "type": "boolean",
+              "required": true,
+              "description": "Подключён ли бот. false — остальных полей нет"
+            },
+            {
+              "name": "channelId",
+              "type": "string",
+              "required": false,
+              "description": "Канал: -100… или @channel"
+            },
+            {
+              "name": "tokenMask",
+              "type": "string",
+              "required": false,
+              "description": "Токен маской: id бота и последние 4 символа секрета. Сам токен панель не получает"
+            },
+            {
+              "name": "botId",
+              "type": "string",
+              "required": false,
+              "description": "Числовой id бота (часть токена до двоеточия)"
+            },
+            {
+              "name": "version",
+              "type": "integer",
+              "required": false,
+              "description": "Растёт с каждой правкой"
+            },
+            {
+              "name": "updatedAt",
+              "type": "string",
+              "required": false,
+              "description": "RFC 3339"
+            },
+            {
+              "name": "updatedBy",
+              "type": "object",
+              "required": false,
+              "description": "Кто сохранил настройки",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID пользователя"
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "required": true,
+                  "description": "Имя на момент действия"
+                }
+              ]
+            }
+          ],
+          "example": {
+            "configured": true,
+            "channelId": "-1001234567890",
+            "tokenMask": "123456789:••••x9Qz",
+            "botId": "123456789",
+            "version": 2,
+            "updatedAt": "2026-10-30T12:00:00Z",
+            "updatedBy": {
+              "id": 1,
+              "name": "admin"
+            }
+          }
+        }
+      ],
+      "errors": [
+        "unauthorized",
+        "forbidden"
+      ]
+    },
+    {
+      "id": "admin-integrations-telegram-save",
+      "method": "PUT",
+      "path": "/api/v2/admin/integrations/telegram",
+      "summary": "Подключить бота или сменить канал",
+      "description": "Сохраняет токен и канал и шлёт боту integration.updated (без секретов) — бот забирает настройки по gRPC и пересоздаётся. Пустой token при правке оставляет прежний. Токен и id канала хранятся в rtm_admin зашифрованными (AES-256-GCM, ключ integrations.secretKey в config.yaml). Без ключа раздел выключен — эндпоинты отвечают 404. Требуется право admin.integration.manage.",
+      "tags": [
+        "Интеграции"
+      ],
+      "auth": true,
+      "parameters": [],
+      "requestBody": {
+        "contentType": "json",
+        "schema": [
+          {
+            "name": "token",
+            "type": "string",
+            "required": false,
+            "description": "Токен от @BotFather: <id>:<секрет>. Обязателен при первом подключении"
+          },
+          {
+            "name": "channelId",
+            "type": "string",
+            "required": true,
+            "description": "-100… (id канала) или @channel"
+          }
+        ],
+        "example": {
+          "token": "123456789:AAH...",
+          "channelId": "-1001234567890"
+        }
+      },
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Сохранённые настройки",
+          "schema": [
+            {
+              "name": "configured",
+              "type": "boolean",
+              "required": true,
+              "description": "Подключён ли бот. false — остальных полей нет"
+            },
+            {
+              "name": "channelId",
+              "type": "string",
+              "required": false,
+              "description": "Канал: -100… или @channel"
+            },
+            {
+              "name": "tokenMask",
+              "type": "string",
+              "required": false,
+              "description": "Токен маской: id бота и последние 4 символа секрета. Сам токен панель не получает"
+            },
+            {
+              "name": "botId",
+              "type": "string",
+              "required": false,
+              "description": "Числовой id бота (часть токена до двоеточия)"
+            },
+            {
+              "name": "version",
+              "type": "integer",
+              "required": false,
+              "description": "Растёт с каждой правкой"
+            },
+            {
+              "name": "updatedAt",
+              "type": "string",
+              "required": false,
+              "description": "RFC 3339"
+            },
+            {
+              "name": "updatedBy",
+              "type": "object",
+              "required": false,
+              "description": "Кто сохранил настройки",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID пользователя"
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "required": true,
+                  "description": "Имя на момент действия"
+                }
+              ]
+            }
+          ],
+          "example": {
+            "configured": true,
+            "channelId": "-1001234567890",
+            "tokenMask": "123456789:••••x9Qz",
+            "botId": "123456789",
+            "version": 2,
+            "updatedAt": "2026-10-30T12:00:00Z",
+            "updatedBy": {
+              "id": 1,
+              "name": "admin"
+            }
+          }
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden"
+      ]
+    },
+    {
+      "id": "admin-integrations-telegram-disconnect",
+      "method": "DELETE",
+      "path": "/api/v2/admin/integrations/telegram",
+      "summary": "Отключить бота",
+      "description": "Удаляет токен и канал. Бот перестаёт публиковать; посты копятся в Kafka и уйдут после повторного подключения. Не подключён — 404. Требуется право admin.integration.manage.",
+      "tags": [
+        "Интеграции"
+      ],
+      "auth": true,
+      "parameters": [],
+      "responses": [
+        {
+          "statusCode": 204,
+          "description": "Отключено"
+        }
+      ],
+      "errors": [
+        "unauthorized",
+        "forbidden",
+        "not-found"
       ]
     }
   ]

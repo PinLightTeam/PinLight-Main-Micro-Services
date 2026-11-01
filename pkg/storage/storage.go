@@ -42,6 +42,7 @@ const (
 	CategoryCategories    CategoryStorage = "categories"
 	CategoryProfileAvatar CategoryStorage = "avatars"
 	CategoryAchievement   CategoryStorage = "achievements"
+	CategoryPost          CategoryStorage = "posts"
 )
 
 // String строковое представление
@@ -52,7 +53,7 @@ func (c CategoryStorage) String() string {
 // Validate проверяет валидность категории, если вашей нет, добавить выше
 func (c CategoryStorage) Validate() error {
 	switch c {
-	case CategoryMarkPhoto, CategoryCommentPhoto, CategoryTemp, CategoryCategories, CategoryProfileAvatar, CategoryAchievement:
+	case CategoryMarkPhoto, CategoryCommentPhoto, CategoryTemp, CategoryCategories, CategoryProfileAvatar, CategoryAchievement, CategoryPost:
 		return nil
 	default:
 		return ErrInvalidCategory
