@@ -1,7 +1,7 @@
 services:
 
   notification-service:
-    image: ghcr.io/realtimemap/notification-service:${TAG:-latest}
+    image: ghcr.io/pinlightteam/notification-service:${TAG:-latest}
     build:
       context: ../..
       dockerfile: build/Dockerfile

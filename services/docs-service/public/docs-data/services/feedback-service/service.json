@@ -14,5 +14,5 @@
   ],
   "healthPath": "/feedback/health",
   "team": "Backend",
-  "repository": "https://github.com/RealTimeMap/RealTimeMap-services/tree/main/services/feedback-service"
+  "repository": "https://github.com/PinLightTeam/PinLight-Main-Micro-Services/tree/main/services/feedback-service"
 }

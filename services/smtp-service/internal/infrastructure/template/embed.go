@@ -37,7 +37,7 @@ type meta struct {
 // контракт с сервисами-продюсерами, и он должен быть виден в одном месте.
 var registry = map[string]meta{
 	"welcome": {
-		subject:      "Добро пожаловать в RealTimeMap, {{.username}}!",
+		subject:      "Добро пожаловать в PinLight, {{.username}}!",
 		requiredData: []string{"username", "mapUrl", "friendsUrl", "notificationSettingsUrl", "unsubscribeUrl"},
 	},
 	"newTask": {
@@ -70,21 +70,21 @@ var registry = map[string]meta{
 		// code в контракт не входит: auth-сервис выдаёт ссылку всегда, а
 		// короткий код — не обязательно. Требовать его значило бы не отправить
 		// письмо подтверждения вовсе.
-		subject:      "Подтвердите адрес почты — RealTimeMap",
+		subject:      "Подтвердите адрес почты — PinLight",
 		requiredData: []string{"email", "ttlMinutes", "verifyUrl"},
 	},
 	"passwordReset": {
 		// device/requestedAt/expiresAt описывают запрос: без них пользователь
 		// не отличит свой запрос от чужого, ради чего блок и существует.
-		subject:      "Смена пароля — RealTimeMap",
+		subject:      "Смена пароля — PinLight",
 		requiredData: []string{"username", "resetUrl", "ttlMinutes", "requestedAt", "device", "expiresAt", "securityUrl"},
 	},
 	"newSignIn": {
-		subject:      "Новый вход в ваш аккаунт — RealTimeMap",
+		subject:      "Новый вход в ваш аккаунт — PinLight",
 		requiredData: []string{"username", "signedInAt", "device", "location", "ipAddress", "sessionsUrl", "securityUrl"},
 	},
 	"passwordChanged": {
-		subject:      "Пароль изменён — RealTimeMap",
+		subject:      "Пароль изменён — PinLight",
 		requiredData: []string{"username", "changedAt", "device", "ipAddress", "resetUrl", "securityUrl"},
 	},
 }

@@ -32,7 +32,7 @@
     ],
     "healthPath": "/mark/health",
     "team": "Backend",
-    "repository": "https://github.com/RealTimeMap/RealTimeMap-services/tree/main/services/mark-service"
+    "repository": "https://github.com/PinLightTeam/PinLight-Main-Micro-Services/tree/main/services/mark-service"
   },
   {
     "id": "social-service",
@@ -50,7 +50,7 @@
     ],
     "healthPath": "/social/health",
     "team": "Backend",
-    "repository": "https://github.com/RealTimeMap/RealTimeMap-services/tree/main/services/social-service"
+    "repository": "https://github.com/PinLightTeam/PinLight-Main-Micro-Services/tree/main/services/social-service"
   },
   {
     "id": "comment-service",
@@ -67,7 +67,7 @@
     ],
     "healthPath": "/comment/health",
     "team": "Backend",
-    "repository": "https://github.com/RealTimeMap/RealTimeMap-services/tree/main/services/comment-service"
+    "repository": "https://github.com/PinLightTeam/PinLight-Main-Micro-Services/tree/main/services/comment-service"
   },
   {
     "id": "gamification-service",
@@ -85,7 +85,7 @@
     ],
     "healthPath": "/gamification/health",
     "team": "Backend",
-    "repository": "https://github.com/RealTimeMap/RealTimeMap-services/tree/main/services/gamification-service"
+    "repository": "https://github.com/PinLightTeam/PinLight-Main-Micro-Services/tree/main/services/gamification-service"
   },
   {
     "id": "feedback-service",
@@ -101,7 +101,7 @@
     ],
     "healthPath": "/feedback/health",
     "team": "Backend",
-    "repository": "https://github.com/RealTimeMap/RealTimeMap-services/tree/main/services/feedback-service"
+    "repository": "https://github.com/PinLightTeam/PinLight-Main-Micro-Services/tree/main/services/feedback-service"
   },
   {
     "id": "smtp-service",
@@ -118,7 +118,7 @@
     ],
     "healthPath": "/smtp/health",
     "team": "Backend",
-    "repository": "https://github.com/RealTimeMap/RealTimeMap-services/tree/main/services/smtp-service"
+    "repository": "https://github.com/PinLightTeam/PinLight-Main-Micro-Services/tree/main/services/smtp-service"
   },
   {
     "id": "notification-service",
@@ -135,7 +135,7 @@
     ],
     "healthPath": "/notification/health",
     "team": "Backend",
-    "repository": "https://github.com/RealTimeMap/RealTimeMap-services/tree/main/services/notification-service"
+    "repository": "https://github.com/PinLightTeam/PinLight-Main-Micro-Services/tree/main/services/notification-service"
   },
   {
     "id": "admin-service",
@@ -153,6 +153,6 @@
     ],
     "healthPath": "/admin/health",
     "team": "Backend",
-    "repository": "https://github.com/RealTimeMap/RealTimeMap-services/tree/main/services/admin-service"
+    "repository": "https://github.com/PinLightTeam/PinLight-Main-Micro-Services/tree/main/services/admin-service"
   }
 ]

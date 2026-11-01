@@ -1,6 +1,6 @@
 services:
   mark-service:
-    image: ghcr.io/realtimemap/mark-service:${TAG:-latest}
+    image: ghcr.io/pinlightteam/mark-service:${TAG:-latest}
     build:
       context: ../..
       dockerfile: build/Dockerfile

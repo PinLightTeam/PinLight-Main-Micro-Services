@@ -1,6 +1,6 @@
 services:
   admin-service:
-    image: ghcr.io/realtimemap/admin-service:${TAG:-latest}
+    image: ghcr.io/pinlightteam/admin-service:${TAG:-latest}
     build:
       context: ../..
       dockerfile: build/Dockerfile
