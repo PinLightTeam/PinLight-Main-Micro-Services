@@ -1,7 +1,7 @@
 services:
 
   comment-service:
-    image: ghcr.io/realtimemap/comment-service:${TAG:-latest}
+    image: ghcr.io/pinlightteam/comment-service:${TAG:-latest}
     build:
       context: ../..
       dockerfile: build/Dockerfile

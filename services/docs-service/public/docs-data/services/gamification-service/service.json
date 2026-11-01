@@ -7,5 +7,5 @@
   "availableEnvs": ["dev", "staging", "prod"],
   "healthPath": "/gamification/health",
   "team": "Backend",
-  "repository": "https://github.com/RealTimeMap/RealTimeMap-services/tree/main/services/gamification-service"
+  "repository": "https://github.com/PinLightTeam/PinLight-Main-Micro-Services/tree/main/services/gamification-service"
 }

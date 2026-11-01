@@ -3,7 +3,7 @@
 
 services:
   feedback-service:
-    image: ghcr.io/realtimemap/feedback-service:${TAG:-latest}
+    image: ghcr.io/pinlightteam/feedback-service:${TAG:-latest}
     build:
       context: ../..
       dockerfile: build/Dockerfile
