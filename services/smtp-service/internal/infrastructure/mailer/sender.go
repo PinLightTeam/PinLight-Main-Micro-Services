@@ -201,7 +201,7 @@ func (s *smtpSender) newClient() (*mail.Client, error) {
 func (s *smtpSender) buildMessage(msg email.OutgoingMessage) (*mail.Msg, error) {
 	m := mail.NewMsg()
 
-	// Отображаемое имя вместо голого адреса: письмо от «RealTimeMap» вызывает
+	// Отображаемое имя вместо голого адреса: письмо от «PinLight» вызывает
 	// меньше подозрений у получателя и у спам-фильтров, чем от строки вида
 	// persproj@yandex.ru.
 	if s.cfg.FromName != "" {

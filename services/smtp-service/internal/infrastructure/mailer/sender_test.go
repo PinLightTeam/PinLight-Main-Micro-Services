@@ -181,7 +181,7 @@ func newTestSender(t *testing.T, s *fakeSMTP, tune func(*Config)) email.Sender {
 		Port:     port,
 		UseSSL:   false,
 		From:     "noreply@realtimemap.ru",
-		FromName: "RealTimeMap",
+		FromName: "PinLight",
 		Timeout:  3 * time.Second,
 		// Фейковый сервер не умеет TLS; в бою шифрование обязательно.
 		AllowInsecure: true,
@@ -238,7 +238,7 @@ func TestSenderDelivers(t *testing.T) {
 		t.Error("HTML body not delivered")
 	}
 	// Письмо от имени, а не от голого адреса: так меньше шансов попасть в спам.
-	if !strings.Contains(msg, "RealTimeMap") {
+	if !strings.Contains(msg, "PinLight") {
 		t.Error("From display name missing")
 	}
 	if !strings.Contains(msg, "noreply@realtimemap.ru") {
