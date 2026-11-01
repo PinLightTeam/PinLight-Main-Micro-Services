@@ -18,6 +18,8 @@ func RegisterRoutes(g *gin.Engine, di *app.Container) {
 		UseCase: di.Me,
 	})
 
+	handlers.NewPermissionHandler(api)
+
 	handlers.NewUserHandler(api, handlers.UserHandlerDeps{
 		Logger:  di.Logger,
 		UseCase: di.UserCases,
@@ -58,6 +60,22 @@ func RegisterRoutes(g *gin.Engine, di *app.Container) {
 		handlers.NewPushHandler(api, handlers.PushHandlerDeps{
 			Logger:  di.Logger,
 			UseCase: di.PushCases,
+		})
+	}
+
+	// Посты: без базы rtm_admin раздела нет.
+	if di.PostCases != nil {
+		handlers.NewPostHandler(api, handlers.PostHandlerDeps{
+			Logger:  di.Logger,
+			UseCase: di.PostCases,
+		})
+	}
+
+	// Интеграции: без базы или ключа шифрования раздела нет.
+	if di.IntegrationCases != nil {
+		handlers.NewIntegrationHandler(api, handlers.IntegrationHandlerDeps{
+			Logger:  di.Logger,
+			UseCase: di.IntegrationCases,
 		})
 	}
 

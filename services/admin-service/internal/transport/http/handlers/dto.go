@@ -4,12 +4,14 @@ import (
 	"encoding/json"
 	"time"
 
+	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
 	transport "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
 	usercases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/user"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/attraction"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/category"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/comment"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/mark"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/post"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/user"
 )
 
@@ -540,4 +542,150 @@ func mapComment(c comment.Comment) CommentResponse {
 
 func mapComments(items []comment.Comment) []CommentResponse {
 	return transport.Map(items, mapComment)
+}
+
+// --- Посты Telegram-канала ---
+
+type PostAttachmentResponse struct {
+	ID       uint   `json:"id"`
+	Position uint   `json:"position"`
+	Kind     string `json:"kind"`
+	// source: upload — файл в нашем хранилище, url — внешняя ссылка.
+	Source   string `json:"source"`
+	URL      string `json:"url"`
+	MimeType string `json:"mimeType,omitempty"`
+	FileName string `json:"fileName,omitempty"`
+	Size     int64  `json:"size,omitempty"`
+	Width    int    `json:"width,omitempty"`
+	Height   int    `json:"height,omitempty"`
+}
+
+type PostActorResponse struct {
+	ID   uint   `json:"id"`
+	Name string `json:"name"`
+}
+
+type PostResponse struct {
+	ID uint `json:"id"`
+	// version — передаётся обратно при правке и публикации: по нему
+	// сервер отличает правку поверх чужой.
+	Version uint   `json:"version"`
+	Status  string `json:"status"`
+	Title   string `json:"title"`
+	// text — в разметке format: html (Telegram-HTML) или markdown.
+	Text   string `json:"text"`
+	Format string `json:"format"`
+	// buttons — ряды кнопок-ссылок под постом.
+	Buttons     [][]PostButtonRequest    `json:"buttons"`
+	Attachments []PostAttachmentResponse `json:"attachments"`
+	// layout: group — альбомом, slider — слайдером.
+	Layout string `json:"layout"`
+	// delivery — дошёл ли пост до канала; null — данных нет.
+	Delivery *PostDeliveryResponse `json:"delivery"`
+
+	Author      PostActorResponse  `json:"author"`
+	CreatedAt   time.Time          `json:"createdAt"`
+	UpdatedAt   time.Time          `json:"updatedAt"`
+	ScheduledAt *time.Time         `json:"scheduledAt"`
+	ScheduledBy *PostActorResponse `json:"scheduledBy"`
+	PublishedAt *time.Time         `json:"publishedAt"`
+	PublishedBy *PostActorResponse `json:"publishedBy"`
+}
+
+// PostDeliveryResponse — результат отправки в канал.
+type PostDeliveryResponse struct {
+	// status: pending — бот ещё не ответил, delivered — пост в канале,
+	// failed — Telegram отверг, причина в error.
+	Status  string     `json:"status"`
+	Version uint       `json:"version"`
+	Error   string     `json:"error,omitempty"`
+	At      *time.Time `json:"at"`
+}
+
+// PostCountsResponse — число постов по статусам для вкладок списка.
+type PostCountsResponse struct {
+	All       int64 `json:"all"`
+	Draft     int64 `json:"draft"`
+	Scheduled int64 `json:"scheduled"`
+	Published int64 `json:"published"`
+}
+
+// PostsPageResponse — страница постов и счётчики вкладок одним ответом:
+// иначе панель делала бы второй запрос на каждую смену фильтра.
+type PostsPageResponse struct {
+	pagination.Response[PostResponse]
+	Counts PostCountsResponse `json:"counts"`
+}
+
+func mapActor(a *post.Actor) *PostActorResponse {
+	if a == nil {
+		return nil
+	}
+	return &PostActorResponse{ID: a.ID, Name: a.Name}
+}
+
+// PostButtonRequest — кнопка-ссылка; тот же вид в ответе.
+type PostButtonRequest struct {
+	Text string `json:"text"`
+	URL  string `json:"url"`
+}
+
+func mapButtons(rows [][]post.Button) [][]PostButtonRequest {
+	out := make([][]PostButtonRequest, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, transport.Map(row, func(b post.Button) PostButtonRequest {
+			return PostButtonRequest(b)
+		}))
+	}
+	return out
+}
+
+func mapDelivery(d post.Delivery) *PostDeliveryResponse {
+	if d.Status == "" {
+		return nil
+	}
+	return &PostDeliveryResponse{Status: string(d.Status), Version: d.Version, Error: d.Error, At: d.At}
+}
+
+func mapPost(p post.Post) PostResponse {
+	return PostResponse{
+		ID:      p.ID,
+		Version: p.Version,
+		Status:  string(p.Status),
+		Title:   p.Title,
+		Text:    p.Text,
+		Format:  string(p.Format.OrHTML()),
+		Buttons: mapButtons(p.Buttons),
+		Attachments: transport.Map(p.Attachments, func(a post.Attachment) PostAttachmentResponse {
+			return PostAttachmentResponse{
+				ID:       a.ID,
+				Position: a.Position,
+				Kind:     string(a.Kind),
+				Source:   string(a.Source),
+				URL:      a.URL,
+				MimeType: a.MimeType,
+				FileName: a.FileName,
+				Size:     a.Size,
+				Width:    a.Width,
+				Height:   a.Height,
+			}
+		}),
+		Layout:      string(p.Layout.OrGroup()),
+		Delivery:    mapDelivery(p.Delivery),
+		Author:      PostActorResponse{ID: p.Author.ID, Name: p.Author.Name},
+		CreatedAt:   p.CreatedAt,
+		UpdatedAt:   p.UpdatedAt,
+		ScheduledAt: p.ScheduledAt,
+		ScheduledBy: mapActor(p.ScheduledBy),
+		PublishedAt: p.PublishedAt,
+		PublishedBy: mapActor(p.PublishedBy),
+	}
+}
+
+func mapPosts(items []post.Post) []PostResponse {
+	return transport.Map(items, mapPost)
+}
+
+func mapCounts(c post.Counts) PostCountsResponse {
+	return PostCountsResponse{All: c.All(), Draft: c.Draft, Scheduled: c.Scheduled, Published: c.Published}
 }

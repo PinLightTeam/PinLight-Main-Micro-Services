@@ -1,0 +1,124 @@
+{
+  "methods": [
+    {
+      "id": "admin-integration-get-telegram",
+      "service": "adminintegration.IntegrationService",
+      "method": "GetTelegram",
+      "type": "unary",
+      "summary": "Токен бота и канал",
+      "description": "Отдаёт расшифрованные настройки бота Telegram-канала. Вызывает rtm-telegram-bot при старте и по событию integration.updated.\n\nМетод внутренний: порт 50056 открыт только в service-network, через Traefik не публикуется — ответ содержит токен открытым текстом.\n\nНеподключённый бот — не ошибка: configured=false.",
+      "request": {
+        "schema": [],
+        "example": {}
+      },
+      "response": {
+        "schema": [
+          {
+            "name": "configured",
+            "type": "bool",
+            "required": true,
+            "description": "Подключён ли бот"
+          },
+          {
+            "name": "token",
+            "type": "string",
+            "required": false,
+            "description": "Токен бота"
+          },
+          {
+            "name": "channel_id",
+            "type": "string",
+            "required": false,
+            "description": "-100… или @channel"
+          },
+          {
+            "name": "version",
+            "type": "uint32",
+            "required": false,
+            "description": "Версия настроек"
+          }
+        ],
+        "example": {
+          "configured": true,
+          "token": "123456789:AAH...",
+          "channel_id": "-1001234567890",
+          "version": 2
+        }
+      },
+      "statusCodes": [
+        {
+          "code": "OK",
+          "description": "Настройки (или configured=false)"
+        },
+        {
+          "code": "UNAVAILABLE",
+          "description": "База недоступна или настройки не расшифровываются (сменили ключ)"
+        }
+      ]
+    },
+    {
+      "id": "admin-post-report-delivery",
+      "service": "adminpost.PostDeliveryService",
+      "method": "ReportDelivery",
+      "type": "unary",
+      "summary": "Результат отправки поста в канал",
+      "description": "Вызывает rtm-telegram-bot после каждой публикации и правки, а также при отказе канала, пока бот ждёт новых настроек. Панель показывает по отчёту бейдж «Ошибка отправки» и причину.\n\nМетод внутренний: порт 50056 открыт только в service-network. Отчёт о версии старше известной игнорируется, version поста не растёт, событий метод не выпускает.",
+      "request": {
+        "schema": [
+          {
+            "name": "post_id",
+            "type": "uint32",
+            "required": true,
+            "description": "ID поста"
+          },
+          {
+            "name": "version",
+            "type": "uint32",
+            "required": true,
+            "description": "Версия поста из обработанного события"
+          },
+          {
+            "name": "status",
+            "type": "DeliveryStatus",
+            "required": true,
+            "description": "DELIVERY_STATUS_DELIVERED или DELIVERY_STATUS_FAILED"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "description": "Причина отказа, без токена бота"
+          }
+        ],
+        "example": {
+          "post_id": 21,
+          "version": 4,
+          "status": "DELIVERY_STATUS_FAILED",
+          "error": "400 \"Bad Request: inline keyboard button URL is invalid\""
+        }
+      },
+      "response": {
+        "schema": [],
+        "example": {}
+      },
+      "statusCodes": [
+        {
+          "code": "OK",
+          "description": "Отчёт принят или устарел"
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "description": "Неизвестный status"
+        },
+        {
+          "code": "NOT_FOUND",
+          "description": "Поста нет"
+        },
+        {
+          "code": "UNAVAILABLE",
+          "description": "База недоступна"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,391 @@
+{
+  "topics": [
+    {
+      "id": "admin-post-events",
+      "name": "admin-service.events",
+      "summary": "Посты Telegram-канала: создание, правка, публикация и удаление",
+      "description": "События постов из админ-панели. Читает бот Telegram-канала (rtm-telegram-bot).\n\nТипы: post.created — создан черновик; post.updated — пост изменён, поставлен в расписание или снят с него (в том числе опубликованный: бот правит сообщение в канале); post.published — пост пора выложить в канал; post.deleted — удалён черновик или запланированный пост.\n\nРасписание держит admin-service: запланированный пост приходит как post.updated со status=scheduled, а post.published admin-service присылает сам, когда подойдёт время. Боту ничего планировать не нужно.\n\npayload.text — готовое сообщение для канала в Telegram-HTML (parseMode = \"HTML\"): заголовок первой строкой жирным, под ним текст; Markdown из панели admin-service переводит сам. payload.buttons — ряды кнопок-ссылок (reply_markup); у альбома их не бывает.\n\nКаждое событие несёт полный снимок поста. Доставка at-least-once через outbox: дубли отсеиваются по id конверта; payload.version растёт с каждой правкой — снимок с версией не выше уже применённой нужно пропустить.\n\nВложения — публичные URL: source=upload — файл в нашем хранилище в пределах лимитов Telegram для отправки по ссылке (фото до 5 МБ, видео до 20 МБ), source=url — внешняя ссылка на фото.\n\nHeaders: event_type, user_id (кто совершил действие), source_id (id поста), timestamp.\n\nlayout задаёт форму альбома: group — media group, slider — слайдшоу (sendRichMessage, <tg-slideshow>): медиа листаются прямо в посте. Слайдшоу бывает только при 2+ вложениях.",
+      "producers": [
+        "admin-service"
+      ],
+      "consumers": [
+        "telegram-bot"
+      ],
+      "partitionKey": "postId",
+      "schema": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "UUID события — ключ дедупликации"
+        },
+        {
+          "name": "type",
+          "type": "string",
+          "required": true,
+          "description": "Тип события",
+          "enum": [
+            "post.created",
+            "post.updated",
+            "post.published",
+            "post.deleted"
+          ]
+        },
+        {
+          "name": "timestamp",
+          "type": "string",
+          "required": true,
+          "description": "Время события, RFC 3339"
+        },
+        {
+          "name": "payload",
+          "type": "object",
+          "required": true,
+          "description": "Снимок поста",
+          "children": [
+            {
+              "name": "postId",
+              "type": "number",
+              "required": true,
+              "description": "ID поста"
+            },
+            {
+              "name": "version",
+              "type": "number",
+              "required": true,
+              "description": "Версия поста; растёт с каждой правкой"
+            },
+            {
+              "name": "status",
+              "type": "string",
+              "required": true,
+              "description": "Статус поста",
+              "enum": [
+                "draft",
+                "scheduled",
+                "published"
+              ]
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "required": false,
+              "description": "Заголовок; уже входит в text первой строкой"
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "required": true,
+              "description": "Сообщение для канала в Telegram-HTML: заголовок жирным и текст"
+            },
+            {
+              "name": "parseMode",
+              "type": "string",
+              "required": true,
+              "description": "Всегда HTML — передать в parse_mode"
+            },
+            {
+              "name": "buttons",
+              "type": "array",
+              "required": false,
+              "description": "Ряды кнопок-ссылок под постом (inline-клавиатура с url). Нет — поле опущено",
+              "children": [
+                {
+                  "name": "text",
+                  "type": "string",
+                  "required": true,
+                  "description": "Подпись кнопки, до 64 символов"
+                },
+                {
+                  "name": "url",
+                  "type": "string",
+                  "required": true,
+                  "description": "Ссылка: http(s) или tg://"
+                }
+              ]
+            },
+            {
+              "name": "attachments",
+              "type": "array",
+              "required": true,
+              "description": "Вложения в порядке показа",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "number",
+                  "required": true,
+                  "description": "ID вложения"
+                },
+                {
+                  "name": "position",
+                  "type": "number",
+                  "required": true,
+                  "description": "Порядок в альбоме, с 0"
+                },
+                {
+                  "name": "kind",
+                  "type": "string",
+                  "required": true,
+                  "description": "Тип",
+                  "enum": [
+                    "photo",
+                    "video"
+                  ]
+                },
+                {
+                  "name": "source",
+                  "type": "string",
+                  "required": true,
+                  "description": "upload или url",
+                  "enum": [
+                    "upload",
+                    "url"
+                  ]
+                },
+                {
+                  "name": "url",
+                  "type": "string",
+                  "required": true,
+                  "description": "Публичный URL файла"
+                },
+                {
+                  "name": "mimeType",
+                  "type": "string",
+                  "required": false,
+                  "description": "MIME-тип"
+                },
+                {
+                  "name": "fileName",
+                  "type": "string",
+                  "required": false,
+                  "description": "Исходное имя файла"
+                },
+                {
+                  "name": "size",
+                  "type": "number",
+                  "required": false,
+                  "description": "Размер в байтах"
+                },
+                {
+                  "name": "width",
+                  "type": "number",
+                  "required": false,
+                  "description": "Ширина (фото)"
+                },
+                {
+                  "name": "height",
+                  "type": "number",
+                  "required": false,
+                  "description": "Высота (фото)"
+                }
+              ]
+            },
+            {
+              "name": "layout",
+              "type": "string",
+              "required": true,
+              "description": "group — отправить альбомом (sendMediaGroup); slider — слайдшоу: rich-сообщение sendRichMessage с блоком <tg-slideshow>, текст абзацами под ним",
+              "enum": [
+                "group",
+                "slider"
+              ]
+            },
+            {
+              "name": "author",
+              "type": "object",
+              "required": true,
+              "description": "Создатель",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "number",
+                  "required": true,
+                  "description": "ID пользователя"
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "required": false,
+                  "description": "Имя"
+                }
+              ]
+            },
+            {
+              "name": "createdAt",
+              "type": "string",
+              "required": true,
+              "description": "RFC 3339"
+            },
+            {
+              "name": "updatedAt",
+              "type": "string",
+              "required": true,
+              "description": "RFC 3339"
+            },
+            {
+              "name": "scheduledAt",
+              "type": "string",
+              "required": false,
+              "description": "Время публикации по расписанию"
+            },
+            {
+              "name": "publishedAt",
+              "type": "string",
+              "required": false,
+              "description": "RFC 3339"
+            },
+            {
+              "name": "publishedBy",
+              "type": "object",
+              "required": false,
+              "description": "Кто опубликовал",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "number",
+                  "required": true,
+                  "description": "ID пользователя"
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "required": false,
+                  "description": "Имя"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "example": {
+        "id": "6f1c2b2e-6c1d-4f7a-9d8e-2a6b1c0e9f11",
+        "type": "post.published",
+        "timestamp": "2026-10-31T07:05:10Z",
+        "payload": {
+          "postId": 12,
+          "version": 4,
+          "status": "published",
+          "title": "Выходные в городе",
+          "text": "<b>Выходные в городе</b>\n\nКуда сходить в субботу",
+          "parseMode": "HTML",
+          "buttons": [
+            [
+              {
+                "text": "Подробнее",
+                "url": "https://realtimemap.ru/events"
+              }
+            ]
+          ],
+          "attachments": [
+            {
+              "id": 31,
+              "position": 0,
+              "kind": "photo",
+              "source": "upload",
+              "url": "https://media.realtimemap.ru/rtm-media/ab/cd/abcd.jpg",
+              "mimeType": "image/jpeg",
+              "fileName": "city.jpg",
+              "size": 482113,
+              "width": 1280,
+              "height": 960
+            },
+            {
+              "id": 32,
+              "position": 1,
+              "kind": "photo",
+              "source": "url",
+              "url": "https://example.com/park.jpg"
+            }
+          ],
+          "author": {
+            "id": 7,
+            "name": "admin1"
+          },
+          "createdAt": "2026-10-29T10:00:00Z",
+          "updatedAt": "2026-10-31T07:05:10Z",
+          "publishedAt": "2026-10-31T07:05:10Z",
+          "publishedBy": {
+            "id": 7,
+            "name": "admin1"
+          },
+          "layout": "group"
+        }
+      }
+    },
+    {
+      "id": "admin-integration-events",
+      "name": "admin-service.events",
+      "summary": "Смена настроек интеграций из панели",
+      "description": "integration.updated — в панели сохранили или отключили интеграцию. Секретов в событии нет: получатель забирает их сам через gRPC IntegrationService.GetTelegram. Идёт в тот же топик, что и посты, через тот же outbox.",
+      "producers": [
+        "admin-service"
+      ],
+      "consumers": [
+        "telegram-bot"
+      ],
+      "partitionKey": "integration:<kind>",
+      "schema": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "UUID события"
+        },
+        {
+          "name": "type",
+          "type": "string",
+          "required": true,
+          "description": "Тип события",
+          "enum": [
+            "integration.updated"
+          ]
+        },
+        {
+          "name": "timestamp",
+          "type": "string",
+          "required": true,
+          "description": "RFC 3339"
+        },
+        {
+          "name": "payload",
+          "type": "object",
+          "required": true,
+          "description": "Что сменилось",
+          "children": [
+            {
+              "name": "kind",
+              "type": "string",
+              "required": true,
+              "description": "Интеграция",
+              "enum": [
+                "telegram"
+              ]
+            },
+            {
+              "name": "version",
+              "type": "number",
+              "required": true,
+              "description": "Версия настроек"
+            },
+            {
+              "name": "configured",
+              "type": "boolean",
+              "required": true,
+              "description": "false — интеграцию отключили"
+            }
+          ]
+        }
+      ],
+      "example": {
+        "id": "0b6f2c1e-...",
+        "type": "integration.updated",
+        "timestamp": "2026-10-30T12:00:00Z",
+        "payload": {
+          "kind": "telegram",
+          "version": 2,
+          "configured": true
+        }
+      }
+    }
+  ]
+}

@@ -28,6 +28,17 @@ services:
       # половину раздела (метрики или логи).
       - MONITORING_PROMETHEUS_URL=http://prometheus:9090
       - MONITORING_LOKI_URL=http://loki:3100
+      # Посты Telegram-канала: база rtm_admin, вложения в SeaweedFS,
+      # события для бота в Kafka. Логин/пароль БД и storage.base_url
+      # берутся из config.yaml.
+      - DB_HOST=rtm_postgres
+      - DB_PORT=5432
+      - STORAGE_ENDPOINT=rtm_seaweedfs:8333
+      - KAFKA_ENABLED=true
+      - KAFKA_BROKERS=kafka:9092
+      # Внутренний gRPC: бот забирает токен и канал. Наружу не
+      # публикуется. Ключ шифрования — integrations.secretKey в config.yaml.
+      - GRPC_PORT=50056
     logging:
       driver: loki
       options:
@@ -144,6 +155,14 @@ services:
       - "traefik.http.routers.admin-me.middlewares=cors-headers@file,auth-check@file"
       - "traefik.http.routers.admin-me.tls=true"
 
+      # GET /api/v2/admin/permissions — каталог прав панели с отметкой выданных
+      - "traefik.http.routers.admin-permissions.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/admin/permissions`) && Method(`GET`)"
+      - "traefik.http.routers.admin-permissions.entrypoints=websecure"
+      - "traefik.http.routers.admin-permissions.priority=100"
+      - "traefik.http.routers.admin-permissions.service=admin"
+      - "traefik.http.routers.admin-permissions.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-permissions.tls=true"
+
       # --- Push-уведомления ---
 
       # POST /api/v2/admin/notifications/users/{id} — push пользователю
@@ -161,6 +180,101 @@ services:
       - "traefik.http.routers.admin-push-broadcast.service=admin"
       - "traefik.http.routers.admin-push-broadcast.middlewares=cors-headers@file,auth-check@file"
       - "traefik.http.routers.admin-push-broadcast.tls=true"
+
+      # --- Посты Telegram-канала ---
+      # По методам и с PathRegexp: PathPrefix по /posts перехватил бы
+      # и /posts/{id}/publish, а один роутер на все методы пустил бы
+      # то, чего в сервисе нет.
+
+      # GET /api/v2/admin/posts — список постов
+      - "traefik.http.routers.admin-posts-list.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/admin/posts`) && Method(`GET`)"
+      - "traefik.http.routers.admin-posts-list.entrypoints=websecure"
+      - "traefik.http.routers.admin-posts-list.priority=100"
+      - "traefik.http.routers.admin-posts-list.service=admin"
+      - "traefik.http.routers.admin-posts-list.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-posts-list.tls=true"
+
+      # POST /api/v2/admin/posts — новый черновик (multipart)
+      - "traefik.http.routers.admin-posts-create.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/admin/posts`) && Method(`POST`)"
+      - "traefik.http.routers.admin-posts-create.entrypoints=websecure"
+      - "traefik.http.routers.admin-posts-create.priority=100"
+      - "traefik.http.routers.admin-posts-create.service=admin"
+      - "traefik.http.routers.admin-posts-create.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-posts-create.tls=true"
+
+      # GET /api/v2/admin/posts/{id} — пост с вложениями
+      - "traefik.http.routers.admin-posts-get.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/admin/posts/[0-9]+$`) && Method(`GET`)"
+      - "traefik.http.routers.admin-posts-get.entrypoints=websecure"
+      - "traefik.http.routers.admin-posts-get.priority=100"
+      - "traefik.http.routers.admin-posts-get.service=admin"
+      - "traefik.http.routers.admin-posts-get.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-posts-get.tls=true"
+
+      # PATCH /api/v2/admin/posts/{id} — правка текста и вложений (multipart)
+      - "traefik.http.routers.admin-posts-update.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/admin/posts/[0-9]+$`) && Method(`PATCH`)"
+      - "traefik.http.routers.admin-posts-update.entrypoints=websecure"
+      - "traefik.http.routers.admin-posts-update.priority=100"
+      - "traefik.http.routers.admin-posts-update.service=admin"
+      - "traefik.http.routers.admin-posts-update.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-posts-update.tls=true"
+
+      # POST /api/v2/admin/posts/{id}/publish — отдать боту сейчас или поставить в расписание
+      - "traefik.http.routers.admin-posts-publish.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/admin/posts/[0-9]+/publish$`) && Method(`POST`)"
+      - "traefik.http.routers.admin-posts-publish.entrypoints=websecure"
+      - "traefik.http.routers.admin-posts-publish.priority=110"
+      - "traefik.http.routers.admin-posts-publish.service=admin"
+      - "traefik.http.routers.admin-posts-publish.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-posts-publish.tls=true"
+
+      # DELETE /api/v2/admin/posts/{id} — удалить черновик или запланированный пост
+      - "traefik.http.routers.admin-posts-delete.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/admin/posts/[0-9]+$`) && Method(`DELETE`)"
+      - "traefik.http.routers.admin-posts-delete.entrypoints=websecure"
+      - "traefik.http.routers.admin-posts-delete.priority=100"
+      - "traefik.http.routers.admin-posts-delete.service=admin"
+      - "traefik.http.routers.admin-posts-delete.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-posts-delete.tls=true"
+
+      # POST /api/v2/admin/posts/{id}/unschedule — снять с расписания
+      - "traefik.http.routers.admin-posts-unschedule.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/admin/posts/[0-9]+/unschedule$`) && Method(`POST`)"
+      - "traefik.http.routers.admin-posts-unschedule.entrypoints=websecure"
+      - "traefik.http.routers.admin-posts-unschedule.priority=110"
+      - "traefik.http.routers.admin-posts-unschedule.service=admin"
+      - "traefik.http.routers.admin-posts-unschedule.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-posts-unschedule.tls=true"
+
+      # POST /api/v2/admin/posts/{id}/retry-delivery — отдать боту отвергнутый пост ещё раз
+      - "traefik.http.routers.admin-posts-retry-delivery.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/admin/posts/[0-9]+/retry-delivery$`) && Method(`POST`)"
+      - "traefik.http.routers.admin-posts-retry-delivery.entrypoints=websecure"
+      - "traefik.http.routers.admin-posts-retry-delivery.priority=110"
+      - "traefik.http.routers.admin-posts-retry-delivery.service=admin"
+      - "traefik.http.routers.admin-posts-retry-delivery.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-posts-retry-delivery.tls=true"
+
+      # --- Интеграции ---
+
+      # GET /api/v2/admin/integrations/telegram — настройки бота (токен маской)
+      - "traefik.http.routers.admin-integrations-telegram-get.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/admin/integrations/telegram`) && Method(`GET`)"
+      - "traefik.http.routers.admin-integrations-telegram-get.entrypoints=websecure"
+      - "traefik.http.routers.admin-integrations-telegram-get.priority=100"
+      - "traefik.http.routers.admin-integrations-telegram-get.service=admin"
+      - "traefik.http.routers.admin-integrations-telegram-get.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-integrations-telegram-get.tls=true"
+
+      # PUT /api/v2/admin/integrations/telegram — подключить бота или сменить канал
+      - "traefik.http.routers.admin-integrations-telegram-save.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/admin/integrations/telegram`) && Method(`PUT`)"
+      - "traefik.http.routers.admin-integrations-telegram-save.entrypoints=websecure"
+      - "traefik.http.routers.admin-integrations-telegram-save.priority=100"
+      - "traefik.http.routers.admin-integrations-telegram-save.service=admin"
+      - "traefik.http.routers.admin-integrations-telegram-save.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-integrations-telegram-save.tls=true"
+
+      # DELETE /api/v2/admin/integrations/telegram — отключить бота
+      - "traefik.http.routers.admin-integrations-telegram-disconnect.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/admin/integrations/telegram`) && Method(`DELETE`)"
+      - "traefik.http.routers.admin-integrations-telegram-disconnect.entrypoints=websecure"
+      - "traefik.http.routers.admin-integrations-telegram-disconnect.priority=100"
+      - "traefik.http.routers.admin-integrations-telegram-disconnect.service=admin"
+      - "traefik.http.routers.admin-integrations-telegram-disconnect.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-integrations-telegram-disconnect.tls=true"
 
       # GET /admin/health — health check (публичный)
       - "traefik.http.routers.admin-health.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/admin/health`) && Method(`GET`)"
@@ -184,6 +298,7 @@ services:
     networks:
       - web
       - service-network
+      - kafka-network
 
 networks:
   web:
@@ -191,3 +306,5 @@ networks:
   service-network:
     external: true
     name: service-network
+  kafka-network:
+    external: true

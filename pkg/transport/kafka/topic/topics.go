@@ -26,4 +26,7 @@ const (
 	// FeedbackEvents — события feedback-service: подтверждение бага
 	// разработчиком.
 	FeedbackEvents = "feedback-service.events"
+
+	// AdminEvents — события admin-service: посты для Telegram-канала.
+	AdminEvents = "admin-service.events"
 )

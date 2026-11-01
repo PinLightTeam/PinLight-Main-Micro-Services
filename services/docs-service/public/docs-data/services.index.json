@@ -142,7 +142,9 @@
     "name": "admin-service",
     "description": "Шлюз админ-панели: принимает HTTP-запросы панели, дробит их на мелкие gRPC-вызовы к сервисам-владельцам и собирает ответ.",
     "protocols": [
-      "http"
+      "http",
+      "kafka",
+      "grpc"
     ],
     "availableEnvs": [
       "dev",

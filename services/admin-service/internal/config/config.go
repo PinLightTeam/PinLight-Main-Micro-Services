@@ -4,6 +4,9 @@ import (
 	"time"
 
 	pkgconfig "github.com/RealTimeMap/RealTimeMap-backend/pkg/config"
+	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database"
+	"github.com/RealTimeMap/RealTimeMap-backend/pkg/storage"
+	servergrpc "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/grpc"
 	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
 )
 
@@ -64,6 +67,40 @@ type Monitoring struct {
 	Timeout       time.Duration `yaml:"timeout" env:"MONITORING_TIMEOUT" env-default:"10s"`
 }
 
+// Database — база rtm_admin. Свой тип, а не database.Config: тому нужны
+// env-теги, чтобы docker-compose переопределял хост без правки файла.
+type Database struct {
+	Host     string `yaml:"host" env:"DB_HOST"`
+	Port     int    `yaml:"port" env:"DB_PORT" env-default:"5432"`
+	User     string `yaml:"user" env:"DB_USER"`
+	Password string `yaml:"password" env:"DB_PASSWORD"`
+	DBName   string `yaml:"db_name" env:"DB_NAME" env-default:"rtm_admin"`
+	SSLMode  string `yaml:"ssl_mode" env:"DB_SSL_MODE" env-default:"disable"`
+}
+
+func (d Database) Config() database.Config {
+	return database.Config{
+		Host: d.Host, Port: d.Port, User: d.User, Password: d.Password,
+		DBName: d.DBName, SSLMode: d.SSLMode,
+	}
+}
+
+// Kafka — шина для событий постов. Выключенная шина событий не теряет:
+// они копятся в outbox и уйдут, когда её включат.
+type Kafka struct {
+	Enabled bool     `yaml:"enabled" env:"KAFKA_ENABLED" env-default:"false"`
+	Brokers []string `yaml:"brokers" env:"KAFKA_BROKERS" env-separator:","`
+	Topic   string   `yaml:"topic" env:"KAFKA_PRODUCER_TOPIC" env-default:"admin-service.events"`
+}
+
+// Integrations — ключ AES-256 для токена бота и id канала в базе
+// (openssl rand -base64 32). Без ключа раздел интеграций выключен:
+// открытым текстом секреты не сохраняются. Смена ключа делает
+// сохранённые настройки нечитаемыми — их придётся ввести заново.
+type Integrations struct {
+	SecretKey string `yaml:"secretKey" env:"INTEGRATION_SECRET_KEY"`
+}
+
 type Config struct {
 	Env          string       `env:"ENV" env-default:"local"`
 	Http         http.Config  `yaml:"http"`
@@ -76,6 +113,16 @@ type Config struct {
 	NotificationAdmin NotificationAdmin `yaml:"notificationAdmin"`
 	Profile           Profile           `yaml:"profile"`
 	Monitoring        Monitoring        `yaml:"monitoring"`
+
+	// Посты Telegram-канала — единственные собственные данные сервиса
+	// (база rtm_admin). Пустой database.host выключает раздел.
+	Database Database              `yaml:"database"`
+	Storage  storage.StorageConfig `yaml:"storage"`
+	Kafka    Kafka                 `yaml:"kafka"`
+
+	Integrations Integrations `yaml:"integrations"`
+	// GrpcServer — внутренний gRPC для бота. Порт 0 выключает его.
+	GrpcServer servergrpc.Config `yaml:"grpcServer"`
 }
 
 func MustLoad() *Config {
