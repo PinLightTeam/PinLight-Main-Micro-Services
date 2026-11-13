@@ -1,11 +1,11 @@
-# Сборка и деплой сервисов RealTimeMap.
+# Сборка и деплой сервисов PinLight.
 #
 # Прод (2 ядра / 4 ГБ) образы не собирает — только тянет из GHCR.
 # Сборка идёт в GitHub Actions либо локально на машине разработчика.
 
 SERVICES := mark-service comment-service feedback-service gamification-service smtp-service social-service notification-service admin-service
 REGISTRY := ghcr.io
-OWNER    := realtimemap
+OWNER    := pinlightteam
 TAG      ?= latest
 
 # Ограничители нагрузки для слабых машин (см. build/Dockerfile)
