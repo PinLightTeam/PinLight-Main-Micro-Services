@@ -1,4 +1,4 @@
-import type { Protocol, HttpMethod, HealthState } from '@/types'
+import type { Protocol, HttpMethod, HealthState, InfraNodeKind, InfraEdgeKind } from '@/types'
 import type { CSSProperties } from 'vue'
 
 export const PROTOCOL_LABELS: Record<Protocol, string> = {
@@ -61,4 +61,27 @@ export const ENVIRONMENT_LABELS: Record<string, string> = {
   dev: 'Development',
   staging: 'Staging',
   prod: 'Production',
+}
+
+export const INFRA_NODE_KINDS: Record<InfraNodeKind, { label: string; color: string }> = {
+  client: { label: 'Клиент', color: 'var(--color-text-secondary)' },
+  edge: { label: 'Точка входа', color: 'var(--color-info)' },
+  service: { label: 'Сервис платформы', color: 'var(--color-accent)' },
+  foreign: { label: 'Соседний репозиторий', color: 'var(--color-socketio)' },
+  store: { label: 'Хранилище', color: 'var(--color-grpc)' },
+  broker: { label: 'Шина событий', color: 'var(--color-kafka)' },
+  topic: { label: 'Топик Kafka', color: 'var(--color-kafka)' },
+  obs: { label: 'Мониторинг', color: 'var(--color-info)' },
+  external: { label: 'Внешняя система', color: 'var(--color-error)' },
+  network: { label: 'Сеть Docker', color: 'var(--color-text-secondary)' },
+  group: { label: 'Группа контейнеров', color: 'var(--color-accent)' },
+}
+
+export const INFRA_EDGE_KINDS: Record<InfraEdgeKind, { label: string; color: string }> = {
+  http: { label: 'HTTP', color: 'var(--color-http)' },
+  grpc: { label: 'gRPC', color: 'var(--color-grpc)' },
+  kafka: { label: 'Kafka', color: 'var(--color-kafka)' },
+  data: { label: 'Данные', color: 'var(--color-info)' },
+  obs: { label: 'Логи и метрики', color: 'var(--color-socketio)' },
+  net: { label: 'Подключение к сети', color: 'var(--color-text-muted)' },
 }

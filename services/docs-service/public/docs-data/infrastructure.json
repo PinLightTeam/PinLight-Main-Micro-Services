@@ -1,0 +1,786 @@
+{
+  "nodes": {
+    "clients": {
+      "label": "Клиенты приложения",
+      "sub": "веб · iOS/Android",
+      "kind": "client",
+      "description": "Веб-фронт и мобильное приложение (Capacitor). Ходят только на API-домен по HTTPS и держат Socket.IO-соединения с mark-service и social-service.",
+      "facts": [
+        { "label": "Домен API", "value": "${DOMAIN}, по умолчанию realtimemap.ru" },
+        { "label": "Авторизация", "value": "Authorization: Bearer <opaque-токен>" }
+      ]
+    },
+    "operators": {
+      "label": "Команда",
+      "sub": "админка · docs · Grafana",
+      "kind": "client",
+      "description": "Администраторы и разработчики: открывают админ-панель, эту документацию, Grafana, Kafka UI и таск-менеджер на поддоменах основного домена.",
+      "facts": [
+        { "label": "Поддомены", "value": "admin., docs., task. от ${BASE_DOMAIN}; Grafana — ${GRAFANA_DOMAIN}" }
+      ]
+    },
+    "traefik": {
+      "label": "Traefik",
+      "sub": "v3.6 · :443, HTTP/3",
+      "kind": "edge",
+      "description": "Единственная точка входа. Терминирует TLS, раздаёт запросы по роутерам из labels контейнеров и из traefik/dynamic.yml, проверяет токен через ForwardAuth и навешивает CORS и сжатие.",
+      "facts": [
+        { "label": "Порты", "value": "80, 443 (TCP + UDP для HTTP/3), 8080 — dashboard, 8082 — метрики" },
+        { "label": "Провайдеры", "value": "docker (labels, сеть web) и file (traefik/dynamic.yml)" },
+        { "label": "Middleware", "value": "auth-check, auth-optional, cors-headers, compress" },
+        { "label": "Сертификаты", "value": "Let's Encrypt, каталог /etc/letsencrypt/live/${CERT_NAME}" }
+      ]
+    },
+    "auth": {
+      "label": "auth-service",
+      "sub": "Python · FastAPI · :8001",
+      "kind": "foreign",
+      "description": "Аутентификация, сессии, роли и права. Живёт в отдельном репозитории и запускается вне этого стека. Traefik спрашивает у него валидность токена на каждый защищённый запрос; в ответ приходят заголовки X-User-*, которым сервисы доверяют.",
+      "facts": [
+        { "label": "HTTP", "value": "realtime-map-backend:8001" },
+        { "label": "gRPC", "value": "grpc-container:50052 — UserService, UserAdminService" },
+        { "label": "ForwardAuth", "value": "/api/v2/auth/token-validate и /token-validate-optional" },
+        { "label": "Kafka", "value": "пишет в топик user-service" }
+      ]
+    },
+    "mark": {
+      "label": "mark-service",
+      "sub": "метки на карте",
+      "kind": "service",
+      "description": "Метки, категории, группы, достопримечательности, личные метки, лайки и шеры. Отдаёт real-time обновления карты по Socket.IO.",
+      "facts": [
+        { "label": "HTTP", "value": ":8080 — /api/v2/marks, /category, /group, /attraction, /personal, /accrual" },
+        { "label": "Socket.IO", "value": "/marks/socket.io, sticky-cookie mark_session" },
+        { "label": "gRPC-сервер", "value": ":50053 — MarkStatsService, MarkAdminService, CategoryAdminService, AttractionAdminService" },
+        { "label": "База", "value": "rtm_marks (PostGIS)" }
+      ]
+    },
+    "social": {
+      "label": "social-service",
+      "sub": "профили · друзья · чаты",
+      "kind": "service",
+      "description": "Профили, друзья, подписки, блокировки и чаты с доставкой сообщений по Socket.IO.",
+      "facts": [
+        { "label": "HTTP", "value": ":8080 — /api/v2/profile, /friends, /subscriptions, /chats" },
+        { "label": "Socket.IO", "value": "/socket.io/" },
+        { "label": "gRPC-сервер", "value": ":9090 — ProfileService" },
+        { "label": "База", "value": "rtm_social" }
+      ]
+    },
+    "comment": {
+      "label": "comment-service",
+      "sub": "комментарии и реакции",
+      "kind": "service",
+      "description": "Комментарии к сущностям приложения, ответы и реакции. Имена и аватары авторов берёт у social-service.",
+      "facts": [
+        { "label": "HTTP", "value": ":8080 — /api/v2/comments, /api/v2/{entity}/comments" },
+        { "label": "gRPC-сервер", "value": ":50054 — CommentAdminService" },
+        { "label": "База", "value": "rtm_comments" }
+      ]
+    },
+    "gamification": {
+      "label": "gamification-service",
+      "sub": "уровни и достижения",
+      "kind": "service",
+      "description": "Опыт, уровни и достижения. Сам HTTP-запросов на изменение почти не принимает: прогресс начисляется по событиям других сервисов из Kafka.",
+      "facts": [
+        { "label": "HTTP", "value": ":8080 — /api/v2/level, /api/v2/achievement" },
+        { "label": "gRPC-сервер", "value": ":9091 — ProgressService" },
+        { "label": "База", "value": "rtm_gamification" }
+      ]
+    },
+    "feedback": {
+      "label": "feedback-service",
+      "sub": "баг-репорты",
+      "kind": "service",
+      "description": "Баг-репорты и предложения пользователей. Таск-менеджер забирает открытые баги и возвращает статус по межсервисному API с ключом.",
+      "facts": [
+        { "label": "HTTP", "value": ":8080 — /api/v2/bug, /api/v2/service/bugs (по ключу API)" },
+        { "label": "База", "value": "rtm_feedback" }
+      ]
+    },
+    "smtp": {
+      "label": "smtp-service",
+      "sub": "почтовые письма",
+      "kind": "service",
+      "description": "Очередь писем с ретраями и лимитами. Письма порождаются событиями из Kafka и запросами по межсервисному API; адрес получателя запрашивается у auth-service.",
+      "facts": [
+        { "label": "HTTP", "value": ":8080 — /api/v2/emails/admin, /api/v2/keys, /api/v2/service/emails (по ключу API)" },
+        { "label": "Отправка", "value": "smtp.yandex.ru:465, 3 воркера, до 450 писем в сутки" },
+        { "label": "База", "value": "rtm_smtp" }
+      ]
+    },
+    "notification": {
+      "label": "notification-service",
+      "sub": "push через FCM",
+      "kind": "service",
+      "description": "Хранит push-токены устройств и рассылает уведомления через Firebase Cloud Messaging. Серии однотипных событий схлопывает в одно уведомление.",
+      "facts": [
+        { "label": "HTTP", "value": ":8080 — /api/v2/tokens" },
+        { "label": "gRPC-сервер", "value": ":50055 — NotificationAdminService" },
+        { "label": "База", "value": "rtm_notifications" }
+      ]
+    },
+    "admin": {
+      "label": "admin-service",
+      "sub": "шлюз админ-панели",
+      "kind": "service",
+      "description": "Принимает HTTP-запросы панели, дробит их на gRPC-вызовы к сервисам-владельцам данных и собирает ответ. Своё хранит только для постов Telegram-канала и интеграций.",
+      "facts": [
+        { "label": "HTTP", "value": ":8080 — /api/v2/admin/*" },
+        { "label": "gRPC-сервер", "value": ":50056 — IntegrationService, PostDeliveryService (для бота)" },
+        { "label": "База", "value": "rtm_admin" },
+        { "label": "Мониторинг", "value": "читает Prometheus и Loki для раздела «Сервисы»" }
+      ]
+    },
+    "docs": {
+      "label": "docs-service",
+      "sub": "эта документация",
+      "kind": "service",
+      "description": "Статический сайт на Vue за nginx. Данные лежат JSON-файлами в public/docs-data и ведутся вручную.",
+      "facts": [
+        { "label": "Адрес", "value": "docs.${BASE_DOMAIN}, nginx :80" }
+      ]
+    },
+    "admin-ui": {
+      "label": "admin-ui",
+      "sub": "фронт админ-панели",
+      "kind": "foreign",
+      "description": "Статика админ-панели из репозитория rtm-admin-ui. API панель вызывает с того же домена: Traefik отправляет /api/v2/admin/ в admin-service, а логин и RBAC — в auth-service.",
+      "facts": [
+        { "label": "Адрес", "value": "admin.${BASE_DOMAIN}" }
+      ]
+    },
+    "bot": {
+      "label": "telegram-bot",
+      "sub": "публикация в канал",
+      "kind": "foreign",
+      "description": "Бот Telegram-канала из репозитория rtm-telegram-bot. Читает события постов из Kafka, токен и id канала получает у admin-service по gRPC и ему же сообщает результат доставки. В интернет выходит через контейнер WireGuard.",
+      "facts": [
+        { "label": "Сеть", "value": "network_mode: service:vpn" }
+      ]
+    },
+    "task": {
+      "label": "Таск-менеджер",
+      "sub": "RTM-Task",
+      "kind": "foreign",
+      "description": "Отдельный проект команды. С платформой связан двумя межсервисными API: шлёт письма через smtp-service и синхронизирует задачи с багами feedback-service. Оба вызова подписаны ключом API.",
+      "facts": [
+        { "label": "Контейнер", "value": "service-rttask:8080" },
+        { "label": "Адрес", "value": "task.${BASE_DOMAIN}" }
+      ]
+    },
+    "postgres": {
+      "label": "PostgreSQL",
+      "sub": "PostGIS 16 · :5432",
+      "kind": "store",
+      "description": "Один сервер на все сервисы, у каждого своя база. Сервисы не читают чужие базы: чужие данные запрашиваются по gRPC или приезжают событиями.",
+      "facts": [
+        { "label": "Контейнер", "value": "rtm_postgres, на хосте порт 5433" },
+        { "label": "Базы", "value": "rtm_marks, rtm_social, rtm_comments, rtm_gamification, rtm_feedback, rtm_smtp, rtm_notifications, rtm_admin" },
+        { "label": "Том", "value": "postgres_data" }
+      ]
+    },
+    "redis": {
+      "label": "Redis",
+      "sub": "7 · 256 МБ, allkeys-lru",
+      "kind": "store",
+      "description": "Кэш и общее состояние между репликами: кэш HTTP-ответов, адаптер Socket.IO и окна схлопывания push-уведомлений.",
+      "facts": [
+        { "label": "Контейнер", "value": "redis:6379" },
+        { "label": "Том", "value": "redis_data" }
+      ]
+    },
+    "seaweedfs": {
+      "label": "SeaweedFS",
+      "sub": "S3 · :8333",
+      "kind": "store",
+      "description": "Объектное хранилище медиафайлов с S3-совместимым API (weed mini: master, volume, filer и S3 в одном процессе). Сервисы пишут в бакет под ключом доступа, наружу файлы раздаёт Traefik.",
+      "facts": [
+        { "label": "Контейнер", "value": "rtm_seaweedfs" },
+        { "label": "Бакет", "value": "rtm-media; анонимно читается только префикс v1/" },
+        { "label": "Раздача", "value": "/files/v1/... → /rtm-media/v1/..., кэш на год" }
+      ]
+    },
+    "kafka": {
+      "label": "Kafka",
+      "sub": "cp-kafka 7.6 · :9092",
+      "kind": "broker",
+      "description": "Шина событий между сервисами. Топик называется по издателю: пишет в него ровно один сервис, читают сколько угодно. Доставка at-least-once, хранение 7 дней.",
+      "facts": [
+        { "label": "Listeners", "value": "INTERNAL kafka:9092, EXTERNAL localhost:9093" },
+        { "label": "Соседи", "value": "ZooKeeper и Kafka UI (/kafka-ui) в сети kafka-network" },
+        { "label": "Запуск", "value": "отдельный docker-compose.kafka.yml" }
+      ]
+    },
+    "kafka-ui": {
+      "label": "Kafka UI",
+      "sub": "/kafka-ui",
+      "kind": "obs",
+      "description": "Веб-интерфейс для просмотра топиков, сообщений и групп потребителей.",
+      "facts": [
+        { "label": "Образ", "value": "provectuslabs/kafka-ui, порт 8080" }
+      ]
+    },
+    "observability": {
+      "label": "Наблюдаемость",
+      "sub": "Loki · Prometheus · Grafana",
+      "kind": "obs",
+      "description": "Логи, метрики и дашборды. Подробно — на вкладке «Наблюдаемость».",
+      "facts": [
+        { "label": "Запуск", "value": "отдельный docker-compose.logs.yaml" }
+      ]
+    },
+    "containers": {
+      "label": "Контейнеры стека",
+      "sub": "сервисы · Traefik · бот",
+      "kind": "group",
+      "description": "Все контейнеры сервисов запускаются с лог-драйвером loki: stdout и stderr уходят в Loki без агента внутри контейнера.",
+      "facts": [
+        { "label": "Драйвер", "value": "logging.driver: loki, 3 повтора" },
+        { "label": "Адрес", "value": "${LOKI_URL}, по умолчанию http://localhost:3100" }
+      ]
+    },
+    "loki": {
+      "label": "Loki",
+      "sub": "логи · :3100",
+      "kind": "obs",
+      "description": "Хранилище логов. Порт открыт только на loopback ноды: туда пишет Docker-драйвер с хоста.",
+      "facts": [
+        { "label": "Том", "value": "loki_data" }
+      ]
+    },
+    "prometheus": {
+      "label": "Prometheus",
+      "sub": "метрики · :9090",
+      "kind": "obs",
+      "description": "Собирает метрики запросов из Traefik и ресурсы контейнеров из cAdvisor. Наружу не открыт.",
+      "facts": [
+        { "label": "Интервал", "value": "15 с" },
+        { "label": "Хранение", "value": "15 дней" },
+        { "label": "Цели", "value": "traefik:8082, cadvisor:8080, сам себя" }
+      ]
+    },
+    "cadvisor": {
+      "label": "cAdvisor",
+      "sub": "ресурсы контейнеров",
+      "kind": "obs",
+      "description": "Снимает CPU, память и время старта контейнеров своей ноды. На многонодовом Swarm запускается на каждой ноде.",
+      "facts": [
+        { "label": "Версия", "value": "не ниже v0.60 — иначе при containerd метрики приходят без имени контейнера" }
+      ]
+    },
+    "grafana": {
+      "label": "Grafana",
+      "sub": "дашборды · :3000",
+      "kind": "obs",
+      "description": "Дашборд «PinLight · Сервисы» и источники данных поднимаются из репозитория (grafana/provisioning). Единственная часть мониторинга, открытая наружу.",
+      "facts": [
+        { "label": "Адрес", "value": "${GRAFANA_DOMAIN}, по умолчанию monitoring.rtm-app.ru" }
+      ]
+    },
+    "yandex-smtp": {
+      "label": "Yandex SMTP",
+      "sub": "smtp.yandex.ru:465",
+      "kind": "external",
+      "description": "Внешний почтовый провайдер. Соединение только по TLS: письма несут персональные данные."
+    },
+    "fcm": {
+      "label": "Firebase FCM",
+      "sub": "push-уведомления",
+      "kind": "external",
+      "description": "Внешний сервис доставки push на устройства. Ключ сервисного аккаунта монтируется в notification-service файлом."
+    },
+    "telegram": {
+      "label": "Telegram Bot API",
+      "sub": "канал PinLight",
+      "kind": "external",
+      "description": "Внешний API. Вложения постов Telegram скачивает сам по публичному адресу /files/."
+    },
+    "topic-user": {
+      "label": "user-service",
+      "sub": "события пользователей",
+      "kind": "topic",
+      "description": "Топик auth-service. Название без суффикса .events историческое: менять его значит одновременно переключить издателя и всех потребителей.",
+      "facts": [
+        { "label": "События", "value": "user.registered, user.updated, user.deleted, user.verify_requested, user.password_forgotten, user.password_changed, user.logged_in" }
+      ]
+    },
+    "topic-mark": {
+      "label": "mark_action-service.events",
+      "sub": "события меток",
+      "kind": "topic",
+      "description": "Топик mark-service. Имя задаётся в конфиге сервиса ключом kafka.producerTopic и должно совпадать с тем, что читает gamification-service.",
+      "facts": [
+        { "label": "События", "value": "mark.created" }
+      ]
+    },
+    "topic-comment": {
+      "label": "comment-service.events",
+      "sub": "события комментариев",
+      "kind": "topic",
+      "description": "Топик comment-service.",
+      "facts": [
+        { "label": "События", "value": "comment.created, comment.updated, comment.deleted" }
+      ]
+    },
+    "topic-social": {
+      "label": "social-service.events",
+      "sub": "профили · чаты · подписки",
+      "kind": "topic",
+      "description": "Топик social-service. Отдельный от user-service, чтобы собственные события не возвращались сервису обратно.",
+      "facts": [
+        { "label": "События", "value": "profile.updated, chat.message.created, subscription.created" }
+      ]
+    },
+    "topic-feedback": {
+      "label": "feedback-service.events",
+      "sub": "события баг-репортов",
+      "kind": "topic",
+      "description": "Топик feedback-service.",
+      "facts": [
+        { "label": "События", "value": "bug.created, bug.confirmed" }
+      ]
+    },
+    "topic-admin": {
+      "label": "admin-service.events",
+      "sub": "посты Telegram-канала",
+      "kind": "topic",
+      "description": "Топик admin-service. События сначала пишутся в таблицу outbox_events и уже оттуда уходят в Kafka, поэтому при выключенной шине ничего не теряется.",
+      "facts": [
+        { "label": "События", "value": "post.created, post.updated, post.published" }
+      ]
+    },
+    "net-web": {
+      "label": "web",
+      "sub": "входящий трафик",
+      "kind": "network",
+      "description": "Сеть, в которой Traefik видит контейнеры (providers.docker.network: web). Контейнер без этой сети снаружи недоступен, даже если роутер описан."
+    },
+    "net-service": {
+      "label": "service-network",
+      "sub": "данные и gRPC",
+      "kind": "network",
+      "description": "Внутренняя сеть: базы, кэш, хранилище и gRPC-вызовы между сервисами."
+    },
+    "net-kafka": {
+      "label": "kafka-network",
+      "sub": "шина событий",
+      "kind": "network",
+      "description": "Сеть брокера. В ней все, кто пишет или читает события."
+    },
+    "net-logs": {
+      "label": "default (logs)",
+      "sub": "стек мониторинга",
+      "kind": "network",
+      "description": "Собственная сеть docker-compose.logs.yaml: Loki, Prometheus, cAdvisor и Grafana видят друг друга по именам."
+    },
+    "go-services": {
+      "label": "Go-сервисы",
+      "sub": "8 сервисов платформы",
+      "kind": "group",
+      "description": "mark, social, comment, gamification, feedback, smtp, notification и admin. Все подключены к трём общим сетям; у mark, social, comment и gamification есть ещё собственная internal-сеть.",
+      "facts": [
+        { "label": "Образы", "value": "ghcr.io/pinlightteam/<service>:${TAG}" },
+        { "label": "Сборка", "value": "общий build/Dockerfile с аргументом SERVICE" }
+      ]
+    },
+    "zookeeper": {
+      "label": "ZooKeeper",
+      "sub": ":2181",
+      "kind": "broker",
+      "description": "Координатор брокера Kafka. Порты наружу закрыты."
+    }
+  },
+  "graphs": [
+    {
+      "id": "overview",
+      "title": "Общая карта",
+      "summary": "Вся платформа на одном листе: кто принимает трафик, какие сервисы его обрабатывают и на что они опираются. Вызовы между сервисами и состав топиков вынесены на отдельные вкладки.",
+      "columns": ["Клиенты", "Вход", "Сервисы", "Платформа", "Внешние системы"],
+      "layout": [
+        { "node": "clients", "col": 0, "row": 3.5 },
+        { "node": "operators", "col": 0, "row": 6.5 },
+        { "node": "traefik", "col": 1, "row": 5 },
+        { "node": "auth", "col": 2, "row": 0 },
+        { "node": "mark", "col": 2, "row": 1 },
+        { "node": "social", "col": 2, "row": 2 },
+        { "node": "comment", "col": 2, "row": 3 },
+        { "node": "gamification", "col": 2, "row": 4 },
+        { "node": "feedback", "col": 2, "row": 5 },
+        { "node": "smtp", "col": 2, "row": 6 },
+        { "node": "notification", "col": 2, "row": 7 },
+        { "node": "admin", "col": 2, "row": 8 },
+        { "node": "bot", "col": 2, "row": 9 },
+        { "node": "docs", "col": 2, "row": 10 },
+        { "node": "kafka", "col": 3, "row": 0.5 },
+        { "node": "postgres", "col": 3, "row": 2 },
+        { "node": "redis", "col": 3, "row": 3.5 },
+        { "node": "seaweedfs", "col": 3, "row": 5 },
+        { "node": "observability", "col": 3, "row": 8 },
+        { "node": "yandex-smtp", "col": 4, "row": 6 },
+        { "node": "fcm", "col": 4, "row": 7 },
+        { "node": "telegram", "col": 4, "row": 9 }
+      ],
+      "edges": [
+        { "from": "clients", "to": "traefik", "kind": "http", "label": "HTTPS, Socket.IO" },
+        { "from": "operators", "to": "traefik", "kind": "http", "label": "HTTPS, поддомены" },
+        { "from": "traefik", "to": "auth", "kind": "http", "label": "ForwardAuth, /api/v2/auth" },
+        { "from": "traefik", "to": "mark", "kind": "http", "label": "HTTP, Socket.IO" },
+        { "from": "traefik", "to": "social", "kind": "http", "label": "HTTP, Socket.IO" },
+        { "from": "traefik", "to": "comment", "kind": "http" },
+        { "from": "traefik", "to": "gamification", "kind": "http" },
+        { "from": "traefik", "to": "feedback", "kind": "http" },
+        { "from": "traefik", "to": "smtp", "kind": "http" },
+        { "from": "traefik", "to": "notification", "kind": "http" },
+        { "from": "traefik", "to": "admin", "kind": "http" },
+        { "from": "traefik", "to": "docs", "kind": "http" },
+        { "from": "auth", "to": "kafka", "kind": "kafka", "label": "издатель и читатель" },
+        { "from": "mark", "to": "kafka", "kind": "kafka", "label": "издатель и читатель" },
+        { "from": "social", "to": "kafka", "kind": "kafka", "label": "издатель и читатель" },
+        { "from": "comment", "to": "kafka", "kind": "kafka", "label": "издатель и читатель" },
+        { "from": "gamification", "to": "kafka", "kind": "kafka", "label": "только читает" },
+        { "from": "feedback", "to": "kafka", "kind": "kafka", "label": "издатель и читатель" },
+        { "from": "smtp", "to": "kafka", "kind": "kafka", "label": "только читает" },
+        { "from": "notification", "to": "kafka", "kind": "kafka", "label": "только читает" },
+        { "from": "admin", "to": "kafka", "kind": "kafka", "label": "только пишет" },
+        { "from": "bot", "to": "kafka", "kind": "kafka", "label": "только читает" },
+        { "from": "mark", "to": "postgres", "kind": "data", "label": "rtm_marks" },
+        { "from": "social", "to": "postgres", "kind": "data", "label": "rtm_social" },
+        { "from": "comment", "to": "postgres", "kind": "data", "label": "rtm_comments" },
+        { "from": "gamification", "to": "postgres", "kind": "data", "label": "rtm_gamification" },
+        { "from": "feedback", "to": "postgres", "kind": "data", "label": "rtm_feedback" },
+        { "from": "smtp", "to": "postgres", "kind": "data", "label": "rtm_smtp" },
+        { "from": "notification", "to": "postgres", "kind": "data", "label": "rtm_notifications" },
+        { "from": "admin", "to": "postgres", "kind": "data", "label": "rtm_admin" },
+        { "from": "social", "to": "redis", "kind": "data" },
+        { "from": "gamification", "to": "redis", "kind": "data" },
+        { "from": "notification", "to": "redis", "kind": "data" },
+        { "from": "mark", "to": "seaweedfs", "kind": "data", "label": "S3" },
+        { "from": "social", "to": "seaweedfs", "kind": "data", "label": "S3" },
+        { "from": "gamification", "to": "seaweedfs", "kind": "data", "label": "S3" },
+        { "from": "admin", "to": "seaweedfs", "kind": "data", "label": "S3" },
+        { "from": "admin", "to": "observability", "kind": "obs", "label": "читает метрики и логи" },
+        { "from": "smtp", "to": "yandex-smtp", "kind": "http", "label": "SMTP, TLS" },
+        { "from": "notification", "to": "fcm", "kind": "http", "label": "FCM API" },
+        { "from": "bot", "to": "telegram", "kind": "http", "label": "через WireGuard" }
+      ],
+      "notes": [
+        "Стек запускается либо обычным compose (make up), либо как стек Docker Swarm (make stack-deploy): второй файл docker-compose.swarm.yml — надстройка над первым.",
+        "Прод образы не собирает, а тянет из GHCR: ghcr.io/pinlightteam/<service>:${TAG}. Сборка идёт в GitHub Actions или локально.",
+        "В Swarm ноды размечены метками: rtm.ingress — Traefik с сертификатами, rtm.data — PostgreSQL, Redis и SeaweedFS.",
+        "Конфиги сервисов в Swarm доставляются секретами. В имя секрета входит хэш файла: изменился config.yaml — появился новый секрет, и сервис перезапустился.",
+        "Kafka и мониторинг живут в отдельных compose-файлах и подключаются к стеку через внешние сети."
+      ]
+    },
+    {
+      "id": "ingress",
+      "title": "Вход и авторизация",
+      "summary": "Путь запроса снаружи до сервиса. Traefik выбирает роутер по домену, пути и методу; на защищённых роутерах сначала спрашивает auth-service и только потом проксирует запрос, добавив заголовки X-User-*.",
+      "columns": ["Снаружи", "Точка входа", "Проверка токена", "Куда уходит запрос"],
+      "layout": [
+        { "node": "clients", "col": 0, "row": 5 },
+        { "node": "operators", "col": 0, "row": 8 },
+        { "node": "traefik", "col": 1, "row": 6.5 },
+        { "node": "auth", "col": 2, "row": 0 },
+        { "node": "mark", "col": 3, "row": 1 },
+        { "node": "social", "col": 3, "row": 2 },
+        { "node": "comment", "col": 3, "row": 3 },
+        { "node": "gamification", "col": 3, "row": 4 },
+        { "node": "feedback", "col": 3, "row": 5 },
+        { "node": "smtp", "col": 3, "row": 6 },
+        { "node": "notification", "col": 3, "row": 7 },
+        { "node": "admin", "col": 3, "row": 8 },
+        { "node": "seaweedfs", "col": 3, "row": 9 },
+        { "node": "admin-ui", "col": 3, "row": 10 },
+        { "node": "docs", "col": 3, "row": 11 },
+        { "node": "grafana", "col": 3, "row": 12 },
+        { "node": "kafka-ui", "col": 3, "row": 13 }
+      ],
+      "edges": [
+        { "from": "clients", "to": "traefik", "kind": "http", "label": "https://${DOMAIN}" },
+        { "from": "operators", "to": "traefik", "kind": "http", "label": "admin., docs., monitoring." },
+        { "from": "traefik", "to": "auth", "kind": "http", "label": "ForwardAuth + /api/v2/auth", "detail": "ForwardAuth: /api/v2/auth/token-validate (auth-check, 401 при невалидном токене) и /token-validate-optional (auth-optional, гость — не ошибка). Собственные маршруты: /api/v2/auth, /user, /sessions; на домене админки ещё /rbac и /bans." },
+        { "from": "traefik", "to": "mark", "kind": "http", "label": "/api/v2/marks … · socket.io", "detail": "/api/v2/marks, /category, /group, /attraction, /personal, /accrual; Socket.IO на /marks/socket.io; публичный GET /api/v2/* (роутер mark-public, приоритет 5) идёт без обязательной авторизации." },
+        { "from": "traefik", "to": "social", "kind": "http", "label": "/api/v2/profile … · socket.io", "detail": "/api/v2/profile, /friends, /subscriptions, /chats; Socket.IO на /socket.io/." },
+        { "from": "traefik", "to": "comment", "kind": "http", "label": "/api/v2/{entity}/comments" },
+        { "from": "traefik", "to": "gamification", "kind": "http", "label": "/api/v2/level, /achievement" },
+        { "from": "traefik", "to": "feedback", "kind": "http", "label": "/api/v2/bug, /service/bugs" },
+        { "from": "traefik", "to": "smtp", "kind": "http", "label": "/api/v2/emails, /keys", "detail": "/api/v2/emails/admin, /api/v2/keys, /api/v2/service/emails (по ключу API)." },
+        { "from": "traefik", "to": "notification", "kind": "http", "label": "/api/v2/tokens" },
+        { "from": "traefik", "to": "admin", "kind": "http", "label": "/api/v2/admin/*", "detail": "И на API-домене, и на admin.${BASE_DOMAIN}. Всегда через auth-check." },
+        { "from": "traefik", "to": "seaweedfs", "kind": "http", "label": "/files/* без авторизации", "detail": "/files/v1/... переписывается в /rtm-media/v1/... Авторизации нет намеренно: анонимно читается только префикс v1/." },
+        { "from": "traefik", "to": "admin-ui", "kind": "http", "label": "admin.${BASE_DOMAIN}" },
+        { "from": "traefik", "to": "docs", "kind": "http", "label": "docs.${BASE_DOMAIN}" },
+        { "from": "traefik", "to": "grafana", "kind": "http", "label": "${GRAFANA_DOMAIN}" },
+        { "from": "traefik", "to": "kafka-ui", "kind": "http", "label": "/kafka-ui" }
+      ],
+      "notes": [
+        "Сервисы токен не проверяют: они доверяют заголовкам X-User-Id, X-User-Name, X-User-Roles, X-User-Permissions и X-User-Ban*, которые Traefik берёт из ответа auth-service. Поэтому порты сервисов нельзя открывать наружу в обход Traefik.",
+        "Роутер с параметром в пути описывается через PathRegexp: PathPrefix перехватил бы соседние статические пути вроде /sync и /list.",
+        "Приоритет нового защищённого GET-роутера должен быть выше публичного catch-all mark-public (priority 5), иначе запрос уйдёт мимо auth-check.",
+        "Preflight-запросы OPTIONS обслуживают отдельные роутеры без авторизации: токена в них нет.",
+        "У mark-service включена sticky-cookie: при нескольких репликах Socket.IO-клиент должен попадать на одну и ту же."
+      ]
+    },
+    {
+      "id": "calls",
+      "title": "Вызовы между сервисами",
+      "summary": "Синхронные вызовы внутри платформы. Почти все — gRPC по сети service-network без TLS; два межсервисных HTTP API закрыты ключом. Слева — кто вызывает, справа — чей сервер отвечает.",
+      "columns": ["Кто вызывает", "Кто отвечает"],
+      "colGap": 300,
+      "layout": [
+        { "node": "bot", "col": 0, "row": 0.5 },
+        { "node": "admin", "key": "admin-caller", "col": 0, "row": 2.5 },
+        { "node": "social", "key": "social-caller", "col": 0, "row": 4.5 },
+        { "node": "comment", "key": "comment-caller", "col": 0, "row": 5.5 },
+        { "node": "mark", "key": "mark-caller", "col": 0, "row": 6.5 },
+        { "node": "smtp", "key": "smtp-caller", "col": 0, "row": 7.5 },
+        { "node": "task", "col": 0, "row": 8.5 },
+        { "node": "admin", "col": 1, "row": 0 },
+        { "node": "auth", "col": 1, "row": 1 },
+        { "node": "mark", "col": 1, "row": 2 },
+        { "node": "comment", "col": 1, "row": 3 },
+        { "node": "notification", "col": 1, "row": 4 },
+        { "node": "social", "col": 1, "row": 5 },
+        { "node": "gamification", "col": 1, "row": 6 },
+        { "node": "smtp", "col": 1, "row": 8 },
+        { "node": "feedback", "col": 1, "row": 9 }
+      ],
+      "edges": [
+        { "from": "bot", "to": "admin", "kind": "grpc", "label": ":50056 Integration, PostDelivery", "detail": "IntegrationService — токен бота и id канала; PostDeliveryService — отчёт о доставке поста." },
+        { "from": "admin-caller", "to": "auth", "kind": "grpc", "label": ":50052 UserAdminService", "detail": "UserAdminService и UserService: список и карточка пользователя." },
+        { "from": "admin-caller", "to": "mark", "kind": "grpc", "label": ":50053 MarkAdmin, MarkStats", "detail": "MarkAdminService, CategoryAdminService, AttractionAdminService и MarkStatsService." },
+        { "from": "admin-caller", "to": "comment", "kind": "grpc", "label": ":50054 CommentAdminService", "detail": "Лента комментариев под меткой и её модерация." },
+        { "from": "admin-caller", "to": "notification", "kind": "grpc", "label": ":50055 NotificationAdmin", "detail": "Push одному пользователю и рассылка всем. Таймаут 10 с: вызов ждёт ответа FCM." },
+        { "from": "admin-caller", "to": "social", "kind": "grpc", "label": ":9090 ProfileService" },
+        { "from": "admin-caller", "to": "gamification", "kind": "grpc", "label": ":9091 ProgressService", "detail": "Уровень и опыт для карточки пользователя." },
+        { "from": "social-caller", "to": "gamification", "kind": "grpc", "label": ":9091 ProgressService", "detail": "Уровень в профиле. Таймаут 300 мс: профиль отдаётся и без него." },
+        { "from": "social-caller", "to": "mark", "kind": "grpc", "label": ":50053 MarkStatsService", "detail": "Статистика меток в профиле. Таймаут 300 мс." },
+        { "from": "comment-caller", "to": "social", "kind": "grpc", "label": ":9090 ProfileService", "detail": "Имена и аватары авторов комментариев." },
+        { "from": "mark-caller", "to": "social", "kind": "grpc", "label": ":9090 ProfileService", "detail": "Данные автора метки." },
+        { "from": "smtp-caller", "to": "auth", "kind": "grpc", "label": ":50052 UserService", "detail": "Email адресата для событий, которые несут только id пользователя." },
+        { "from": "task", "to": "smtp", "kind": "http", "label": "/api/v2/service/emails", "detail": "Письма о назначении задач. Заголовок с ключом API, ключи выпускаются в /api/v2/keys." },
+        { "from": "task", "to": "feedback", "kind": "http", "label": "/api/v2/service/bugs", "detail": "Перечень открытых багов и перенос статуса задачи обратно на баг. Ключ service_api_key; пустой ключ закрывает маршруты." }
+      ],
+      "notes": [
+        "admin-service своих данных о пользователях, метках и комментариях не хранит: каждый запрос панели он раскладывает на вызовы к сервисам-владельцам.",
+        "Пустой address у gRPC-клиента в конфиге выключает соответствующий блок: ответ соберётся без этих данных, но не упадёт.",
+        "Все gRPC-клиенты лежат в pkg/clients, контракты — в каталоге proto.",
+        "Адреса gRPC-серверов в докере задаются переменными окружения admin-service в его docker-compose.yml."
+      ]
+    },
+    {
+      "id": "kafka",
+      "title": "События Kafka",
+      "summary": "Асинхронные связи. В каждый топик пишет ровно один сервис. Потребитель читает топик целиком, разбирает знакомые типы событий и молча пропускает остальные.",
+      "columns": ["Издатель", "Топик", "Потребитель"],
+      "colGap": 190,
+      "nodeWidth": 204,
+      "layout": [
+        { "node": "auth", "key": "p-auth", "col": 0, "row": 1 },
+        { "node": "comment", "key": "p-comment", "col": 0, "row": 2.8 },
+        { "node": "mark", "key": "p-mark", "col": 0, "row": 4.2 },
+        { "node": "social", "key": "p-social", "col": 0, "row": 5.6 },
+        { "node": "feedback", "key": "p-feedback", "col": 0, "row": 7 },
+        { "node": "admin", "key": "p-admin", "col": 0, "row": 8.4 },
+        { "node": "topic-user", "col": 1, "row": 1 },
+        { "node": "topic-comment", "col": 1, "row": 2.8 },
+        { "node": "topic-mark", "col": 1, "row": 4.2 },
+        { "node": "topic-social", "col": 1, "row": 5.6 },
+        { "node": "topic-feedback", "col": 1, "row": 7 },
+        { "node": "topic-admin", "col": 1, "row": 8.4 },
+        { "node": "mark", "key": "c-mark", "col": 2, "row": 0 },
+        { "node": "social", "key": "c-social", "col": 2, "row": 1 },
+        { "node": "comment", "key": "c-comment", "col": 2, "row": 2 },
+        { "node": "feedback", "key": "c-feedback", "col": 2, "row": 3 },
+        { "node": "gamification", "key": "c-gamification", "col": 2, "row": 4 },
+        { "node": "smtp", "key": "c-smtp", "col": 2, "row": 5 },
+        { "node": "notification", "key": "c-notification", "col": 2, "row": 6 },
+        { "node": "auth", "key": "c-auth", "col": 2, "row": 7 },
+        { "node": "bot", "key": "c-bot", "col": 2, "row": 8.4 }
+      ],
+      "edges": [
+        { "from": "p-auth", "to": "topic-user", "kind": "kafka", "label": "user.*" },
+        { "from": "p-comment", "to": "topic-comment", "kind": "kafka", "label": "comment.*" },
+        { "from": "p-mark", "to": "topic-mark", "kind": "kafka", "label": "mark.created" },
+        { "from": "p-social", "to": "topic-social", "kind": "kafka", "label": "profile, chat, subscription" },
+        { "from": "p-feedback", "to": "topic-feedback", "kind": "kafka", "label": "bug.*" },
+        { "from": "p-admin", "to": "topic-admin", "kind": "kafka", "label": "post.* через outbox" },
+        { "from": "topic-user", "to": "c-mark", "kind": "kafka", "label": "user.deleted" },
+        { "from": "topic-user", "to": "c-social", "kind": "kafka", "label": "registered, updated", "detail": "user.registered — завести профиль; user.updated — признак администратора; user.deleted — удалить данные." },
+        { "from": "topic-user", "to": "c-comment", "kind": "kafka", "label": "user.deleted", "detail": "Комментарии удалённого пользователя обезличиваются." },
+        { "from": "topic-user", "to": "c-feedback", "kind": "kafka", "label": "user.deleted", "detail": "Отчёты удалённого пользователя обезличиваются." },
+        { "from": "topic-user", "to": "c-gamification", "kind": "kafka", "label": "события пользователя" },
+        { "from": "topic-user", "to": "c-smtp", "kind": "kafka", "label": "5 событий → письма", "detail": "user.registered → welcome; user.verify_requested → verifyEmail; user.password_forgotten → passwordReset; user.password_changed → passwordChanged; user.logged_in → newSignIn." },
+        { "from": "topic-user", "to": "c-notification", "kind": "kafka", "label": "user.deleted", "detail": "Удаляются push-токены пользователя." },
+        { "from": "topic-comment", "to": "c-gamification", "kind": "kafka", "label": "comment.created", "detail": "Опыт и достижения за комментарии." },
+        { "from": "topic-comment", "to": "c-smtp", "kind": "kafka", "label": "comment.created", "detail": "Письмо автору родительского комментария — только на ответ." },
+        { "from": "topic-comment", "to": "c-notification", "kind": "kafka", "label": "comment.created", "detail": "Push автору комментария, на который ответили." },
+        { "from": "topic-mark", "to": "c-gamification", "kind": "kafka", "label": "mark.created", "detail": "Опыт и достижения за созданные метки." },
+        { "from": "topic-social", "to": "c-notification", "kind": "kafka", "label": "chat.message, subscription", "detail": "chat.message.created и subscription.created → push адресатам." },
+        { "from": "topic-social", "to": "c-auth", "kind": "kafka", "label": "profile.updated", "detail": "Синхронизация username с auth-service." },
+        { "from": "topic-feedback", "to": "c-gamification", "kind": "kafka", "label": "bug.confirmed", "detail": "Награда автору подтверждённого отчёта." },
+        { "from": "topic-feedback", "to": "c-smtp", "kind": "kafka", "label": "bug.created", "detail": "Письмо о новом баг-репорте адресатам из bug_report.recipients." },
+        { "from": "topic-admin", "to": "c-bot", "kind": "kafka", "label": "post.*", "detail": "post.created, post.updated, post.published → публикация в Telegram-канал." }
+      ],
+      "notes": [
+        "Имена топиков — константы в pkg/transport/kafka/topic/topics.go.",
+        "Группа потребителей называется по сервису (group_id: \"<service>\"), поэтому реплики одного сервиса делят партиции, а разные сервисы получают каждое событие.",
+        "Доставка at-least-once: у события есть id в конверте, по нему потребители отсекают дубли.",
+        "Добавление нового типа события в уже читаемый топик не требует правки конфигов — достаточно ветки в хендлере потребителя.",
+        "Схемы сообщений описаны в разделе Kafka каждого сервиса."
+      ]
+    },
+    {
+      "id": "data",
+      "title": "Данные и хранилища",
+      "summary": "Где сервисы держат состояние и в какие внешние системы ходят. У каждого сервиса своя база на общем сервере PostgreSQL; файлы лежат в одном бакете SeaweedFS.",
+      "columns": ["Сервисы", "Хранилища", "Внешние системы"],
+      "colGap": 220,
+      "layout": [
+        { "node": "mark", "col": 0, "row": 0 },
+        { "node": "social", "col": 0, "row": 1 },
+        { "node": "comment", "col": 0, "row": 2 },
+        { "node": "gamification", "col": 0, "row": 3 },
+        { "node": "feedback", "col": 0, "row": 4 },
+        { "node": "admin", "col": 0, "row": 5 },
+        { "node": "smtp", "col": 0, "row": 6 },
+        { "node": "notification", "col": 0, "row": 7 },
+        { "node": "bot", "col": 0, "row": 8 },
+        { "node": "postgres", "col": 1, "row": 1 },
+        { "node": "redis", "col": 1, "row": 2.75 },
+        { "node": "seaweedfs", "col": 1, "row": 4.5 },
+        { "node": "yandex-smtp", "col": 2, "row": 6 },
+        { "node": "fcm", "col": 2, "row": 7 },
+        { "node": "telegram", "col": 2, "row": 8 }
+      ],
+      "edges": [
+        { "from": "mark", "to": "postgres", "kind": "data", "label": "rtm_marks (PostGIS)" },
+        { "from": "social", "to": "postgres", "kind": "data", "label": "rtm_social" },
+        { "from": "comment", "to": "postgres", "kind": "data", "label": "rtm_comments" },
+        { "from": "gamification", "to": "postgres", "kind": "data", "label": "rtm_gamification" },
+        { "from": "feedback", "to": "postgres", "kind": "data", "label": "rtm_feedback" },
+        { "from": "admin", "to": "postgres", "kind": "data", "label": "rtm_admin", "detail": "Посты Telegram-канала, интеграции (секреты зашифрованы) и outbox_events." },
+        { "from": "smtp", "to": "postgres", "kind": "data", "label": "rtm_smtp", "detail": "Очередь писем, шаблоны и история доставки." },
+        { "from": "notification", "to": "postgres", "kind": "data", "label": "rtm_notifications", "detail": "Push-токены устройств и настройки уведомлений." },
+        { "from": "social", "to": "redis", "kind": "data", "label": "Socket.IO, кэш" },
+        { "from": "gamification", "to": "redis", "kind": "data", "label": "кэш ответов" },
+        { "from": "notification", "to": "redis", "kind": "data", "label": "окна схлопывания" },
+        { "from": "mark", "to": "seaweedfs", "kind": "data", "label": "фото меток и категорий" },
+        { "from": "social", "to": "seaweedfs", "kind": "data", "label": "аватары" },
+        { "from": "gamification", "to": "seaweedfs", "kind": "data", "label": "иконки достижений" },
+        { "from": "admin", "to": "seaweedfs", "kind": "data", "label": "вложения постов" },
+        { "from": "smtp", "to": "yandex-smtp", "kind": "http", "label": "SMTP :465, TLS" },
+        { "from": "notification", "to": "fcm", "kind": "http", "label": "FCM API" },
+        { "from": "bot", "to": "telegram", "kind": "http", "label": "Bot API через WireGuard" }
+      ],
+      "notes": [
+        "storage.base_url обязан совпадать во всех сервисах одного окружения: иначе один и тот же объект получит разные URL. На проде это https://<домен>/files.",
+        "В докере адреса хранилищ переопределяются переменными окружения: DB_HOST=rtm_postgres, STORAGE_ENDPOINT=rtm_seaweedfs:8333.",
+        "Тома: postgres_data, redis_data, seaweedfs_data. У mark, social и gamification остались локальные тома store со старыми файлами (/store/photos/...).",
+        "Redis ограничен 256 МБ с вытеснением allkeys-lru: хранить в нём то, что нельзя потерять, нельзя."
+      ]
+    },
+    {
+      "id": "observability",
+      "title": "Наблюдаемость",
+      "summary": "Как собираются логи и метрики и кто их читает. Наружу открыта только Grafana; админ-панель получает те же данные через admin-service, который проверяет права.",
+      "columns": ["Источники", "Сбор", "Хранение", "Чтение", "Кто смотрит"],
+      "colGap": 80,
+      "layout": [
+        { "node": "containers", "col": 0, "row": 0.5 },
+        { "node": "traefik", "col": 0, "row": 3 },
+        { "node": "cadvisor", "col": 1, "row": 1.5 },
+        { "node": "loki", "col": 2, "row": 0 },
+        { "node": "prometheus", "col": 2, "row": 2.5 },
+        { "node": "grafana", "col": 3, "row": 0.5 },
+        { "node": "admin", "col": 3, "row": 2.5 },
+        { "node": "operators", "col": 4, "row": 0.5 },
+        { "node": "admin-ui", "col": 4, "row": 2.5 }
+      ],
+      "edges": [
+        { "from": "containers", "to": "loki", "kind": "obs", "label": "лог-драйвер loki" },
+        { "from": "containers", "to": "cadvisor", "kind": "obs", "label": "CPU, память" },
+        { "from": "cadvisor", "to": "prometheus", "kind": "obs", "label": "scrape :8080" },
+        { "from": "traefik", "to": "prometheus", "kind": "obs", "label": "scrape :8082", "detail": "traefik_service_*: время ответа, коды и RPS по сервисам. Бакеты гистограммы от 5 мс до 10 с." },
+        { "from": "loki", "to": "grafana", "kind": "obs", "label": "источник данных" },
+        { "from": "prometheus", "to": "grafana", "kind": "obs", "label": "источник данных" },
+        { "from": "loki", "to": "admin", "kind": "http", "label": "MONITORING_LOKI_URL" },
+        { "from": "prometheus", "to": "admin", "kind": "http", "label": "MONITORING_PROMETHEUS_URL" },
+        { "from": "grafana", "to": "operators", "kind": "http", "label": "${GRAFANA_DOMAIN}" },
+        { "from": "admin", "to": "admin-ui", "kind": "http", "label": "/api/v2/admin/monitoring/*" }
+      ],
+      "notes": [
+        "Метрик внутри Go-сервисов нет: время ответа и коды считаются на Traefik, ресурсы — на cAdvisor. Сервису для этого ничего делать не нужно.",
+        "Prometheus в Swarm видит Traefik как rtm_traefik:8082; при запуске без Swarm цель — traefik:8082.",
+        "Дашборд и источники данных Grafana лежат в репозитории (grafana/dashboards, grafana/provisioning): ссылки «Открыть в Grafana» в админке ведут на их uid.",
+        "Уровень логов Traefik — INFO. DEBUG пишет несколько строк на запрос, его включают только на время разбора проблемы."
+      ]
+    },
+    {
+      "id": "networks",
+      "title": "Сети Docker",
+      "summary": "Кто в какой сети находится. Сети внешние (external) и общие для нескольких compose-файлов: по ним определяется, кто кого вообще может достать по имени.",
+      "columns": ["Приложения", "Сеть", "Платформа"],
+      "colGap": 220,
+      "layout": [
+        { "node": "docs", "col": 0, "row": 0.5 },
+        { "node": "admin-ui", "col": 0, "row": 1.5 },
+        { "node": "go-services", "col": 0, "row": 3.5 },
+        { "node": "auth", "col": 0, "row": 5 },
+        { "node": "bot", "col": 0, "row": 6.5 },
+        { "node": "net-web", "col": 1, "row": 1.5 },
+        { "node": "net-service", "col": 1, "row": 4 },
+        { "node": "net-kafka", "col": 1, "row": 6.5 },
+        { "node": "net-logs", "col": 1, "row": 9 },
+        { "node": "traefik", "col": 2, "row": 0 },
+        { "node": "seaweedfs", "col": 2, "row": 1 },
+        { "node": "postgres", "col": 2, "row": 2 },
+        { "node": "redis", "col": 2, "row": 3 },
+        { "node": "kafka-ui", "col": 2, "row": 4 },
+        { "node": "kafka", "col": 2, "row": 5 },
+        { "node": "zookeeper", "col": 2, "row": 6 },
+        { "node": "prometheus", "col": 2, "row": 7 },
+        { "node": "loki", "col": 2, "row": 8 },
+        { "node": "grafana", "col": 2, "row": 9 },
+        { "node": "cadvisor", "col": 2, "row": 10 }
+      ],
+      "edges": [
+        { "from": "docs", "to": "net-web", "kind": "net" },
+        { "from": "admin-ui", "to": "net-web", "kind": "net" },
+        { "from": "go-services", "to": "net-web", "kind": "net", "label": "приём трафика" },
+        { "from": "go-services", "to": "net-service", "kind": "net", "label": "базы, gRPC" },
+        { "from": "go-services", "to": "net-kafka", "kind": "net", "label": "события" },
+        { "from": "auth", "to": "net-web", "kind": "net", "label": "realtime-map-backend:8001" },
+        { "from": "auth", "to": "net-service", "kind": "net", "label": "grpc-container:50052" },
+        { "from": "auth", "to": "net-kafka", "kind": "net" },
+        { "from": "bot", "to": "net-service", "kind": "net", "label": "gRPC к admin-service" },
+        { "from": "bot", "to": "net-kafka", "kind": "net" },
+        { "from": "traefik", "to": "net-web", "kind": "net" },
+        { "from": "seaweedfs", "to": "net-web", "kind": "net", "label": "раздача /files/" },
+        { "from": "seaweedfs", "to": "net-service", "kind": "net", "label": "S3 для сервисов" },
+        { "from": "postgres", "to": "net-service", "kind": "net" },
+        { "from": "redis", "to": "net-service", "kind": "net" },
+        { "from": "kafka-ui", "to": "net-web", "kind": "net" },
+        { "from": "kafka-ui", "to": "net-kafka", "kind": "net" },
+        { "from": "kafka", "to": "net-kafka", "kind": "net" },
+        { "from": "zookeeper", "to": "net-kafka", "kind": "net" },
+        { "from": "prometheus", "to": "net-web", "kind": "net", "label": "scrape Traefik" },
+        { "from": "prometheus", "to": "net-service", "kind": "net", "label": "для admin-service" },
+        { "from": "prometheus", "to": "net-logs", "kind": "net" },
+        { "from": "loki", "to": "net-service", "kind": "net", "label": "для admin-service" },
+        { "from": "loki", "to": "net-logs", "kind": "net" },
+        { "from": "grafana", "to": "net-web", "kind": "net" },
+        { "from": "grafana", "to": "net-logs", "kind": "net" },
+        { "from": "cadvisor", "to": "net-logs", "kind": "net" }
+      ],
+      "notes": [
+        "В Swarm сети web, service-network и kafka-network создаются один раз командой make swarm-networks как attachable overlay — чтобы контейнеры вне стека (auth-service, Kafka) остались в тех же сетях.",
+        "Сети auth-service показаны по тому, как к нему обращаются из этого репозитория; сам он запускается из своего.",
+        "В Swarm PostgreSQL и SeaweedFS получают алиасы rtm_postgres и rtm_seaweedfs: без них имена контейнеров из compose перестали бы резолвиться.",
+        "Сервисы стека в Swarm работают в режиме endpoint_mode: dnsrr — без VIP нет обрыва простаивающих соединений через 15 минут."
+      ]
+    }
+  ]
+}

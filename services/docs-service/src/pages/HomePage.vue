@@ -126,7 +126,7 @@ useIntervalFn(() => healthStore.checkAll(), HEALTH_CHECK_INTERVAL)
 }
 .filters {
   position: sticky;
-  top: 56px;
+  top: var(--header-h, 56px);
   z-index: 20;
   margin: -24px -16px 24px;
   padding: 20px 16px 16px;
