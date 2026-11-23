@@ -103,6 +103,7 @@ func MustContainer(cfg *config.Config, db *gorm.DB, logger *zap.Logger) *Contain
 	// сервис — он один знает, как снять комментарий, не потеряв текст.
 	adminUseCases := &comment_admin.Application{
 		List:    comment_admin.NewListHandler(commentAdminRepo, profileAdapter, logger),
+		Get:     comment_admin.NewGetHandler(commentService),
 		Remove:  comment_admin.NewRemoveHandler(commentService, logger),
 		Restore: comment_admin.NewRestoreHandler(commentService, logger),
 	}

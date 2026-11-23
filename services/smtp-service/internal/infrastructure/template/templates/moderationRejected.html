@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Результат модерации — PinLight</title>
+<!--[if mso]><style>body,table,td,a{font-family:Arial,Helvetica,sans-serif !important}</style><![endif]-->
+<style>
+@media only screen and (max-width:620px){
+  .wrap{width:100% !important}
+  .px{padding-left:20px !important;padding-right:20px !important}
+  .h1{font-size:23px !important;line-height:29px !important}
+}
+</style>
+</head>
+<body style="margin:0;padding:0;background-color:#101220;">
+<span style="display:none!important;visibility:hidden;opacity:0;color:transparent;height:0;width:0;max-height:0;max-width:0;overflow:hidden;mso-hide:all;">Ваша запись не прошла модерацию. Причина решения — в письме.</span>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#101220;">
+<tr><td align="center" style="padding:28px 12px 40px 12px;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" class="wrap" style="width:600px;max-width:600px;background-color:#161826;border:1px solid #2a2d40;border-radius:8px;">
+  <tr><td class="px" style="padding:20px 32px 18px 32px;border-bottom:1px solid #24273a;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:18px;color:#9184d9;letter-spacing:1.4px;font-weight:bold;">PINLIGHT</td></tr>
+  <tr><td class="px" style="padding:28px 32px 0 32px;">
+    <div style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:16px;color:#8b8fa6;letter-spacing:1.2px;font-weight:bold;">РЕЗУЛЬТАТ МОДЕРАЦИИ</div>
+    <div class="h1" style="font-family:Arial,Helvetica,sans-serif;font-size:27px;line-height:34px;color:#e9e9ed;padding-top:10px;">Запись не прошла проверку</div>
+    <div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:24px;color:#b6b9cb;padding-top:12px;">{{ .username }}, мы проверили вашу запись: {{ .entityLabel }} #{{ .entityId }}. Она больше не доступна другим пользователям.</div>
+  </td></tr>
+  <tr><td class="px" style="padding:24px 32px 0 32px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#1b1e2e;border:1px solid #282b3f;border-radius:8px;">
+      <tr><td style="padding:16px 18px 6px 18px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:18px;color:#9184d9;font-weight:bold;">Причина решения</td></tr>
+      <tr><td style="padding:0 18px 16px 18px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:22px;color:#c9ccdb;word-break:break-word;white-space:pre-wrap;">{{ .verdict }}</td></tr>
+    </table>
+    <div style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:19px;color:#7e8298;padding-top:12px;">Номер проверки: #{{ .caseId }}. При создании новых записей, пожалуйста, учитывайте указанную причину.</div>
+  </td></tr>
+  <tr><td class="px" style="padding:26px 32px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+      <td align="center" bgcolor="#161826" style="border:1px solid #9184d9;border-radius:8px;">
+        <a href="{{ .mapUrl }}" style="display:block;padding:13px 24px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:20px;color:#c3bcf0;text-decoration:none;font-weight:bold;">Открыть PinLight</a>
+      </td>
+    </tr></table>
+  </td></tr>
+  <tr><td class="px" style="padding:26px 32px;border-top:1px solid #24273a;">
+    <div style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:19px;color:#7e8298;">Это служебное уведомление о результате проверки вашей записи. При успешной проверке мы не отправляем письмо.</div>
+    <div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:18px;color:#5f6377;padding-top:10px;">PinLight, 12 rue du Dôme, 67000 Strasbourg, France</div>
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

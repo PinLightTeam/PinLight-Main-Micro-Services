@@ -106,6 +106,8 @@ func (h *Handler) HandleMessage(ctx context.Context, msg segmentio.Message) erro
 
 	h.logger.Info("type", zap.String("eventType", eventType))
 	switch eventType {
+	case events.ModerationRejected:
+		return h.handleModerationRejected(ctx, msg)
 	case EventUserRegistered:
 		return h.handleUserRegistered(ctx, msg)
 	case EventCommentCreated:

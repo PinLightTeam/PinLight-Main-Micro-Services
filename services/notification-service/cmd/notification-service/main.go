@@ -39,7 +39,7 @@ func main() {
 	httpServer := httpserver.NewServer(cfg.HTTP, log)
 	httptransport.RegisterRoutes(httpServer.Router(), container)
 
-	kafkaHandler := kafkatransport.NewHandler(container.NotifyUseCase.NotifyEvent, container.TokenService, log)
+	kafkaHandler := kafkatransport.NewHandler(container.NotifyUseCase.NotifyEvent, container.TokenService, log).WithModeration(container.PushUseCase.SendToUser)
 	kafkaConsumer := consumer.New(
 		consumer.DefaultConfig().
 			WithBrokers(cfg.Kafka.Brokers...).

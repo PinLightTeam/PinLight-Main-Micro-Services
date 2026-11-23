@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import { useEnvironmentStore } from '@/stores/environment'
 import { useAuthStore } from '@/stores/auth'
 import { useTheme } from '@/composables/useTheme'
@@ -9,6 +11,9 @@ const authStore = useAuthStore()
 const { isDark, toggle: toggleTheme } = useTheme()
 
 const environments = Object.entries(ENVIRONMENT_LABELS)
+
+const route = useRoute()
+const onInfrastructure = computed(() => route.name === 'infrastructure')
 
 function handleLogout() {
   authStore.logout()
@@ -24,8 +29,13 @@ function handleLogout() {
           <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
           <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
         </svg>
-        Документация RTM сервисов
+        Документация сервисов PinLight
       </router-link>
+
+      <nav class="nav">
+        <router-link to="/" class="nav-link" :class="{ active: !onInfrastructure }">Сервисы</router-link>
+        <router-link to="/infrastructure" class="nav-link" :class="{ active: onInfrastructure }">Инфраструктура</router-link>
+      </nav>
 
       <div class="header-actions">
         <select
@@ -98,6 +108,28 @@ function handleLogout() {
   width: 24px;
   height: 24px;
 }
+.nav {
+  display: flex;
+  gap: 4px;
+  margin: 0 auto 0 24px;
+}
+.nav-link {
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  transition: color 0.15s, background-color 0.15s;
+}
+.nav-link:hover {
+  color: var(--color-text);
+  background: var(--fill-hover);
+}
+.nav-link.active {
+  color: var(--color-text);
+  background: var(--color-bg-tertiary);
+}
 .header-actions {
   display: flex;
   align-items: center;
@@ -163,9 +195,39 @@ function handleLogout() {
   height: 18px;
 }
 
-@media screen and (max-width: 550px) {
+@media screen and (max-width: 900px) {
   .logo {
+    font-size: 0;
+    gap: 0;
+  }
+  .nav {
+    margin-left: 12px;
+  }
+}
+@media screen and (max-width: 720px) {
+  .user-info {
     display: none;
+  }
+  .header-actions {
+    gap: 6px;
+  }
+}
+/* Телефон: навигация уходит во вторую строку (--header-h в style.css) */
+@media screen and (max-width: 520px) {
+  .header-inner {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 8px 12px 0;
+  }
+  .nav {
+    order: 3;
+    width: 100%;
+    margin: 6px 0 0;
+  }
+  .nav-link {
+    flex: 1;
+    text-align: center;
+    padding: 8px 12px;
   }
 }
 </style>

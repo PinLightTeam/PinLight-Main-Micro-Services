@@ -100,3 +100,31 @@ func TestWithPermissionsExposesSetToHandler(t *testing.T) {
 		t.Fatalf("scoped=%v roles=%v", scoped, roles)
 	}
 }
+
+func TestRequireModerator(t *testing.T) {
+	user := func(roles, admin string) map[string]string {
+		return map[string]string{"X-User-ID": "5", "X-User-Roles": roles, "X-User-Admin": admin}
+	}
+
+	cases := []struct {
+		name    string
+		headers map[string]string
+		want    int
+	}{
+		{"no user id", map[string]string{"X-User-Roles": "moderator"}, http.StatusUnauthorized},
+		{"plain user", user("user", "false"), http.StatusForbidden},
+		{"no roles", user("", "false"), http.StatusForbidden},
+		{"moderator", user("user,moderator", "false"), http.StatusOK},
+		{"admin", user("admin", "false"), http.StatusOK},
+		{"owner", user("owner", "false"), http.StatusOK},
+		{"superuser flag", user("", "true"), http.StatusOK},
+		{"scoped moderator is not global", user("user,moderator@chat:1", "false"), http.StatusForbidden},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := serve(RequireModerator(), tc.headers); got != tc.want {
+				t.Fatalf("status = %d, want %d", got, tc.want)
+			}
+		})
+	}
+}

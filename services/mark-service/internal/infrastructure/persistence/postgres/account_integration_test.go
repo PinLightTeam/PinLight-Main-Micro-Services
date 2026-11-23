@@ -6,17 +6,19 @@ import (
 	"testing"
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/dbtest"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
-	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark"
-	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark/category"
-	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark/like"
-	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/personal"
 	"github.com/google/uuid"
 	"github.com/paulmach/orb"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
+
+	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/dbtest"
+	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark/category"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark/like"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/participation"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/personal"
 )
 
 // Интеграционный тест стирания меток на настоящем Postgres.
@@ -26,6 +28,7 @@ import (
 func TestIntegrationEraseUser(t *testing.T) {
 	db := dbtest.Open(t, "rtm_marks")
 	require.NoError(t, db.AutoMigrate(&like.Reaction{}, &mark.Mark{}, &category.Category{},
+		&participation.Participation{}, &participation.Participant{},
 		&personal.Group{}, &personal.Model{}, &personal.Revision{}))
 	ctx := context.Background()
 
@@ -42,13 +45,27 @@ func TestIntegrationEraseUser(t *testing.T) {
 	point := types.Point{Point: orb.Point{37.6, 55.7}}
 	now := time.Now()
 	newMark := func(owner uint) *mark.Mark {
-		m := &mark.Mark{MarkName: "test", UserID: owner, UserName: "u", CategoryID: cat.ID,
-			StartAt: now, EndAt: now.Add(time.Hour), Geom: point, Geohash: "ucfv0"}
+		m := &mark.Mark{
+			MarkName: "test", UserID: owner, UserName: "u", CategoryID: cat.ID,
+			Kind: mark.KindParticipation, StartAt: now, EndAt: now.Add(time.Hour), Geom: point, Geohash: "ucfv0",
+		}
 		require.NoError(t, db.Create(m).Error)
 		return m
 	}
 	victimMark, softDeleted, otherMark := newMark(victim), newMark(victim), newMark(other)
 	require.NoError(t, db.Delete(softDeleted).Error)
+
+	for _, m := range []*mark.Mark{victimMark, softDeleted, otherMark} {
+		require.NoError(t, db.Create(&participation.Participation{
+			MarkID: m.ID, Capacity: 3, MeetingAt: now.Add(time.Hour),
+		}).Error)
+	}
+	require.NoError(t, db.Create(&[]participation.Participant{
+		{MarkID: victimMark.ID, UserID: other, Status: participation.ParticipantConfirmed},
+		{MarkID: softDeleted.ID, UserID: other, Status: participation.ParticipantPending},
+		{MarkID: otherMark.ID, UserID: victim, Status: participation.ParticipantConfirmed},
+		{MarkID: otherMark.ID, UserID: other, Status: participation.ParticipantConfirmed},
+	}).Error)
 
 	require.NoError(t, db.Create(&[]like.Reaction{
 		{MarkID: victimMark.ID, UserID: other}, // чужой лайк на метке удалённого
@@ -71,6 +88,10 @@ func TestIntegrationEraseUser(t *testing.T) {
 		assert.EqualValues(t, 1, countWhere(t, db, m, "user_id = ?", other), "%T чужой", m)
 	}
 	assert.Zero(t, countWhere(t, db, &like.Reaction{}, "user_id = ? OR mark_id = ?", victim, victimMark.ID))
+	assert.Zero(t, countWhere(t, db, &participation.Participation{}, "mark_id IN ?", []uint{victimMark.ID, softDeleted.ID}))
+	assert.Zero(t, countWhere(t, db, &participation.Participant{}, "user_id = ? OR mark_id IN ?", victim, []uint{victimMark.ID, softDeleted.ID}))
+	assert.EqualValues(t, 1, countWhere(t, db, &participation.Participation{}, "mark_id = ?", otherMark.ID))
+	assert.EqualValues(t, 1, countWhere(t, db, &participation.Participant{}, "mark_id = ? AND user_id = ?", otherMark.ID, other))
 	assert.Zero(t, joinRows(t, db, victim))
 	assert.EqualValues(t, 1, joinRows(t, db, other), "связь чужой личной метки со списком цела")
 
@@ -95,6 +116,7 @@ func joinRows(t *testing.T, db *gorm.DB, userID uint) int64 {
 func cleanupMarks(db *gorm.DB, users []uint) {
 	db.Exec(`DELETE FROM personal_marks_groups WHERE group_id IN (SELECT id FROM groups WHERE user_id IN ?)`, users)
 	db.Where("user_id IN ?", users).Delete(&like.Reaction{})
+	db.Where("user_id IN ?", users).Delete(&participation.Participant{})
 	for _, m := range []any{&mark.Mark{}, &personal.Model{}, &personal.Group{}, &personal.Revision{}} {
 		db.Unscoped().Where("user_id IN ?", users).Delete(m)
 	}

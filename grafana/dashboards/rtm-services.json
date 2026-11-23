@@ -1,6 +1,6 @@
 {
   "uid": "rtm-services",
-  "title": "RTM · Сервисы",
+  "title": "PinLight · Сервисы",
   "description": "Состояние сервисов по метрикам Traefik и cAdvisor. Номера панелей (2, 4, 6, 8, 10) зашиты в ссылки админ-панели — не менять.",
   "tags": ["rtm"],
   "timezone": "browser",

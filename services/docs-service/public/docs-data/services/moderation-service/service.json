@@ -1,0 +1,19 @@
+{
+  "id": "moderation-service",
+  "name": "moderation-service",
+  "description": "Сервис очереди модерации пользовательских комментариев и меток, поступающих через Kafka.",
+  "fullDescription": "Новые метки, комментарии и жалобы попадают в moderation_queue. Жалобы уникальны по заявителю и записи; приоритет — число жалоб, затем возраст. Автор и снимок жалобы проверяются у владельца по gRPC. moderation_cases создаётся только при атомарном взятии модератором. LLM пока не подключена, очередь является точкой для будущей автоматической проверки перед ручной. При rejected контент деактивируется, а сохранённое уведомление публикуется в Kafka для push и email автору; при confirmed уведомлений нет.",
+  "protocols": [
+    "http",
+    "grpc",
+    "kafka"
+  ],
+  "availableEnvs": [
+    "dev",
+    "staging",
+    "prod"
+  ],
+  "healthPath": "/moderation/health",
+  "team": "Backend",
+  "repository": "https://github.com/PinLightTeam/PinLight-Main-Micro-Services/tree/main/services/moderation-service"
+}

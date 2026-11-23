@@ -22,9 +22,11 @@ type AuthorResult struct {
 // комментария лежит отдельно в OriginalContent — он нужен, чтобы решить,
 // возвращать комментарий или нет.
 type CommentResult struct {
-	ID      uint
-	Content string
-	Author  AuthorResult
+	EntityType string
+	EntityID   uint
+	ID         uint
+	Content    string
+	Author     AuthorResult
 
 	// ParentID — ответ на другой комментарий; nil у корневого.
 	ParentID *uint
@@ -67,8 +69,10 @@ type ListResult struct {
 
 func toCommentResult(src *comment.AdminComment) CommentResult {
 	res := CommentResult{
-		ID:      src.ID,
-		Content: src.Content,
+		EntityType: string(src.EntityType),
+		EntityID:   src.EntityID,
+		ID:         src.ID,
+		Content:    src.Content,
 
 		ParentID: src.ParentID,
 		Depth:    src.Depth,

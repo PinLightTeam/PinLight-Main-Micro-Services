@@ -3,11 +3,13 @@ package postgres
 import (
 	"context"
 
+	"gorm.io/gorm"
+
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/account"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark/like"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/participation"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/personal"
-	"gorm.io/gorm"
 )
 
 type PgAccountRepository struct {
@@ -27,6 +29,11 @@ func (r *PgAccountRepository) EraseUser(ctx context.Context, userID uint) error 
 			Delete(&like.Reaction{}).Error; err != nil {
 			return err
 		}
+		if err := tx.Where("user_id = ?", userID).Delete(&participation.Participant{}).Error; err != nil {
+			return err
+		}
+		// Наборы и оставшиеся участники удаляются внешними ключами вместе
+		// с физически удалёнными метками; мягкое удаление сохраняет их.
 		if err := tx.Unscoped().Where("user_id = ?", userID).Delete(&mark.Mark{}).Error; err != nil {
 			return err
 		}

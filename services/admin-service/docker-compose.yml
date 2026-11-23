@@ -7,38 +7,6 @@ services:
       args:
         SERVICE: admin-service
     restart: always
-    environment:
-      - PORT=8080
-      - AUTH_GRPC_ADDRESS=grpc-container:50052
-      # Источники статистики карточки. Пустое значение выключает блок:
-      # карточка покажется без цифр, но не упадёт.
-      - MARK_STATS_ADDRESS=mark-service:50053
-      # CommentAdminService: лента комментариев под меткой. Пустое
-      # значение выключает раздел — метка откроется без комментариев.
-      - COMMENT_ADMIN_ADDRESS=comment-service:50054
-      # NotificationAdminService: push из панели. Пустое значение
-      # выключает раздел.
-      - NOTIFICATION_ADMIN_ADDRESS=notification-service:50055
-      # ProfileService social-service: профиль в шапке панели. Пустое
-      # значение — шапка покажет имя из токена.
-      - PROFILE_GRPC_ADDRESS=social-service:9090
-      - GAMIFICATION_GRPC_ADDRESS=gamification-service:9091
-      # Раздел «Сервисы»: Prometheus и Loki из docker-compose.logs.yaml,
-      # общая сеть — service-network. Пустое значение выключает свою
-      # половину раздела (метрики или логи).
-      - MONITORING_PROMETHEUS_URL=http://prometheus:9090
-      - MONITORING_LOKI_URL=http://loki:3100
-      # Посты Telegram-канала: база rtm_admin, вложения в SeaweedFS,
-      # события для бота в Kafka. Логин/пароль БД и storage.base_url
-      # берутся из config.yaml.
-      - DB_HOST=rtm_postgres
-      - DB_PORT=5432
-      - STORAGE_ENDPOINT=rtm_seaweedfs:8333
-      - KAFKA_ENABLED=true
-      - KAFKA_BROKERS=kafka:9092
-      # Внутренний gRPC: бот забирает токен и канал. Наружу не
-      # публикуется. Ключ шифрования — integrations.secretKey в config.yaml.
-      - GRPC_PORT=50056
     logging:
       driver: loki
       options:
@@ -146,6 +114,63 @@ services:
       - "traefik.http.routers.admin-comments-restore.service=admin"
       - "traefik.http.routers.admin-comments-restore.middlewares=cors-headers@file,auth-check@file"
       - "traefik.http.routers.admin-comments-restore.tls=true"
+      - "traefik.http.routers.admin-moderation-queue.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/admin/moderation/queue`) && Method(`GET`)"
+      - "traefik.http.routers.admin-moderation-queue.entrypoints=websecure"
+      - "traefik.http.routers.admin-moderation-queue.priority=110"
+      - "traefik.http.routers.admin-moderation-queue.service=admin"
+      - "traefik.http.routers.admin-moderation-queue.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-moderation-queue.tls=true"
+      - "traefik.http.routers.admin-moderation-queue-take.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/admin/moderation/queue/[0-9]+/take$`) && Method(`POST`)"
+      - "traefik.http.routers.admin-moderation-queue-take.entrypoints=websecure"
+      - "traefik.http.routers.admin-moderation-queue-take.priority=120"
+      - "traefik.http.routers.admin-moderation-queue-take.service=admin"
+      - "traefik.http.routers.admin-moderation-queue-take.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-moderation-queue-take.tls=true"
+      # GET /api/v2/admin/moderation/cases — список тикетов
+      - "traefik.http.routers.admin-moderation-list.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/admin/moderation/cases$`) && Method(`GET`)"
+      - "traefik.http.routers.admin-moderation-list.entrypoints=websecure"
+      - "traefik.http.routers.admin-moderation-list.priority=110"
+      - "traefik.http.routers.admin-moderation-list.service=admin"
+      - "traefik.http.routers.admin-moderation-list.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-moderation-list.tls=true"
+      # GET /api/v2/admin/moderation/cases/{id} — тикет
+      - "traefik.http.routers.admin-moderation-get.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/admin/moderation/cases/[0-9]+$`) && Method(`GET`)"
+      - "traefik.http.routers.admin-moderation-get.entrypoints=websecure"
+      - "traefik.http.routers.admin-moderation-get.priority=110"
+      - "traefik.http.routers.admin-moderation-get.service=admin"
+      - "traefik.http.routers.admin-moderation-get.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-moderation-get.tls=true"
+      # POST /api/v2/admin/moderation/cases/{id}/assign — назначить модератору
+      - "traefik.http.routers.admin-moderation-assign.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/admin/moderation/cases/[0-9]+/assign$`) && Method(`POST`)"
+      - "traefik.http.routers.admin-moderation-assign.entrypoints=websecure"
+      - "traefik.http.routers.admin-moderation-assign.priority=120"
+      - "traefik.http.routers.admin-moderation-assign.service=admin"
+      - "traefik.http.routers.admin-moderation-assign.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-moderation-assign.tls=true"
+      - "traefik.http.routers.admin-user-profile-update.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/admin/users/[0-9]+/profile$`) && (Method(`PATCH`) || Method(`GET`))"
+      - "traefik.http.routers.admin-user-profile-update.entrypoints=websecure"
+      - "traefik.http.routers.admin-user-profile-update.priority=120"
+      - "traefik.http.routers.admin-user-profile-update.service=admin"
+      - "traefik.http.routers.admin-user-profile-update.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-user-profile-update.tls=true"
+      - "traefik.http.routers.admin-mark-content.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/admin/marks/[0-9]+/content$`) && Method(`PATCH`)"
+      - "traefik.http.routers.admin-mark-content.entrypoints=websecure"
+      - "traefik.http.routers.admin-mark-content.priority=120"
+      - "traefik.http.routers.admin-mark-content.service=admin"
+      - "traefik.http.routers.admin-mark-content.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-mark-content.tls=true"
+      - "traefik.http.routers.admin-moderation-candidates.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/admin/moderation/candidates`) && Method(`GET`)"
+      - "traefik.http.routers.admin-moderation-candidates.entrypoints=websecure"
+      - "traefik.http.routers.admin-moderation-candidates.priority=120"
+      - "traefik.http.routers.admin-moderation-candidates.service=admin"
+      - "traefik.http.routers.admin-moderation-candidates.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-moderation-candidates.tls=true"
+      - "traefik.http.routers.admin-moderation-review.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/admin/moderation/cases/[0-9]+/(take|confirm|reject)$`) && Method(`POST`)"
+      - "traefik.http.routers.admin-moderation-review.entrypoints=websecure"
+      - "traefik.http.routers.admin-moderation-review.priority=120"
+      - "traefik.http.routers.admin-moderation-review.service=admin"
+      - "traefik.http.routers.admin-moderation-review.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.admin-moderation-review.tls=true"
 
       # GET /api/v2/admin/me — текущий пользователь панели: профиль и права
       - "traefik.http.routers.admin-me.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/admin/me`) && Method(`GET`)"

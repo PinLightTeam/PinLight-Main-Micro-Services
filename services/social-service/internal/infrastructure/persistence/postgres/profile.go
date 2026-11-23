@@ -87,7 +87,7 @@ func (r *PgProfileRepository) Update(ctx context.Context, userID uint, fields ma
 
 	if err := res.Error; err != nil {
 		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		if errors.Is(err, gorm.ErrDuplicatedKey) || (errors.As(err, &pgErr) && pgErr.Code == "23505") {
 			if tag, ok := fields["tag"].(string); ok {
 				return nil, domainerrors.TagAlreadyTaken(tag)
 			}

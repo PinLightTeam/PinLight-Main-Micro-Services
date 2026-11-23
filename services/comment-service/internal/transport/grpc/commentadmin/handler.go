@@ -56,6 +56,17 @@ func (h *Handler) ListComments(ctx context.Context, req *pb.ListCommentsRequest)
 	}, nil
 }
 
+func (h *Handler) GetComment(ctx context.Context, req *pb.GetCommentRequest) (*pb.Comment, error) {
+	if req.GetId() == 0 {
+		return nil, status.Error(codes.InvalidArgument, "id must be positive")
+	}
+	item, err := h.useCase.Get.Handle(ctx, uint(req.GetId()))
+	if err != nil {
+		return nil, h.wrap("GetComment", err)
+	}
+	return toProto(item), nil
+}
+
 func (h *Handler) RemoveComment(ctx context.Context, req *pb.RemoveCommentRequest) (*pb.Comment, error) {
 	item, err := h.useCase.Remove.Handle(ctx, uint(req.GetModeratorId()), uint(req.GetId()))
 	if err != nil {
@@ -74,8 +85,10 @@ func (h *Handler) RestoreComment(ctx context.Context, req *pb.RestoreCommentRequ
 
 func toProto(c comment_admin.CommentResult) *pb.Comment {
 	res := &pb.Comment{
-		Id:      uint32(c.ID),
-		Content: c.Content,
+		EntityType: c.EntityType,
+		EntityId:   uint32(c.EntityID),
+		Id:         uint32(c.ID),
+		Content:    c.Content,
 		Author: &pb.Author{
 			Id:       uint32(c.Author.ID),
 			Username: c.Author.Username,

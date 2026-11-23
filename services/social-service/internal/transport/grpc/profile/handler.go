@@ -3,6 +3,8 @@ package profile
 import (
 	"context"
 	"errors"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
 	pb "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/profile"
@@ -57,6 +59,31 @@ func (h *Handler) GetUserProfileByIDs(ctx context.Context, req *pb.MultipleProfi
 		out = append(out, toResponse(p))
 	}
 	return &pb.MultipleProfileResponse{Profiles: out}, nil
+}
+
+func (h *Handler) UpdateUserProfile(ctx context.Context, req *pb.AdminUpdateProfileRequest) (*pb.ProfileResponse, error) {
+	name, tag := strings.TrimSpace(req.GetUsername()), strings.TrimSpace(req.GetTag())
+	if req.GetId() == 0 || name == "" || utf8.RuneCountInString(name) > 64 || tag == "" || utf8.RuneCountInString(tag) > 64 {
+		return nil, status.Error(codes.InvalidArgument, "invalid profile data")
+	}
+	p, err := h.service.UpdateProfile(ctx, profile.UpdateProfileInput{UserID: uint(req.GetId()), Username: &name, Tag: &tag})
+	if err != nil {
+		var notFound *apperror.NotFoundError
+		if errors.As(err, &notFound) {
+			return nil, status.Error(codes.NotFound, err.Error())
+		}
+		var conflict *apperror.ConflictError
+		if errors.As(err, &conflict) {
+			return nil, status.Error(codes.AlreadyExists, err.Error())
+		}
+		var domainErr apperror.DomainError
+		if errors.As(err, &domainErr) && domainErr.HTTPStatus() == 422 {
+			return nil, status.Error(codes.InvalidArgument, err.Error())
+		}
+		h.logger.Error("UpdateUserProfile failed", zap.Error(err), zap.Uint64("id", req.GetId()))
+		return nil, status.Error(codes.Internal, "internal error")
+	}
+	return toResponse(p), nil
 }
 
 func toResponse(p *model.Profile) *pb.ProfileResponse {

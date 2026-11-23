@@ -35,6 +35,8 @@ func NewUserHandler(g *gin.RouterGroup, deps UserHandlerDeps) {
 	{
 		r.GET("", auth.RequirePermission(permission.UserRead), h.List)
 		r.GET("/:id", auth.RequirePermission(permission.UserRead), h.Get)
+		r.GET("/:id/profile", auth.RequirePermission(permission.UserRead), h.GetProfile)
+		r.PATCH("/:id/profile", auth.RequirePermission(permission.UserManage), h.UpdateProfile)
 		// Карточка: профиль + статистика. Отдельный путь, чтобы список
 		// не платил за походы в mark-service и gamification.
 		r.GET("/:id/card", auth.RequirePermission(permission.UserRead), h.Card)
@@ -71,6 +73,41 @@ func (h *UserHandler) List(c *gin.Context) {
 
 type UserURI struct {
 	ID int64 `uri:"id" binding:"required,min=1"`
+}
+
+func (h *UserHandler) GetProfile(c *gin.Context) {
+	var uri UserURI
+	if err := c.ShouldBindUri(&uri); err != nil {
+		validation.AbortWithBindingError(c, err)
+		return
+	}
+	profile, err := h.useCase.UpdateProfile.Get(c.Request.Context(), uint(uri.ID))
+	if err != nil {
+		middleware.HandleError(c, err, h.logger)
+		return
+	}
+	c.JSON(http.StatusOK, profile)
+}
+
+func (h *UserHandler) UpdateProfile(c *gin.Context) {
+	var uri UserURI
+	var req struct {
+		Username string `json:"username" binding:"required,max=64"`
+		Tag      string `json:"tag" binding:"required,max=64"`
+	}
+	if err := c.ShouldBindUri(&uri); err != nil {
+		validation.AbortWithBindingError(c, err)
+		return
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		validation.AbortWithBindingError(c, err)
+		return
+	}
+	if err := h.useCase.UpdateProfile.Handle(c.Request.Context(), uint(uri.ID), req.Username, req.Tag); err != nil {
+		middleware.HandleError(c, err, h.logger)
+		return
+	}
+	c.Status(http.StatusNoContent)
 }
 
 func (h *UserHandler) Get(c *gin.Context) {

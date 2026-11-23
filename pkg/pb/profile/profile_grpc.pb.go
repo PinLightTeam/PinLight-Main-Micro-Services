@@ -2,7 +2,7 @@
 // versions:
 // - protoc-gen-go-grpc v1.6.1
 // - protoc             v7.34.1
-// source: profile/profile.proto
+// source: profile.proto
 
 package profile
 
@@ -21,6 +21,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	ProfileService_GetUserProfileByID_FullMethodName  = "/profileservice.ProfileService/GetUserProfileByID"
 	ProfileService_GetUserProfileByIDs_FullMethodName = "/profileservice.ProfileService/GetUserProfileByIDs"
+	ProfileService_UpdateUserProfile_FullMethodName   = "/profileservice.ProfileService/UpdateUserProfile"
 )
 
 // ProfileServiceClient is the client API for ProfileService service.
@@ -29,6 +30,7 @@ const (
 type ProfileServiceClient interface {
 	GetUserProfileByID(ctx context.Context, in *ProfileRequest, opts ...grpc.CallOption) (*ProfileResponse, error)
 	GetUserProfileByIDs(ctx context.Context, in *MultipleProfileRequest, opts ...grpc.CallOption) (*MultipleProfileResponse, error)
+	UpdateUserProfile(ctx context.Context, in *AdminUpdateProfileRequest, opts ...grpc.CallOption) (*ProfileResponse, error)
 }
 
 type profileServiceClient struct {
@@ -59,12 +61,23 @@ func (c *profileServiceClient) GetUserProfileByIDs(ctx context.Context, in *Mult
 	return out, nil
 }
 
+func (c *profileServiceClient) UpdateUserProfile(ctx context.Context, in *AdminUpdateProfileRequest, opts ...grpc.CallOption) (*ProfileResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ProfileResponse)
+	err := c.cc.Invoke(ctx, ProfileService_UpdateUserProfile_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ProfileServiceServer is the server API for ProfileService service.
 // All implementations must embed UnimplementedProfileServiceServer
 // for forward compatibility.
 type ProfileServiceServer interface {
 	GetUserProfileByID(context.Context, *ProfileRequest) (*ProfileResponse, error)
 	GetUserProfileByIDs(context.Context, *MultipleProfileRequest) (*MultipleProfileResponse, error)
+	UpdateUserProfile(context.Context, *AdminUpdateProfileRequest) (*ProfileResponse, error)
 	mustEmbedUnimplementedProfileServiceServer()
 }
 
@@ -80,6 +93,9 @@ func (UnimplementedProfileServiceServer) GetUserProfileByID(context.Context, *Pr
 }
 func (UnimplementedProfileServiceServer) GetUserProfileByIDs(context.Context, *MultipleProfileRequest) (*MultipleProfileResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetUserProfileByIDs not implemented")
+}
+func (UnimplementedProfileServiceServer) UpdateUserProfile(context.Context, *AdminUpdateProfileRequest) (*ProfileResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateUserProfile not implemented")
 }
 func (UnimplementedProfileServiceServer) mustEmbedUnimplementedProfileServiceServer() {}
 func (UnimplementedProfileServiceServer) testEmbeddedByValue()                        {}
@@ -138,6 +154,24 @@ func _ProfileService_GetUserProfileByIDs_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ProfileService_UpdateUserProfile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AdminUpdateProfileRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProfileServiceServer).UpdateUserProfile(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProfileService_UpdateUserProfile_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProfileServiceServer).UpdateUserProfile(ctx, req.(*AdminUpdateProfileRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ProfileService_ServiceDesc is the grpc.ServiceDesc for ProfileService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -153,7 +187,11 @@ var ProfileService_ServiceDesc = grpc.ServiceDesc{
 			MethodName: "GetUserProfileByIDs",
 			Handler:    _ProfileService_GetUserProfileByIDs_Handler,
 		},
+		{
+			MethodName: "UpdateUserProfile",
+			Handler:    _ProfileService_UpdateUserProfile_Handler,
+		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "profile/profile.proto",
+	Metadata: "profile.proto",
 }

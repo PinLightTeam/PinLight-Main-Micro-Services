@@ -8,6 +8,7 @@ package comment_admin
 
 type Application struct {
 	List *ListHandler
+	Get  *GetHandler
 
 	// Модерация: снятие комментария и возврат ошибочно снятого.
 	Remove  *RemoveHandler

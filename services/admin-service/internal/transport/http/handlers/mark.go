@@ -44,6 +44,7 @@ func NewMarkHandler(g *gin.RouterGroup, deps MarkHandlerDeps) {
 		r.GET("", auth.RequirePermission(permission.MarkRead), h.List)
 		r.GET("/:id", auth.RequirePermission(permission.MarkRead), h.Get)
 		r.PATCH("/:id", auth.RequirePermission(permission.MarkModerate), h.Update)
+		r.PATCH("/:id/content", auth.RequirePermission(permission.MarkManage), h.EditContent)
 		r.DELETE("/:id", auth.RequirePermission(permission.MarkModerate), h.Delete)
 		r.POST("/:id/restore", auth.RequirePermission(permission.MarkModerate), h.Restore)
 	}
@@ -63,6 +64,28 @@ type updateMarkRequest struct {
 
 type markURI struct {
 	ID uint `uri:"id" binding:"required,min=1"`
+}
+
+func (h *MarkHandler) EditContent(c *gin.Context) {
+	var uri markURI
+	var req struct {
+		MarkName       string  `json:"markName" binding:"required,max=200"`
+		AdditionalInfo *string `json:"additionalInfo" binding:"required,max=5000"`
+	}
+	if err := c.ShouldBindUri(&uri); err != nil {
+		validation.AbortWithBindingError(c, err)
+		return
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		validation.AbortWithBindingError(c, err)
+		return
+	}
+	item, err := h.useCase.Edit.Handle(c.Request.Context(), uri.ID, req.MarkName, *req.AdditionalInfo)
+	if err != nil {
+		middleware.HandleError(c, err, h.logger)
+		return
+	}
+	c.JSON(http.StatusOK, mapMark(item))
 }
 
 // Указатель у isEnded: отсутствие параметра значит «и те, и другие»,

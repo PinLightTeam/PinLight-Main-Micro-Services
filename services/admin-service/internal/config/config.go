@@ -36,6 +36,13 @@ type MarkAdmin struct {
 	Timeout time.Duration `yaml:"timeout" env:"MARK_ADMIN_TIMEOUT" env-default:"3s"`
 }
 
+// ModerationAdmin — ModerationAdminService moderation-service: тикеты модерации
+// и их назначение. Пустой адрес выключает раздел.
+type ModerationAdmin struct {
+	Address string        `yaml:"address" env:"MODERATION_ADMIN_ADDRESS"`
+	Timeout time.Duration `yaml:"timeout" env:"MODERATION_ADMIN_TIMEOUT" env-default:"3s"`
+}
+
 // CommentAdmin — CommentAdminService comment-service: лента под меткой
 // и её модерация. Пустой адрес выключает раздел: метка откроется
 // без комментариев, а не упадёт.
@@ -109,6 +116,8 @@ type Config struct {
 	Gamification Gamification `yaml:"gamification"`
 	MarkAdmin    MarkAdmin    `yaml:"markAdmin"`
 	CommentAdmin CommentAdmin `yaml:"commentAdmin"`
+	// ModerationAdmin — ModerationAdminService moderation-service: тикеты.
+	ModerationAdmin ModerationAdmin `yaml:"moderationAdmin"`
 
 	NotificationAdmin NotificationAdmin `yaml:"notificationAdmin"`
 	Profile           Profile           `yaml:"profile"`

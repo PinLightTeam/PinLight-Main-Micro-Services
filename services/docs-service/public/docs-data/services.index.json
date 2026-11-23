@@ -58,6 +58,7 @@
     "description": "Сервис комментариев к сущностям приложения с поддержкой ответов и лайков.",
     "protocols": [
       "http",
+      "grpc",
       "kafka"
     ],
     "availableEnvs": [
@@ -90,7 +91,7 @@
   {
     "id": "feedback-service",
     "name": "feedback-service",
-    "description": "Сервис обратной связи rtm. Баги/предложения и исправления, все обрабатывается тут",
+    "description": "Сервис обратной связи PinLight. Баги/предложения и исправления, все обрабатывается тут",
     "protocols": [
       "http"
     ],
@@ -154,5 +155,23 @@
     "healthPath": "/admin/health",
     "team": "Backend",
     "repository": "https://github.com/PinLightTeam/PinLight-Main-Micro-Services/tree/main/services/admin-service"
+  },
+  {
+    "id": "moderation-service",
+    "name": "moderation-service",
+    "description": "Сервис очереди модерации пользовательских комментариев и меток, поступающих через Kafka.",
+    "protocols": [
+      "http",
+      "grpc",
+      "kafka"
+    ],
+    "availableEnvs": [
+      "dev",
+      "staging",
+      "prod"
+    ],
+    "healthPath": "/moderation/health",
+    "team": "Backend",
+    "repository": "https://github.com/PinLightTeam/PinLight-Main-Micro-Services/tree/main/services/moderation-service"
   }
 ]

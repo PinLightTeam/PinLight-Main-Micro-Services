@@ -4,7 +4,7 @@
  * тёмная тема по умолчанию, светлая — опциональный класс `.light` на <html>.
  *
  * Имена токенов (--color-*, --radius-*) сохранены прежними — компоненты их уже
- * используют, меняются только значения. Ниже добавлены фирменные токены rtm
+ * используют, меняются только значения. Ниже добавлены фирменные токены PinLight
  * (--accent-gradient, --ink-*, --r-*) для новых акцентных деталей.
  */
 
@@ -19,7 +19,7 @@
 }
 
 :root {
-  /* Поверхности (rtm: почти чёрный с лёгким синим подтоном) */
+  /* Поверхности (PinLight: почти чёрный с лёгким синим подтоном) */
   --color-bg: #07080c;
   --color-bg-secondary: #0b0d13;
   --color-bg-tertiary: #11141c;
@@ -37,7 +37,7 @@
   --color-accent: #4d8dfa;
   --color-accent-hover: #7cadfd;
 
-  /* Протоколы (в тон rtm-палитре) */
+  /* Протоколы (в тон палитре PinLight) */
   --color-http: #4d8dfa;
   --color-kafka: #f5c451;
   --color-grpc: #3ddc97;
@@ -61,16 +61,19 @@
   --color-error: #e5484d;
   --color-info: #1cb6c8;
 
-  /* Скругления (rtm) */
+  /* Скругления (PinLight) */
   --radius-sm: 7px;
   --radius-md: 10px;
   --radius-lg: 12px;
   --radius-full: 9999px;
 
+  /* Высота шапки: от неё отсчитываются липкие панели страниц */
+  --header-h: 56px;
+
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 10px 24px rgba(0, 0, 0, 0.45);
 
-  /* Фирменные токены rtm (для акцентных элементов) */
+  /* Фирменные токены PinLight (для акцентных элементов) */
   --ink-60: rgba(233, 233, 237, 0.6);
   --ink-40: rgba(233, 233, 237, 0.4);
   --fill-soft: rgba(255, 255, 255, 0.04);
@@ -80,6 +83,12 @@
   --accent-border: rgba(77, 141, 250, 0.4);
   --accent-gradient: linear-gradient(150deg, #4d8dfa, #2a4bd8);
   --accent-shadow: 0 10px 24px rgba(42, 75, 216, 0.35);
+}
+
+@media (max-width: 520px) {
+  :root {
+    --header-h: 86px;
+  }
 }
 
 /* Светлая тема — тот же бренд, светлые поверхности. Включается классом
@@ -132,7 +141,7 @@ code {
   font-size: 0.85em;
 }
 
-/* Скроллбар в тон интерфейсу (rtm) */
+/* Скроллбар в тон интерфейсу (PinLight) */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -161,7 +170,7 @@ code {
   overflow: hidden;
 }
 
-/* Акцентная кнопка rtm: градиент + мягкая тень */
+/* Акцентная кнопка PinLight: градиент + мягкая тень */
 .btn-accent {
   background: var(--accent-gradient);
   color: #fff;
@@ -200,7 +209,7 @@ code {
   animation: pulse 1.5s ease-in-out infinite;
 }
 
-/* Появление (rtm) */
+/* Появление (PinLight) */
 @keyframes tkFade {
   from { opacity: 0; }
   to { opacity: 1; }

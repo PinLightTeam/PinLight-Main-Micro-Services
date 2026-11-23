@@ -1,0 +1,250 @@
+{
+  "endpoints": [
+    {
+      "id": "moderation-health",
+      "method": "GET",
+      "path": "/moderation/health",
+      "summary": "Проверка состояния сервиса",
+      "description": "Проверяет доступность базы данных moderation-service.",
+      "tags": ["Сервис"],
+      "auth": false,
+      "responses": [
+        {"statusCode": 200, "description": "Сервис работоспособен"},
+        {"statusCode": 503, "description": "База данных недоступна"}
+      ]
+    },
+    {
+      "id": "report-moderation-content",
+      "method": "POST",
+      "path": "/api/v2/moderation/reports",
+      "summary": "Пожаловаться на метку или комментарий",
+      "description": "Требует авторизации; забаненным запрещён. Поддерживаются только mark и comment. Сервис проверяет существование активной записи по gRPC у владельца; автора и снимок получает там же, не из тела запроса. Жалобы разных пользователей накапливаются в одной записи moderation_queue. Повтор того же пользователя возвращает тот же 202, но не увеличивает счётчик. Case не создаётся. После confirmed новая жалоба другого пользователя возвращает запись в очередь; прежний заявитель не может переоткрыть её повтором. Скрытые/удалённые записи — 404, сбой gRPC — 503 без сохранения жалобы.",
+      "tags": ["Жалобы"],
+      "auth": true,
+      "requestBody": {"contentType": "json", "schema": [
+        {"name": "entityType", "type": "string", "required": true, "enum": ["mark", "comment"]},
+        {"name": "entityId", "type": "integer", "required": true, "description": "ID записи, 1..4294967295"}
+      ], "example": {"entityType": "mark", "entityId": 42}},
+      "responses": [
+        {"statusCode": 202, "description": "Жалоба принята или уже была подана", "example": {"accepted": true}},
+        {"statusCode": 503, "description": "Сервис-владелец недоступен; запрос можно повторить"}
+      ],
+      "errors": ["validation-error", "unauthorized", "forbidden", "not-found", "conflict"]
+    },
+    {
+      "id": "list-moderation-queue",
+      "method": "GET",
+      "path": "/api/v2/moderation/queue",
+      "summary": "Очередь жалоб и новых записей",
+      "description": "Только moderator или выше. Сначала больше жалоб (ReportsCount DESC), затем более старые записи (CreatedAt ASC, ID ASC). Автоматически поступившие записи имеют ноль жалоб. Только ещё не взятые записи; личность заявителей не выдаётся. LLM пока не подключена: ручная проверка доступна напрямую из очереди. После подключения автоматическая проверка должна работать с этой очередью, не создавать ручные cases.",
+      "tags": ["Модерация"], "auth": true,
+      "parameters": [
+        {"name": "page", "type": "integer", "required": false, "description": "Страница с 1", "location": "query"},
+        {"name": "pageSize", "type": "integer", "required": false, "description": "Размер страницы до 100", "location": "query"},
+        {"name": "entityType", "type": "string", "required": false, "description": "mark или comment", "location": "query"}
+      ],
+      "responses": [{"statusCode": 200, "description": "Страница очереди", "schema": [
+        {"name": "items", "type": "object[]", "children": [
+          {"name": "ID", "type": "integer"}, {"name": "EntityType", "type": "string"}, {"name": "EntityID", "type": "integer"},
+          {"name": "AuthorID", "type": "integer"}, {"name": "Snapshot", "type": "object"}, {"name": "ReportsCount", "type": "integer"}, {"name": "CreatedAt", "type": "string"}
+        ]}, {"name": "total", "type": "integer"}, {"name": "page", "type": "integer"}, {"name": "pageSize", "type": "integer"}
+      ]}],
+      "errors": ["validation-error", "unauthorized", "forbidden"]
+    },
+    {
+      "id": "take-moderation-queue",
+      "method": "POST",
+      "path": "/api/v2/moderation/queue/:id/take",
+      "summary": "Взять запись из очереди и создать дело",
+      "description": "Роль moderator или выше проверяется по auth gRPC. Атомарно создаёт moderation_cases в pending с текущим модератором и убирает запись из доступной очереди. Из двух одновременных взятий только одно успешно; второе получает 409. ID созданного case отличается от ID записи очереди.",
+      "tags": ["Модерация"], "auth": true,
+      "parameters": [{"name": "id", "type": "integer", "required": true, "description": "ID записи очереди", "location": "path"}],
+      "responses": [{"statusCode": 200, "description": "Созданный case в pending"}],
+      "errors": ["validation-error", "unauthorized", "forbidden", "not-found", "conflict"]
+    },
+    {
+      "id": "list-moderation-cases",
+      "method": "GET",
+      "path": "/api/v2/moderation/cases",
+      "summary": "Получить дела модерации",
+      "description": "Возвращает взятые в работу и завершённые дела с пагинацией. Новые поступления и жалобы находятся в /queue, а не в cases. Невзятые legacy cases перенесены в очередь при миграции.",
+      "tags": ["Модерация"],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "page",
+          "type": "integer",
+          "required": false,
+          "description": "Номер страницы, начиная с 1",
+          "location": "query"
+        },
+        {
+          "name": "pageSize",
+          "type": "integer",
+          "required": false,
+          "description": "Размер страницы (максимум 100)",
+          "location": "query"
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "required": false,
+          "description": "Фильтр по статусу",
+          "location": "query"
+        },
+        {
+          "name": "entityType",
+          "type": "string",
+          "required": false,
+          "description": "Фильтр по типу объекта: comment или mark",
+          "location": "query"
+        }
+      ],
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Страница тикетов в порядке поступления",
+          "schema": [
+            {"name": "items", "type": "object[]", "description": "Тикеты модерации"},
+            {"name": "page", "type": "integer"},
+            {"name": "pageSize", "type": "integer"},
+            {"name": "total", "type": "integer"},
+            {"name": "totalPages", "type": "integer"},
+            {"name": "hasNext", "type": "boolean"},
+            {"name": "hasPrev", "type": "boolean"}
+          ]
+        }
+      ],
+      "errors": ["unauthorized", "forbidden", "validation-error"]
+    },
+    {
+      "id": "get-moderation-case",
+      "method": "GET",
+      "path": "/api/v2/moderation/cases/:id",
+      "summary": "Получить тикет модерации",
+      "tags": ["Модерация"],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "description": "Идентификатор тикета",
+          "location": "path"
+        }
+      ],
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Тикет с сохранённым снимком объекта",
+          "schema": [{"name": "snapshot", "type": "object", "description": "Данные комментария или метки на момент создания"}]
+        }
+      ],
+      "errors": ["unauthorized", "forbidden", "validation-error", "not-found"]
+    },
+    {
+      "id": "review-moderation-case",
+      "method": "PATCH",
+      "path": "/api/v2/moderation/cases/:id/status",
+      "summary": "Изменить статус тикета",
+      "description": "Администратор переводит тикет в pending, confirmed или rejected (то же, что take/confirm/reject). Для rejected контент скрывается у владельца по gRPC.",
+      "tags": ["Модерация"],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "description": "Идентификатор тикета",
+          "location": "path"
+        }
+      ],
+      "requestBody": {
+        "contentType": "json",
+        "schema": [
+          {
+            "name": "status",
+            "type": "string",
+            "required": true,
+            "description": "Новый статус: pending (взято в работу), confirmed (разрешено), rejected (отклонено)",
+            "enum": ["pending", "confirmed", "rejected"]
+          },
+          {
+            "name": "verdict",
+            "type": "string",
+            "required": false,
+            "description": "Обязателен только для rejected; при confirmed необязателен. Максимум 2000 символов."
+          }
+        ],
+        "example": {"status": "confirmed", "verdict": "Нарушений нет"}
+      },
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Обновлённый тикет"
+        }
+      ],
+      "errors": ["unauthorized", "forbidden", "validation-error", "not-found", "conflict"]
+    },
+    {
+      "id": "take-moderation-case",
+      "method": "POST",
+      "path": "/api/v2/moderation/cases/:id/take",
+      "summary": "Взять тикет на модерацию",
+      "description": "Переводит новый тикет в pending и закрепляет его за администратором. Решение по взятому тикету принимает только взявший. Повторный вызов тем же администратором допустим.",
+      "tags": ["Модерация"],
+      "auth": true,
+      "parameters": [
+        {"name": "id", "type": "integer", "required": true, "description": "Идентификатор тикета", "location": "path"}
+      ],
+      "responses": [
+        {"statusCode": 200, "description": "Тикет в статусе pending"}
+      ],
+      "errors": ["unauthorized", "forbidden", "validation-error", "not-found", "conflict"]
+    },
+    {
+      "id": "confirm-moderation-case",
+      "method": "POST",
+      "path": "/api/v2/moderation/cases/:id/confirm",
+      "summary": "Подтвердить контент",
+      "description": "Контент прошёл модерацию: тикет закрывается в confirmed, объект остаётся активным. Тело запроса и verdict необязательны; при указании verdict — до 2000 символов. Уведомления автору не отправляются.",
+      "tags": ["Модерация"],
+      "auth": true,
+      "parameters": [
+        {"name": "id", "type": "integer", "required": true, "description": "Идентификатор тикета", "location": "path"}
+      ],
+      "requestBody": {
+        "description": "Необязательное тело запроса",
+        "contentType": "json",
+        "schema": [{"name": "verdict", "type": "string", "required": false, "description": "Необязательный комментарий, до 2000 символов"}],
+        "example": {}
+      },
+      "responses": [
+        {"statusCode": 200, "description": "Тикет в статусе confirmed"}
+      ],
+      "errors": ["unauthorized", "forbidden", "validation-error", "not-found", "conflict"]
+    },
+    {
+      "id": "reject-moderation-case",
+      "method": "POST",
+      "path": "/api/v2/moderation/cases/:id/reject",
+      "summary": "Отклонить контент",
+      "description": "Контент не прошёл модерацию: по gRPC метка скрывается в mark-service, комментарий снимается в comment-service, затем тикет закрывается в rejected. JSON-тело содержит обязательный непустой verdict (до 2000 символов). Если сервис-владелец недоступен, отвечает 503, а тикет остаётся открытым — запрос можно повторить. После фиксации rejected сохраняется ожидающее уведомление: воркер публикует moderation.rejected, notification-service отправляет push, smtp-service — письмо moderationRejected автору с текстом verdict. При недоступной Kafka событие остаётся в БД. Для confirmed уведомлений нет.",
+      "tags": ["Модерация"],
+      "auth": true,
+      "parameters": [
+        {"name": "id", "type": "integer", "required": true, "description": "Идентификатор тикета", "location": "path"}
+      ],
+      "requestBody": {
+        "contentType": "json",
+        "schema": [{"name": "verdict", "type": "string", "required": true, "description": "Причина отклонения, от 1 до 2000 символов после удаления пробелов по краям"}],
+        "example": {"verdict": "Содержимое нарушает правила"}
+      },
+      "responses": [
+        {"statusCode": 200, "description": "Тикет в статусе rejected"},
+        {"statusCode": 503, "description": "Сервис-владелец контента недоступен"}
+      ],
+      "errors": ["unauthorized", "forbidden", "validation-error", "not-found", "conflict"]
+    }
+  ]
+}

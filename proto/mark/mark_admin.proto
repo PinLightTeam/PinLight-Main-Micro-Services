@@ -15,6 +15,7 @@ option go_package = "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/markadmin
 service MarkAdminService {
   rpc ListMarks(ListMarksRequest) returns (ListMarksResponse);
   rpc GetMark(GetMarkRequest) returns (Mark);
+  rpc UpdateMarkContent(UpdateMarkContentRequest) returns (Mark);
 
   // SetMarkHidden снимает метку с карты или возвращает обратно.
   // Отвечает меткой в новом состоянии: панель перерисовывает строку
@@ -135,6 +136,12 @@ message ListMarksResponse {
 
 message GetMarkRequest {
   uint32 id = 1;
+}
+
+message UpdateMarkContentRequest {
+  uint32 id = 1;
+  string mark_name = 2;
+  string additional_info = 3;
 }
 
 message SetMarkHiddenRequest {

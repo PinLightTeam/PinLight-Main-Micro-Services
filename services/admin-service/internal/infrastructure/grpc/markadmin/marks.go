@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
 	client "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/markadmin"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/mark"
 )
@@ -50,6 +51,14 @@ func (m *Marks) List(ctx context.Context, params mark.ListParams) (mark.Page, er
 
 func (m *Marks) Get(ctx context.Context, id uint) (mark.Mark, error) {
 	item, err := m.client.GetMark(ctx, id)
+	if err != nil {
+		return mark.Mark{}, wrapMarkErr(err, id)
+	}
+	return toMarkDomain(item), nil
+}
+
+func (m *Marks) Edit(ctx context.Context, id uint, name, description string) (mark.Mark, error) {
+	item, err := m.client.UpdateMarkContent(ctx, id, name, description)
 	if err != nil {
 		return mark.Mark{}, wrapMarkErr(err, id)
 	}
@@ -142,6 +151,8 @@ func wrapMarkErr(err error, id uint) error {
 		return mark.ErrDeleted(id)
 	case errors.Is(err, client.ErrServiceUnavailable):
 		return mark.ErrMarkUnavailable(err)
+	case errors.Is(err, client.ErrInvalidRequest):
+		return apperror.NewFieldValidationError("markName", err.Error(), "value_error", nil)
 	default:
 		return err
 	}

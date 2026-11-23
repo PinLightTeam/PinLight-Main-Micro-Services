@@ -10,6 +10,7 @@ import (
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/domain/comment/reaction"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
 )
 
 // Интеграционный тест обезличивания на настоящем Postgres.
@@ -62,4 +63,23 @@ func TestIntegrationEraseUser(t *testing.T) {
 	assert.EqualValues(t, 1, otherLikes)
 
 	require.NoError(t, repo.EraseUser(ctx, victim), "повторная доставка события")
+}
+
+func TestIntegrationRemovedCommentNotInPublicList(t *testing.T) {
+	db := dbtest.Open(t, "rtm_comments")
+	tx := db.Begin()
+	require.NoError(t, tx.Error)
+	t.Cleanup(func() { require.NoError(t, tx.Rollback().Error) })
+	entity := uint(900_000_000 + rand.IntN(1_000_000))
+	item := &comment.Comment{UserID: 1, Username: "test", Content: "test", EntityType: comment.EntityMark, EntityID: entity}
+	require.NoError(t, tx.Create(item).Error)
+	repo := NewPgCommentRepository(tx, zap.NewNop())
+	filter := comment.CommentFilter{Entity: string(comment.EntityMark), EntityID: entity, Limit: 10}
+	items, _, err := repo.GetComments(context.Background(), filter)
+	require.NoError(t, err)
+	require.Len(t, items, 1)
+	require.NoError(t, tx.Model(item).Updates(map[string]any{"status": comment.CommentRemoved, "content": comment.ModeratorDeletedContent}).Error)
+	items, _, err = repo.GetComments(context.Background(), filter)
+	require.NoError(t, err)
+	require.Empty(t, items)
 }

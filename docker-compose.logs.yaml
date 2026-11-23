@@ -80,7 +80,7 @@ services:
       GF_USERS_ALLOW_SIGN_UP: "false"
     volumes:
       - grafana_data:/var/lib/grafana
-      # Источники (Prometheus, Loki) и дашборд «RTM · Сервисы» — из репозитория:
+      # Источники (Prometheus, Loki) и дашборд «PinLight · Сервисы» — из репозитория:
       # ссылки «Открыть в Grafana» в админке ведут на их uid.
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro

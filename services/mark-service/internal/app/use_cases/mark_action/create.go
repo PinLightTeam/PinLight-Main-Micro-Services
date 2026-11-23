@@ -2,6 +2,7 @@ package mark_action
 
 import (
 	"context"
+	"encoding/json"
 	"strconv"
 	"time"
 
@@ -107,6 +108,36 @@ func (h *CreateMarkHandler) publishCreated(ctx context.Context, obj *mark.Mark, 
 		MarkName:       obj.MarkName,
 		AdditionalInfo: obj.AdditionalInfo,
 		IsEnded:        obj.IsEnded,
+	}
+	snapshot, err := json.Marshal(struct {
+		MarkName       string      `json:"markName"`
+		AdditionalInfo *string     `json:"additionalInfo,omitempty"`
+		Kind           mark.Kind   `json:"kind"`
+		CategoryID     uint        `json:"categoryId"`
+		CategoryName   string      `json:"categoryName"`
+		Coordinates    []float64   `json:"coordinates"`
+		Geohash        string      `json:"geohash"`
+		StartAt        time.Time   `json:"startAt"`
+		EndAt          time.Time   `json:"endAt"`
+		Photos         interface{} `json:"photos"`
+		IsEnded        bool        `json:"isEnded"`
+	}{
+		MarkName:       obj.MarkName,
+		AdditionalInfo: obj.AdditionalInfo,
+		Kind:           obj.Kind,
+		CategoryID:     obj.CategoryID,
+		CategoryName:   obj.Category.CategoryName,
+		Coordinates:    []float64{obj.Geom.X(), obj.Geom.Y()},
+		Geohash:        obj.Geohash,
+		StartAt:        obj.StartAt,
+		EndAt:          obj.EndAt,
+		Photos:         obj.Photos,
+		IsEnded:        obj.IsEnded,
+	})
+	if err != nil {
+		h.logger.Error("marshal mark moderation snapshot failed", zap.Uint("mark_id", obj.ID), zap.Error(err))
+	} else {
+		payload.ModerationSnapshot = snapshot
 	}
 
 	now := time.Now()

@@ -13,11 +13,11 @@ on:
   workflow_dispatch:
     inputs:
       service:
-        description: 'Какой сервис собрать (all — все шесть)'
+        description: 'Какой сервис собрать (all — все сервисы)'
         required: true
         default: all
         type: choice
-        options: [all, mark-service, comment-service, feedback-service, gamification-service, smtp-service, social-service, notification-service, admin-service]
+        options: [all, mark-service, comment-service, feedback-service, gamification-service, smtp-service, social-service, notification-service, admin-service, moderation-service]
       tag:
         description: 'Дополнительный тег помимо latest и SHA'
         required: false
@@ -45,7 +45,7 @@ jobs:
       - id: pick
         shell: bash
         run: |
-          ALL='["mark-service","comment-service","feedback-service","gamification-service","smtp-service","social-service","notification-service","admin-service"]'
+          ALL='["mark-service","comment-service","feedback-service","gamification-service","smtp-service","social-service","notification-service","admin-service","moderation-service"]'
 
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             if [ "${{ inputs.service }}" = "all" ]; then

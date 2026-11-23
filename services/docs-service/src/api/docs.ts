@@ -1,4 +1,4 @@
-import type { ServiceIndex, ServiceMeta, HttpDocs, SocketIODocs, KafkaDocs, GrpcDocs, Protocol, SharedError, SharedPagination, SharedSchema } from '@/types'
+import type { ServiceIndex, ServiceMeta, HttpDocs, SocketIODocs, KafkaDocs, GrpcDocs, Protocol, SharedError, SharedPagination, SharedSchema, InfraDocs } from '@/types'
 
 const BASE = import.meta.env.BASE_URL + 'docs-data'
 
@@ -48,4 +48,8 @@ export function fetchSharedPagination(): Promise<{ pagination: Record<string, Sh
 
 export function fetchSharedSchemas(): Promise<{ schemas: Record<string, SharedSchema> }> {
   return fetchJson('/shared/schemas.json')
+}
+
+export function fetchInfrastructure(): Promise<InfraDocs> {
+  return fetchJson('/infrastructure.json')
 }

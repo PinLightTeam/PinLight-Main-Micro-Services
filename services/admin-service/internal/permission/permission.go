@@ -6,7 +6,8 @@ import "github.com/RealTimeMap/RealTimeMap-backend/pkg/rbac"
 const Service = "admin-service"
 
 const (
-	UserRead = "admin.user.read"
+	UserRead   = "admin.user.read"
+	UserManage = "admin.user.manage"
 	// Категории меток: чтение отдельно от управления, потому что
 	// список нужен и для фильтров, а правка — только администратору.
 	CategoryRead   = "admin.category.read"
@@ -15,10 +16,18 @@ const (
 	// а снимать метки с карты и удалять их доверено не всем.
 	MarkRead     = "admin.mark.read"
 	MarkModerate = "admin.mark.moderate"
+	MarkManage   = "admin.mark.manage"
 	// Комментарии: чтение отдельно от модерации — ленту под меткой
 	// смотрят многие, а снимать комментарии доверено не всем.
 	CommentRead     = "admin.comment.read"
 	CommentModerate = "admin.comment.moderate"
+	// Модерация: тикеты. Назначение отдельно от просмотра — отдавать тикет
+	// конкретному модератору доверено не всем.
+	ModerationRead     = "admin.moderation.read"
+	ModerationAssign   = "admin.moderation.assign"
+	ModerationReassign = "admin.moderation.reassign"
+	ModerationTake     = "admin.moderation.take"
+	ModerationReview   = "admin.moderation.review"
 	// Достопримечательности: чтение отдельно от управления — справочник
 	// виден всем, кто открывает раздел, а наполнять карту доверено не всем.
 	AttractionRead   = "admin.attraction.read"
@@ -47,6 +56,7 @@ var Sections = map[string]string{
 	"category":     "Категории меток",
 	"mark":         "Метки",
 	"comment":      "Комментарии",
+	"moderation":   "Модерация",
 	"attraction":   "Достопримечательности",
 	"notification": "Push-уведомления",
 	"monitoring":   "Мониторинг",
@@ -56,12 +66,19 @@ var Sections = map[string]string{
 
 var All = []rbac.Permission{
 	{Code: UserRead, Description: "Админ-панель: список и карточка пользователей (данные, бан, сессии)"},
+	{Code: UserManage, Description: "Админ-панель: изменение данных профиля пользователя"},
 	{Code: CategoryRead, Description: "Админ-панель: просмотр категорий меток"},
 	{Code: CategoryManage, Description: "Админ-панель: создание, изменение и удаление категорий меток"},
 	{Code: MarkRead, Description: "Админ-панель: список и карточка публичных меток"},
 	{Code: MarkModerate, Description: "Админ-панель: скрытие, удаление и восстановление меток"},
+	{Code: MarkManage, Description: "Админ-панель: изменение названия и описания метки"},
 	{Code: CommentRead, Description: "Админ-панель: просмотр комментариев под метками"},
 	{Code: CommentModerate, Description: "Админ-панель: снятие и восстановление комментариев"},
+	{Code: ModerationRead, Description: "Админ-панель: просмотр тикетов модерации"},
+	{Code: ModerationAssign, Description: "Админ-панель: назначение тикета модератору"},
+	{Code: ModerationReassign, Description: "Админ-панель: переназначение тикета младшего модератора"},
+	{Code: ModerationTake, Description: "Админ-панель: взять тикет в работу"},
+	{Code: ModerationReview, Description: "Админ-панель: принятие решения по тикету"},
 	{Code: AttractionRead, Description: "Админ-панель: справочник достопримечательностей"},
 	{Code: AttractionManage, Description: "Админ-панель: создание, изменение и удаление достопримечательностей"},
 	{Code: NotificationSend, Description: "Админ-панель: отправка push-уведомлений пользователю и рассылка всем"},

@@ -1,0 +1,57 @@
+{
+  "topics": [
+    {
+      "id": "moderation-rejected-events", "name": "moderation-service.events",
+      "summary": "moderation.rejected — уведомить автора об отклонении",
+      "description": "Публикуется только после фиксации rejected и деактивации контента по gRPC. notification_pending хранится в том же case и переживает сбой Kafka; воркер повторяет публикацию. Конверт имеет стабильный id moderation.rejected:<caseId>. Доставка at-least-once. В событии нет email, снимка контента и личностей заявителей. Для confirmed события и уведомлений нет.",
+      "producers": ["moderation-service"], "consumers": ["notification-service", "smtp-service"], "partitionKey": "authorId",
+      "schema": [
+        {"name": "id", "type": "string", "required": true}, {"name": "type", "type": "string", "required": true, "description": "moderation.rejected"},
+        {"name": "timestamp", "type": "string", "required": true},
+        {"name": "payload", "type": "object", "required": true, "children": [
+          {"name": "caseId", "type": "integer", "required": true}, {"name": "entityType", "type": "string", "required": true, "enum": ["mark", "comment"]},
+          {"name": "entityId", "type": "integer", "required": true}, {"name": "authorId", "type": "integer", "required": true}, {"name": "verdict", "type": "string", "required": true}
+        ]}
+      ],
+      "example": {"id": "moderation.rejected:12", "type": "moderation.rejected", "timestamp": "2026-11-22T10:00:00Z", "payload": {"caseId": 12, "entityType": "mark", "entityId": 42, "authorId": 7, "verdict": "Нарушение правил"}}
+    },
+    {
+      "id": "moderation-comment-events",
+      "name": "comment-service.events",
+      "summary": "Входящие события комментариев для очереди модерации",
+      "description": "moderation-service обрабатывает только comment.created и добавляет запись в moderation_queue (0 жалоб). Повтор создания той же сущности не дублирует очередь. Снимок содержит payload комментария. Case создаётся только при ручном взятии. comment.updated и comment.deleted игнорируются.",
+      "producers": ["comment-service"],
+      "consumers": ["moderation-service"],
+      "partitionKey": "user_id",
+      "schema": [
+        {"name": "id", "type": "string", "required": true, "description": "UUID события; очередь дедуплицируется по типу и ID записи"},
+        {"name": "type", "type": "string", "required": true, "description": "comment.created"},
+        {"name": "payload", "type": "object", "required": true, "description": "Поля нового комментария"}
+      ]
+    },
+    {
+      "id": "moderation-mark-events",
+      "name": "mark-service.events",
+      "summary": "Входящие события меток для очереди модерации",
+      "description": "moderation-service добавляет новые метки в moderation_queue, без создания case и без увеличения числа жалоб. Уникальность очереди — entityType + entityId. Помимо основных полей событие несёт moderationSnapshot с описанием, координатами, временем и фотографиями. Также читается исторический топик mark_action-service.events.",
+      "producers": ["mark-service"],
+      "consumers": ["moderation-service"],
+      "partitionKey": "ownerId",
+      "schema": [
+        {"name": "id", "type": "string", "required": true, "description": "UUID события; очередь дедуплицируется по типу и ID записи"},
+        {"name": "type", "type": "string", "required": true, "description": "markCreated или mark.created"},
+        {
+          "name": "payload",
+          "type": "object",
+          "required": true,
+          "description": "Поля метки и снимок для модерации",
+          "children": [
+            {"name": "id", "type": "integer", "required": true, "description": "ID метки"},
+            {"name": "ownerId", "type": "integer", "required": true, "description": "ID автора"},
+            {"name": "moderationSnapshot", "type": "object", "required": true, "description": "Название, описание, категория, координаты, сроки и фотографии метки"}
+          ]
+        }
+      ]
+    }
+  ]
+}

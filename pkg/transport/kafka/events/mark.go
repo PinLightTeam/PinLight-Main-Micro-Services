@@ -1,5 +1,7 @@
 package events
 
+import "encoding/json"
+
 const (
 	MarkCreated = "markCreated"
 	MarkUpdated = "markUpdated"
@@ -40,12 +42,13 @@ type MarkEvent struct {
 }
 
 type MarkPayload struct {
-	MarkID         int     `json:"id"`
-	CategoryID     int     `json:"categoryId"`
-	OwnerID        int     `json:"ownerId"`
-	MarkName       string  `json:"markName"`
-	AdditionalInfo *string `json:"additionalInfo"`
-	IsEnded        bool    `json:"isEnded"`
+	MarkID             int             `json:"id"`
+	CategoryID         int             `json:"categoryId"`
+	OwnerID            int             `json:"ownerId"`
+	MarkName           string          `json:"markName"`
+	AdditionalInfo     *string         `json:"additionalInfo"`
+	IsEnded            bool            `json:"isEnded"`
+	ModerationSnapshot json.RawMessage `json:"moderationSnapshot,omitempty"`
 }
 
 func NewMarkPayload(markID int, categoryID int, ownerID int, markName string, additionalInfo *string) MarkPayload {

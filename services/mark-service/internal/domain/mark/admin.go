@@ -38,10 +38,10 @@ type AdminSort struct {
 // передать плейсхолдером, поэтому единственный безопасный путь — сверка
 // с заранее известным набором.
 var AdminSortFields = map[string]string{
-	"category":  "category_name",
-	"author":    "marks.user_name",
-	"likes":     "likes_total",
-	"shares":    "marks.shared_count",
+	"category": "category_name",
+	"author":   "marks.user_name",
+	"likes":    "likes_total",
+	"shares":   "marks.shared_count",
 	// Сортировка по статусу — по сроку показа, а не по колонке is_ended:
 	// по ней почти все строки равны и порядок получался случайным.
 	"status":    "marks.end_at",
@@ -94,6 +94,7 @@ type AdminRepository interface {
 	// GetForAdmin — одна метка со счётчиками. Удалённую тоже отдаёт:
 	// иначе после удаления панель не смогла бы показать, что восстановить.
 	GetForAdmin(ctx context.Context, id uint) (*AdminMark, error)
+	UpdateContent(ctx context.Context, id uint, name, description string) error
 	// SetHidden снимает метку с карты или возвращает её обратно.
 	SetHidden(ctx context.Context, id uint, hidden bool) error
 	// SoftDelete убирает метку из всех выборок, сохраняя данные:

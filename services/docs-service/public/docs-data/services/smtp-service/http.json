@@ -98,8 +98,7 @@
       "errors": [
         "unauthorized",
         "forbidden",
-        "validation-error",
-        "internal-error"
+        "validation-error"
       ]
     },
     {
@@ -274,7 +273,7 @@
                 "id": "3f2504e0-4f89-11d3-9a0c-0305e82c3301",
                 "status": "sent",
                 "to": "user@example.com",
-                "subject": "Добро пожаловать в RealTimeMap, john_doe!",
+                "subject": "Добро пожаловать в PinLight, john_doe!",
                 "templateId": "welcome",
                 "attempt": 1,
                 "max_attempt": 5,
@@ -292,8 +291,7 @@
       "errors": [
         "unauthorized",
         "forbidden",
-        "validation-error",
-        "internal-error"
+        "validation-error"
       ]
     },
     {
@@ -412,7 +410,7 @@
             "id": "3f2504e0-4f89-11d3-9a0c-0305e82c3301",
             "status": "failed",
             "to": "user@example.com",
-            "subject": "Добро пожаловать в RealTimeMap, john_doe!",
+            "subject": "Добро пожаловать в PinLight, john_doe!",
             "templateId": "welcome",
             "attempt": 5,
             "max_attempt": 5,
@@ -427,8 +425,7 @@
       "errors": [
         "unauthorized",
         "forbidden",
-        "not-found",
-        "internal-error"
+        "not-found"
       ]
     },
     {
@@ -552,8 +549,7 @@
       "errors": [
         "unauthorized",
         "forbidden",
-        "not-found",
-        "internal-error"
+        "not-found"
       ]
     },
     {

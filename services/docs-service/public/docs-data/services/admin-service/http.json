@@ -1,6 +1,213 @@
 {
   "endpoints": [
     {
+      "id": "admin-health", "method": "GET", "path": "/admin/health",
+      "summary": "Проверка состояния сервиса", "tags": ["Сервис"], "auth": false,
+      "responses": [{"statusCode": 200, "description": "Сервис работоспособен"}, {"statusCode": 503, "description": "Зависимость недоступна"}]
+    },
+    {
+      "id": "admin-user-card", "method": "GET", "path": "/api/v2/admin/users/{id}/card",
+      "summary": "Карточка пользователя со статистикой",
+      "description": "Требуется admin.user.read. Возвращает данные пользователя, бан, сессии, статистику, прогресс и активность. При отсутствии источника прогресс может быть null; stats.stubbed перечисляет недоступные показатели.",
+      "tags": ["Пользователи"], "auth": true,
+      "parameters": [
+        {"name": "id", "type": "integer", "required": true, "description": "ID пользователя", "location": "path"},
+        {"name": "activityDays", "type": "integer", "required": false, "description": "Глубина истории активности: 1–365 дней, по умолчанию 30", "location": "query"}
+      ],
+      "responses": [{"statusCode": 200, "description": "Карточка", "schema": [
+        {"name": "user", "type": "object"}, {"name": "ban", "type": "object"},
+        {"name": "sessions", "type": "array"}, {"name": "stats", "type": "object"},
+        {"name": "progress", "type": "object"}, {"name": "markActivity", "type": "array"}
+      ]}],
+      "errors": ["validation-error", "unauthorized", "forbidden", "not-found"]
+    },
+    {
+      "id": "admin-categories-list", "method": "GET", "path": "/api/v2/admin/categories",
+      "summary": "Список категорий", "description": "Требуется admin.category.read. Без фильтров возвращает справочник категорий.",
+      "tags": ["Категории"], "auth": true,
+      "parameters": [
+        {"name": "search", "type": "string", "required": false, "description": "Поиск по названию, до 64 символов", "location": "query"},
+        {"name": "limit", "type": "integer", "required": false, "description": "Максимальное число результатов, 1–100", "location": "query"}
+      ],
+      "responses": [{"statusCode": 200, "description": "Массив категорий: id, categoryName, color, icon, isActive"}],
+      "errors": ["validation-error", "unauthorized", "forbidden"]
+    },
+    {
+      "id": "admin-categories-get", "method": "GET", "path": "/api/v2/admin/categories/{id}",
+      "summary": "Получить категорию", "description": "Требуется admin.category.read.",
+      "tags": ["Категории"], "auth": true,
+      "parameters": [{"name": "id", "type": "integer", "required": true, "description": "ID категории", "location": "path"}],
+      "responses": [{"statusCode": 200, "description": "Категория: id, categoryName, color, icon, isActive"}],
+      "errors": ["validation-error", "unauthorized", "forbidden", "not-found"]
+    },
+    {
+      "id": "admin-categories-create", "method": "POST", "path": "/api/v2/admin/categories",
+      "summary": "Создать категорию", "description": "Требуется admin.category.manage.",
+      "tags": ["Категории"], "auth": true,
+      "requestBody": {"contentType": "json", "schema": [
+        {"name": "categoryName", "type": "string", "required": true, "description": "Название, до 64 символов"},
+        {"name": "color", "type": "string", "required": true, "description": "Цвет в hex-формате"},
+        {"name": "icon", "type": "string", "required": false, "description": "Иконка, до 128 символов"}
+      ], "example": {"categoryName": "Парки", "color": "#00aa55", "icon": "park"}},
+      "responses": [{"statusCode": 201, "description": "Созданная категория"}],
+      "errors": ["validation-error", "unauthorized", "forbidden", "conflict"]
+    },
+    {
+      "id": "admin-categories-update", "method": "PATCH", "path": "/api/v2/admin/categories/{id}",
+      "summary": "Изменить категорию", "description": "Требуется admin.category.manage. Передаются только изменяемые поля.",
+      "tags": ["Категории"], "auth": true,
+      "parameters": [{"name": "id", "type": "integer", "required": true, "description": "ID категории", "location": "path"}],
+      "requestBody": {"contentType": "json", "schema": [
+        {"name": "categoryName", "type": "string", "required": false, "description": "До 64 символов"},
+        {"name": "color", "type": "string", "required": false, "description": "Цвет в hex-формате"},
+        {"name": "icon", "type": "string", "required": false, "description": "До 128 символов"},
+        {"name": "isActive", "type": "boolean", "required": false, "description": "Активность категории"}
+      ], "example": {"isActive": false}},
+      "responses": [{"statusCode": 200, "description": "Обновлённая категория"}],
+      "errors": ["validation-error", "unauthorized", "forbidden", "not-found"]
+    },
+    {
+      "id": "admin-categories-delete", "method": "DELETE", "path": "/api/v2/admin/categories/{id}",
+      "summary": "Удалить категорию", "description": "Требуется admin.category.manage.",
+      "tags": ["Категории"], "auth": true,
+      "parameters": [{"name": "id", "type": "integer", "required": true, "description": "ID категории", "location": "path"}],
+      "responses": [{"statusCode": 204, "description": "Категория удалена"}],
+      "errors": ["validation-error", "unauthorized", "forbidden", "not-found", "conflict"]
+    },
+    {
+      "id": "admin-attractions-list", "method": "GET", "path": "/api/v2/admin/attractions",
+      "summary": "Список достопримечательностей", "description": "Требуется admin.attraction.read. Список содержит количество слайдов без их содержимого.",
+      "tags": ["Достопримечательности"], "auth": true,
+      "parameters": [
+        {"name": "page", "type": "integer", "required": false, "description": "Страница, начиная с 1", "location": "query"},
+        {"name": "pageSize", "type": "integer", "required": false, "description": "Размер страницы до 100", "location": "query"},
+        {"name": "search", "type": "string", "required": false, "description": "Поиск, до 128 символов", "location": "query"},
+        {"name": "city", "type": "string", "required": false, "description": "Город, до 128 символов", "location": "query"},
+        {"name": "category", "type": "string", "required": false, "description": "Категория, до 128 символов", "location": "query"},
+        {"name": "status", "type": "string", "required": false, "description": "draft, published или archived", "location": "query"},
+        {"name": "sortBy", "type": "string", "required": false, "description": "name, city, category, status, slides, createdAt или updatedAt", "location": "query"},
+        {"name": "sortDesc", "type": "boolean", "required": false, "description": "Сортировка по убыванию", "location": "query"}
+      ],
+      "responses": [{"statusCode": 200, "description": "Страница достопримечательностей"}],
+      "errors": ["validation-error", "unauthorized", "forbidden"]
+    },
+    {
+      "id": "admin-attractions-get", "method": "GET", "path": "/api/v2/admin/attractions/{id}",
+      "summary": "Получить достопримечательность", "description": "Требуется admin.attraction.read. Возвращает карточку со слайдами и их блоками.",
+      "tags": ["Достопримечательности"], "auth": true,
+      "parameters": [{"name": "id", "type": "string", "required": true, "description": "UUID v4", "location": "path"}],
+      "responses": [{"statusCode": 200, "description": "Карточка достопримечательности"}],
+      "errors": ["validation-error", "unauthorized", "forbidden", "not-found"]
+    },
+    {
+      "id": "admin-attractions-create", "method": "POST", "path": "/api/v2/admin/attractions",
+      "summary": "Создать достопримечательность", "description": "Требуется admin.attraction.manage. Каждый блок слайда содержит JSON-объект content.",
+      "tags": ["Достопримечательности"], "auth": true,
+      "requestBody": {"contentType": "json", "schema": [
+        {"name": "slug", "type": "string", "required": true, "description": "До 255 символов"},
+        {"name": "name", "type": "string", "required": true, "description": "До 255 символов"},
+        {"name": "city", "type": "string", "required": true, "description": "До 128 символов"},
+        {"name": "category", "type": "string", "required": true, "description": "До 128 символов"},
+        {"name": "publish", "type": "boolean", "required": false, "description": "Опубликовать сразу"},
+        {"name": "latitude", "type": "number", "required": false, "description": "Широта от -90 до 90"},
+        {"name": "longitude", "type": "number", "required": false, "description": "Долгота от -180 до 180"},
+        {"name": "slides", "type": "array", "required": false, "description": "Слайды: position, durationMs (не менее 1), blocks; блок: position, blockType (attribute или static), content (объект)"}
+      ], "example": {"slug": "park", "name": "Парк", "city": "Москва", "category": "Парки", "latitude": 55.75, "longitude": 37.62, "publish": false, "slides": []}},
+      "responses": [{"statusCode": 201, "description": "Созданная карточка"}],
+      "errors": ["validation-error", "unauthorized", "forbidden", "conflict"]
+    },
+    {
+      "id": "admin-attractions-update", "method": "PATCH", "path": "/api/v2/admin/attractions/{id}",
+      "summary": "Изменить достопримечательность", "description": "Требуется admin.attraction.manage. Неуказанные поля сохраняются; replaceSlides=true заменяет слайды, в том числе пустым списком.",
+      "tags": ["Достопримечательности"], "auth": true,
+      "parameters": [{"name": "id", "type": "string", "required": true, "description": "UUID v4", "location": "path"}],
+      "requestBody": {"contentType": "json", "schema": [
+        {"name": "slug", "type": "string", "required": false, "description": "До 255 символов"},
+        {"name": "name", "type": "string", "required": false, "description": "До 255 символов"},
+        {"name": "city", "type": "string", "required": false, "description": "До 128 символов"},
+        {"name": "category", "type": "string", "required": false, "description": "До 128 символов"},
+        {"name": "status", "type": "string", "required": false, "enum": ["draft", "published", "archived"]},
+        {"name": "latitude", "type": "number", "required": false, "description": "От -90 до 90"},
+        {"name": "longitude", "type": "number", "required": false, "description": "От -180 до 180"},
+        {"name": "replaceSlides", "type": "boolean", "required": false, "description": "Заменить слайды"},
+        {"name": "slides", "type": "array", "required": false, "description": "Новый список слайдов"}
+      ], "example": {"status": "published"}},
+      "responses": [{"statusCode": 200, "description": "Обновлённая карточка"}],
+      "errors": ["validation-error", "unauthorized", "forbidden", "not-found", "conflict"]
+    },
+    {
+      "id": "admin-attractions-delete", "method": "DELETE", "path": "/api/v2/admin/attractions/{id}",
+      "summary": "Удалить достопримечательность", "description": "Требуется admin.attraction.manage.",
+      "tags": ["Достопримечательности"], "auth": true,
+      "parameters": [{"name": "id", "type": "string", "required": true, "description": "UUID v4", "location": "path"}],
+      "responses": [{"statusCode": 204, "description": "Достопримечательность удалена"}],
+      "errors": ["validation-error", "unauthorized", "forbidden", "not-found"]
+    },
+    {
+      "id": "admin-monitoring-prometheus-query", "method": "GET", "path": "/api/v2/admin/monitoring/prometheus/api/v1/query",
+      "summary": "Мгновенный запрос Prometheus", "description": "Требуется admin.monitoring.read. Доступен при настроенном Prometheus; параметры и ответ передаются источнику без изменения.",
+      "tags": ["Мониторинг"], "auth": true,
+      "parameters": [{"name": "query", "type": "string", "required": true, "description": "Выражение PromQL", "location": "query"}, {"name": "time", "type": "string", "required": false, "description": "Время вычисления", "location": "query"}],
+      "responses": [{"statusCode": 200, "description": "Ответ Prometheus"}, {"statusCode": 503, "description": "Источник недоступен"}],
+      "errors": ["unauthorized", "forbidden"]
+    },
+    {
+      "id": "admin-monitoring-prometheus-query-range", "method": "GET", "path": "/api/v2/admin/monitoring/prometheus/api/v1/query_range",
+      "summary": "Интервальный запрос Prometheus", "description": "Требуется admin.monitoring.read. Доступен при настроенном Prometheus.",
+      "tags": ["Мониторинг"], "auth": true,
+      "parameters": [
+        {"name": "query", "type": "string", "required": true, "description": "Выражение PromQL", "location": "query"},
+        {"name": "start", "type": "string", "required": true, "description": "Начало интервала", "location": "query"},
+        {"name": "end", "type": "string", "required": true, "description": "Конец интервала", "location": "query"},
+        {"name": "step", "type": "string", "required": true, "description": "Шаг вычисления", "location": "query"}
+      ],
+      "responses": [{"statusCode": 200, "description": "Ответ Prometheus"}, {"statusCode": 503, "description": "Источник недоступен"}],
+      "errors": ["unauthorized", "forbidden"]
+    },
+    {
+      "id": "admin-monitoring-loki-query-range", "method": "GET", "path": "/api/v2/admin/monitoring/loki/loki/api/v1/query_range",
+      "summary": "Запрос логов Loki", "description": "Требуется admin.monitoring.read. Доступен при настроенном Loki; limit ограничен 500 строками.",
+      "tags": ["Мониторинг"], "auth": true,
+      "parameters": [
+        {"name": "query", "type": "string", "required": true, "description": "Выражение LogQL", "location": "query"},
+        {"name": "start", "type": "string", "required": false, "description": "Начало интервала", "location": "query"},
+        {"name": "end", "type": "string", "required": false, "description": "Конец интервала", "location": "query"},
+        {"name": "limit", "type": "integer", "required": false, "description": "Не более 500 строк", "location": "query"},
+        {"name": "direction", "type": "string", "required": false, "description": "Порядок выборки", "location": "query"}
+      ],
+      "responses": [{"statusCode": 200, "description": "Ответ Loki"}, {"statusCode": 503, "description": "Источник недоступен"}],
+      "errors": ["unauthorized", "forbidden"]
+    },
+    {
+      "id": "admin-moderation-queue",
+      "method": "GET", "path": "/api/v2/admin/moderation/queue",
+      "summary": "Очередь новых записей и жалоб",
+      "description": "Право admin.moderation.read. Порядок: reportsCount DESC, createdAt ASC, id ASC. Только невзятые записи; авторы жалоб не выдаются. Идентификатор относится к очереди, не к cases.",
+      "tags": ["Модерация"], "auth": true,
+      "parameters": [
+        {"name": "page", "type": "integer", "required": false, "description": "Страница с 1", "location": "query"},
+        {"name": "pageSize", "type": "integer", "required": false, "description": "Размер страницы до 200; ограничение moderation-service — 100", "location": "query"},
+        {"name": "entityType", "type": "string", "required": false, "description": "mark или comment", "location": "query"}
+      ],
+      "responses": [{"statusCode": 200, "description": "Страница очереди", "schema": [
+        {"name": "items", "type": "object[]", "children": [
+          {"name": "id", "type": "integer"}, {"name": "entityType", "type": "string"}, {"name": "entityId", "type": "integer"},
+          {"name": "authorId", "type": "integer"}, {"name": "snapshot", "type": "string", "description": "JSON-снимок"},
+          {"name": "reportsCount", "type": "integer"}, {"name": "createdAt", "type": "string"}
+        ]}, {"name": "total", "type": "integer"}, {"name": "page", "type": "integer"}, {"name": "pageSize", "type": "integer"}
+      ]}], "errors": ["validation-error", "unauthorized", "forbidden"]
+    },
+    {
+      "id": "admin-moderation-queue-take",
+      "method": "POST", "path": "/api/v2/admin/moderation/queue/:id/take",
+      "summary": "Взять запись из очереди",
+      "description": "Право admin.moderation.take. Текущий пользователь берётся из gateway-заголовков, moderation-service проверяет роль по auth gRPC. Атомарно создаёт pending case и закрепляет за модератором. Повторное или конкурентное взятие — 409. Ответ содержит ID созданного case; панель открывает его карточку.",
+      "tags": ["Модерация"], "auth": true,
+      "parameters": [{"name": "id", "type": "integer", "required": true, "description": "ID записи очереди", "location": "path"}],
+      "responses": [{"statusCode": 200, "description": "Созданный case в pending"}],
+      "errors": ["validation-error", "unauthorized", "forbidden", "not-found", "conflict"]
+    },
+    {
       "id": "admin-me",
       "method": "GET",
       "path": "/api/v2/admin/me",
@@ -2091,6 +2298,500 @@
               "type": "integer",
               "required": true,
               "description": "Прямые ответы, вместе с удалёнными: ветка показывается целиком"
+            },
+            {
+              "name": "createdAt",
+              "type": "string",
+              "required": false,
+              "description": "Дата создания (RFC3339, UTC)"
+            },
+            {
+              "name": "updatedAt",
+              "type": "string",
+              "required": false,
+              "description": "Дата изменения (RFC3339, UTC)"
+            }
+          ]
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
+        "not-found",
+        "conflict"
+      ]
+    },
+    {
+      "id": "admin-moderation-cases-list",
+      "method": "GET",
+      "path": "/api/v2/admin/moderation/cases",
+      "summary": "Тикеты модерации",
+      "description": "Список тикетов модерации. admin-service данных не хранит — ходит в moderation-service по gRPC. Требует право admin.moderation.read, иначе 403.",
+      "tags": [
+        "Модерация"
+      ],
+      "auth": true,
+      "pagination": "page",
+      "parameters": [
+        {
+          "name": "page",
+          "type": "integer",
+          "required": false,
+          "description": "Страница, с единицы",
+          "location": "query"
+        },
+        {
+          "name": "pageSize",
+          "type": "integer",
+          "required": false,
+          "description": "Размер страницы, до 200",
+          "location": "query"
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "required": false,
+          "description": "Фильтр по состоянию",
+          "location": "query",
+          "enum": [
+            "new",
+            "pending",
+            "rejected",
+            "confirmed"
+          ]
+        },
+        {
+          "name": "entityType",
+          "type": "string",
+          "required": false,
+          "description": "Фильтр по типу объекта",
+          "location": "query",
+          "enum": [
+            "mark",
+            "comment"
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Страница тикетов",
+          "schema": [
+            {
+              "name": "items",
+              "type": "array",
+              "required": true,
+              "description": "Тикеты",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID тикета"
+                },
+                {
+                  "name": "entityType",
+                  "type": "string",
+                  "required": true,
+                  "description": "Тип объекта жалобы",
+                  "enum": [
+                    "mark",
+                    "comment"
+                  ]
+                },
+                {
+                  "name": "entityId",
+                  "type": "integer",
+                  "required": true,
+                  "description": "ID объекта"
+                },
+                {
+                  "name": "authorId",
+                  "type": "integer",
+                  "required": true,
+                  "description": "Автор объекта"
+                },
+                {
+                  "name": "snapshot",
+                  "type": "string",
+                  "required": true,
+                  "description": "JSON объекта на момент создания тикета"
+                },
+                {
+                  "name": "status",
+                  "type": "string",
+                  "required": true,
+                  "description": "Состояние тикета",
+                  "enum": [
+                    "new",
+                    "pending",
+                    "rejected",
+                    "confirmed"
+                  ]
+                },
+                {
+                  "name": "type",
+                  "type": "string",
+                  "required": true,
+                  "description": "Кто принял последнее решение",
+                  "enum": [
+                    "system",
+                    "moderator"
+                  ]
+                },
+                {
+                  "name": "moderatorId",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Кому назначен тикет; null, если не назначен"
+                },
+                {
+                  "name": "createdAt",
+                  "type": "string",
+                  "required": false,
+                  "description": "Дата создания (RFC3339, UTC)"
+                },
+                {
+                  "name": "updatedAt",
+                  "type": "string",
+                  "required": false,
+                  "description": "Дата изменения (RFC3339, UTC)"
+                }
+              ]
+            },
+            {
+              "name": "total",
+              "type": "integer",
+              "required": true,
+              "description": "Всего по фильтру"
+            },
+            {
+              "name": "page",
+              "type": "integer",
+              "required": true,
+              "description": "Номер страницы"
+            },
+            {
+              "name": "pageSize",
+              "type": "integer",
+              "required": true,
+              "description": "Размер страницы"
+            }
+          ]
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden"
+      ]
+    },
+    {
+      "id": "admin-moderation-cases-get",
+      "method": "GET",
+      "path": "/api/v2/admin/moderation/cases/{id}",
+      "summary": "Тикет модерации",
+      "description": "Один тикет вместе со снимком объекта. Требует право admin.moderation.read.",
+      "tags": [
+        "Модерация"
+      ],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "description": "ID тикета",
+          "location": "path"
+        }
+      ],
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Тикет",
+          "schema": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": true,
+              "description": "ID тикета"
+            },
+            {
+              "name": "entityType",
+              "type": "string",
+              "required": true,
+              "description": "Тип объекта жалобы",
+              "enum": [
+                "mark",
+                "comment"
+              ]
+            },
+            {
+              "name": "entityId",
+              "type": "integer",
+              "required": true,
+              "description": "ID объекта"
+            },
+            {
+              "name": "authorId",
+              "type": "integer",
+              "required": true,
+              "description": "Автор объекта"
+            },
+            {
+              "name": "snapshot",
+              "type": "string",
+              "required": true,
+              "description": "JSON объекта на момент создания тикета"
+            },
+            {
+              "name": "status",
+              "type": "string",
+              "required": true,
+              "description": "Состояние тикета",
+              "enum": [
+                "new",
+                "pending",
+                "rejected",
+                "confirmed"
+              ]
+            },
+            {
+              "name": "type",
+              "type": "string",
+              "required": true,
+              "description": "Кто принял последнее решение",
+              "enum": [
+                "system",
+                "moderator"
+              ]
+            },
+            {
+              "name": "moderatorId",
+              "type": "integer",
+              "required": false,
+              "description": "Кому назначен тикет; null, если не назначен"
+            },
+            {
+              "name": "createdAt",
+              "type": "string",
+              "required": false,
+              "description": "Дата создания (RFC3339, UTC)"
+            },
+            {
+              "name": "updatedAt",
+              "type": "string",
+              "required": false,
+              "description": "Дата изменения (RFC3339, UTC)"
+            }
+          ]
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
+        "not-found"
+      ]
+    },
+    {
+      "id": "admin-mark-content-update",
+      "method": "PATCH",
+      "path": "/api/v2/admin/marks/{id}/content",
+      "summary": "Изменить содержимое метки",
+      "description": "Меняет название и описание публичной метки в mark-service. Требуется admin.mark.manage.",
+      "tags": ["Метки"],
+      "auth": true,
+      "parameters": [{"name": "id", "type": "integer", "required": true, "description": "ID метки", "location": "path"}],
+      "requestBody": {"description": "Содержимое метки", "contentType": "application/json", "schema": [
+        {"name": "markName", "type": "string", "required": true, "description": "Название"},
+        {"name": "additionalInfo", "type": "string", "required": true, "description": "Описание"}
+      ]},
+      "responses": [{"statusCode": 200, "description": "Обновлённая метка"}],
+      "errors": ["validation-error", "unauthorized", "forbidden", "not-found", "conflict"]
+    },
+    {
+      "id": "admin-user-profile-get",
+      "method": "GET",
+      "path": "/api/v2/admin/users/{id}/profile",
+      "summary": "Получить профиль пользователя",
+      "description": "Возвращает имя, тег и аватар из social-service. Требуется admin.user.read.",
+      "tags": ["Пользователи"],
+      "auth": true,
+      "parameters": [{"name": "id", "type": "integer", "required": true, "description": "ID пользователя", "location": "path"}],
+      "responses": [{"statusCode": 200, "description": "Данные профиля"}],
+      "errors": ["validation-error", "unauthorized", "forbidden", "not-found"]
+    },
+    {
+      "id": "admin-user-profile-update",
+      "method": "PATCH",
+      "path": "/api/v2/admin/users/{id}/profile",
+      "summary": "Изменить профиль пользователя",
+      "description": "Меняет имя и тег в social-service. Требуется право admin.user.manage; роли и учётные данные не изменяются.",
+      "tags": ["Пользователи"],
+      "auth": true,
+      "parameters": [{"name": "id", "type": "integer", "required": true, "description": "ID пользователя", "location": "path"}],
+      "requestBody": {"description": "Данные профиля", "contentType": "application/json", "schema": [
+        {"name": "username", "type": "string", "required": true, "description": "Имя пользователя"},
+        {"name": "tag", "type": "string", "required": true, "description": "Уникальный тег"}
+      ]},
+      "responses": [{"statusCode": 204, "description": "Профиль обновлён"}],
+      "errors": ["validation-error", "unauthorized", "forbidden", "not-found", "conflict"]
+    },
+    {
+      "id": "admin-moderation-candidates",
+      "method": "GET",
+      "path": "/api/v2/admin/moderation/candidates",
+      "summary": "Выбрать модератора",
+      "description": "Возвращает только активных пользователей с ролью moderator или выше и их профили social-service. Постранично сканирует пользователей авторизации: пустая страница может иметь nextPage. Требуется admin.moderation.assign.",
+      "tags": ["Модерация"],
+      "auth": true,
+      "parameters": [
+        {"name": "search", "type": "string", "required": false, "description": "Поиск пользователя", "location": "query"},
+        {"name": "page", "type": "integer", "required": false, "description": "Номер страницы исходного списка", "location": "query"}
+      ],
+      "responses": [{"statusCode": 200, "description": "Профили кандидатов и nextPage"}],
+      "errors": ["validation-error", "unauthorized", "forbidden"]
+    },
+    {
+      "id": "admin-moderation-cases-take",
+      "method": "POST",
+      "path": "/api/v2/admin/moderation/cases/{id}/take",
+      "summary": "Взять тикет в работу",
+      "description": "Назначает тикет текущему модератору. Требуется право admin.moderation.take и роль модератора или выше.",
+      "tags": ["Модерация"],
+      "auth": true,
+      "parameters": [{"name": "id", "type": "integer", "required": true, "description": "ID тикета", "location": "path"}],
+      "responses": [{"statusCode": 200, "description": "Тикет в работе"}],
+      "errors": ["validation-error", "unauthorized", "forbidden", "not-found", "conflict"]
+    },
+    {
+      "id": "admin-moderation-cases-confirm",
+      "method": "POST",
+      "path": "/api/v2/admin/moderation/cases/{id}/confirm",
+      "summary": "Подтвердить тикет",
+      "description": "Подтверждает тикет от имени текущего модератора. Требуется право admin.moderation.review. Необязательный verdict в JSON-теле — до 2000 символов.",
+      "tags": ["Модерация"],
+      "auth": true,
+      "parameters": [{"name": "id", "type": "integer", "required": true, "description": "ID тикета", "location": "path"}],
+      "requestBody": {"description": "Тело необязательно", "contentType": "json", "schema": [{"name": "verdict", "type": "string", "required": false, "description": "Необязательный комментарий, до 2000 символов"}], "example": {}},
+      "responses": [{"statusCode": 200, "description": "Подтверждённый тикет"}],
+      "errors": ["validation-error", "unauthorized", "forbidden", "not-found", "conflict"]
+    },
+    {
+      "id": "admin-moderation-cases-reject",
+      "method": "POST",
+      "path": "/api/v2/admin/moderation/cases/{id}/reject",
+      "summary": "Отклонить тикет",
+      "description": "Отклоняет тикет и деактивирует контент. Требуется право admin.moderation.review и непустой verdict до 2000 символов. Причина передаётся автору в push и email через событие moderation.rejected.",
+      "tags": ["Модерация"],
+      "auth": true,
+      "parameters": [{"name": "id", "type": "integer", "required": true, "description": "ID тикета", "location": "path"}],
+      "requestBody": {"contentType": "json", "schema": [{"name": "verdict", "type": "string", "required": true, "description": "Причина отклонения, от 1 до 2000 символов"}], "example": {"verdict": "Содержимое нарушает правила"}},
+      "responses": [{"statusCode": 200, "description": "Отклонённый тикет"}],
+      "errors": ["validation-error", "unauthorized", "forbidden", "not-found", "conflict"]
+    },
+    {
+      "id": "admin-moderation-cases-assign",
+      "method": "POST",
+      "path": "/api/v2/admin/moderation/cases/{id}/assign",
+      "summary": "Назначить тикет модератору",
+      "description": "Закрепляет тикет за модератором: статус становится pending. Назначить можно только пользователя с ролью moderator или выше. Требуется право admin.moderation.assign. Для переназначения также необходимо право admin.moderation.reassign и более высокий ранг, чем у текущего исполнителя.",
+      "tags": [
+        "Модерация"
+      ],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "description": "ID тикета",
+          "location": "path"
+        }
+      ],
+      "requestBody": {
+        "description": "Кому назначить тикет",
+        "contentType": "application/json",
+        "schema": [
+          {
+            "name": "moderatorId",
+            "type": "integer",
+            "required": true,
+            "description": "ID пользователя-модератора"
+          }
+        ],
+        "example": {
+          "moderatorId": 42
+        }
+      },
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Тикет в новом состоянии",
+          "schema": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": true,
+              "description": "ID тикета"
+            },
+            {
+              "name": "entityType",
+              "type": "string",
+              "required": true,
+              "description": "Тип объекта жалобы",
+              "enum": [
+                "mark",
+                "comment"
+              ]
+            },
+            {
+              "name": "entityId",
+              "type": "integer",
+              "required": true,
+              "description": "ID объекта"
+            },
+            {
+              "name": "authorId",
+              "type": "integer",
+              "required": true,
+              "description": "Автор объекта"
+            },
+            {
+              "name": "snapshot",
+              "type": "string",
+              "required": true,
+              "description": "JSON объекта на момент создания тикета"
+            },
+            {
+              "name": "status",
+              "type": "string",
+              "required": true,
+              "description": "Состояние тикета",
+              "enum": [
+                "new",
+                "pending",
+                "rejected",
+                "confirmed"
+              ]
+            },
+            {
+              "name": "type",
+              "type": "string",
+              "required": true,
+              "description": "Кто принял последнее решение",
+              "enum": [
+                "system",
+                "moderator"
+              ]
+            },
+            {
+              "name": "moderatorId",
+              "type": "integer",
+              "required": false,
+              "description": "Кому назначен тикет; null, если не назначен"
             },
             {
               "name": "createdAt",

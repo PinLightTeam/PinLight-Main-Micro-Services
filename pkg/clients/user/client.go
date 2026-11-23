@@ -100,3 +100,21 @@ func wrapErr(err error) error {
 		return err
 	}
 }
+
+// GetUserAccess возвращает итоговые роли и права пользователя.
+func (c *Client) GetUserAccess(ctx context.Context, id int64) (*Access, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.api.GetUserAccess(ctx, &pb.UserRequest{Id: id})
+	if err != nil {
+		return nil, wrapErr(err)
+	}
+	return &Access{
+		UserID:      resp.GetUserId(),
+		IsSuperuser: resp.GetIsSuperuser(),
+		Roles:       resp.GetRoles(),
+		Permissions: resp.GetPermissions(),
+		Priority:    int(resp.GetPriority()),
+	}, nil
+}

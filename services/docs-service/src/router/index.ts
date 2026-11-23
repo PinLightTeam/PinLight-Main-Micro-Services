@@ -16,6 +16,12 @@ const router = createRouter({
       component: () => import('@/pages/HomePage.vue'),
     },
     {
+      path: '/infrastructure/:view?',
+      name: 'infrastructure',
+      component: () => import('@/pages/InfrastructurePage.vue'),
+      props: true,
+    },
+    {
       path: '/services/:serviceId',
       name: 'service',
       component: () => import('@/pages/ServicePage.vue'),

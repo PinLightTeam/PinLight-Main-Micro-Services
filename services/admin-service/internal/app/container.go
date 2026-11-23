@@ -5,6 +5,7 @@ import (
 
 	commentadminclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/commentadmin"
 	markadminclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/markadmin"
+	moderationadminclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/moderationadmin"
 	notificationadminclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/notificationadmin"
 	profileclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/profile"
 	progressclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/progress"
@@ -21,6 +22,7 @@ import (
 	integrationcases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/integration"
 	markcases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/mark"
 	mecases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/me"
+	moderationcases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/moderation"
 	postcases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/post"
 	pushcases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/push"
 	usercases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/user"
@@ -29,6 +31,7 @@ import (
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/grpc/auth"
 	grpccommentadmin "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/grpc/commentadmin"
 	grpcmarkadmin "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/grpc/markadmin"
+	grpcmoderationadmin "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/grpc/moderationadmin"
 	grpcnotificationadmin "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/grpc/notificationadmin"
 	grpcprofile "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/grpc/profile"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/grpc/stats"
@@ -45,6 +48,7 @@ type Container struct {
 	CategoryCases   *categorycases.Application
 	MarkCases       *markcases.Application
 	CommentCases    *commentcases.Application
+	ModerationCases *moderationcases.Application
 	AttractionCases *attractioncases.Application
 	PushCases       *pushcases.Application
 	PostCases       *postcases.Application
@@ -68,6 +72,7 @@ type Container struct {
 	progress   *progressclient.Client
 	categories *markadminclient.Client
 	comments   *commentadminclient.Client
+	moderation *moderationadminclient.Client
 	pushes     *notificationadminclient.Client
 	profiles   *profileclient.Client
 	db         *gorm.DB
@@ -157,6 +162,7 @@ func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
 			markCases = &markcases.Application{
 				List: markcases.NewListHandler(marksProvider, logger),
 				Get:  markcases.NewGetHandler(marksProvider, logger),
+				Edit: markcases.NewEditHandler(marksProvider),
 
 				SetHidden: markcases.NewSetHiddenHandler(marksProvider, logger),
 				Delete:    markcases.NewDeleteHandler(marksProvider, logger),
@@ -199,6 +205,32 @@ func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
 		logger.Warn("comment admin address is empty, comments section disabled")
 	}
 
+	// Тикеты модерации: отдельный сервис. Пустой адрес выключает раздел.
+	var (
+		moderationClient *moderationadminclient.Client
+		moderationCases  *moderationcases.Application
+	)
+	if addr := cfg.ModerationAdmin.Address; addr != "" {
+		moderationClient, err = moderationadminclient.NewClient(moderationadminclient.Config{
+			Address: addr,
+			Timeout: cfg.ModerationAdmin.Timeout,
+		})
+		if err != nil {
+			logger.Warn("moderation admin client unavailable", zap.Error(err))
+		} else {
+			provider := grpcmoderationadmin.NewCases(moderationClient)
+			moderationCases = &moderationcases.Application{
+				Queue:  moderationcases.NewQueueHandler(provider),
+				List:   moderationcases.NewListHandler(provider, logger),
+				Get:    moderationcases.NewGetHandler(provider, logger),
+				Assign: moderationcases.NewAssignHandler(provider, logger),
+				Review: moderationcases.NewReviewHandler(provider),
+			}
+		}
+	} else {
+		logger.Warn("moderation admin address is empty, moderation section disabled")
+	}
+
 	// Push: отдельный сервис. Пустой адрес выключает раздел, остальная
 	// панель работает.
 	var (
@@ -227,6 +259,7 @@ func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
 	var (
 		profilesClient *profileclient.Client
 		profilesPort   mecases.ProfileProvider
+		profileEditor  usercases.ProfileEditor
 	)
 	if addr := cfg.Profile.Address; addr != "" {
 		profilesClient, err = profileclient.NewClient(&profileclient.Config{
@@ -237,6 +270,16 @@ func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
 			logger.Warn("profile client unavailable, header shows token name", zap.Error(err))
 		} else {
 			profilesPort = grpcprofile.NewProfiles(profilesClient)
+			profileEditor = grpcprofile.NewEditor(profilesClient)
+		}
+		if moderationCases != nil {
+			var candidateProfiles *profileclient.Client
+			if profilesClient != nil {
+				candidateProfiles = profilesClient
+				moderationCases.Candidates = moderationcases.NewCandidatesHandler(authClient, users, candidateProfiles)
+			} else {
+				moderationCases.Candidates = moderationcases.NewCandidatesHandler(authClient, users, nil)
+			}
 		}
 	}
 
@@ -254,13 +297,15 @@ func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
 		IntegrationCases: integrationCases,
 		CategoryCases:    categoryCases,
 		CommentCases:     commentCases,
+		ModerationCases:  moderationCases,
 		MarkCases:        markCases,
 		AttractionCases:  attractionCases,
 		PushCases:        pushCases,
 		Me:               mecases.NewHandler(profilesPort, logger),
 		UserCases: &usercases.Application{
-			List: usercases.NewListUsersHandler(authClient, authClient, logger),
-			Get:  usercases.NewGetUserHandler(authClient, authClient, authClient, logger),
+			List:          usercases.NewListUsersHandler(authClient, authClient, logger),
+			Get:           usercases.NewGetUserHandler(authClient, authClient, authClient, logger),
+			UpdateProfile: usercases.NewUpdateProfileHandler(profileEditor),
 			Card: usercases.NewGetCardHandler(
 				authClient, authClient, authClient, marksPort, progressPort, logger,
 			),
@@ -273,6 +318,7 @@ func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
 		progress:   progressClient,
 		categories: categoriesClient,
 		comments:   commentsClient,
+		moderation: moderationClient,
 		pushes:     pushesClient,
 		profiles:   profilesClient,
 		db:         db,
@@ -372,6 +418,9 @@ func (c *Container) Close() error {
 	}
 	if c.categories != nil {
 		_ = c.categories.Close()
+	}
+	if c.moderation != nil {
+		_ = c.moderation.Close()
 	}
 	if c.comments != nil {
 		_ = c.comments.Close()

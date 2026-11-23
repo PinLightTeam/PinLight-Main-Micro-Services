@@ -216,3 +216,59 @@ export interface SharedData {
   pagination: Record<string, SharedPagination>
   schemas: Record<string, SharedSchema>
 }
+
+export type InfraNodeKind =
+  | 'client'
+  | 'edge'
+  | 'service'
+  | 'foreign'
+  | 'store'
+  | 'broker'
+  | 'topic'
+  | 'obs'
+  | 'external'
+  | 'network'
+  | 'group'
+
+export type InfraEdgeKind = 'http' | 'grpc' | 'kafka' | 'data' | 'obs' | 'net'
+
+export interface InfraNode {
+  label: string
+  sub?: string
+  kind: InfraNodeKind
+  description: string
+  facts?: { label: string; value: string }[]
+}
+
+export interface InfraLayoutItem {
+  node: string
+  // Нужен, когда один узел стоит на графе дважды (издатель и потребитель)
+  key?: string
+  col: number
+  row: number
+}
+
+export interface InfraEdge {
+  from: string
+  to: string
+  kind: InfraEdgeKind
+  label?: string
+  detail?: string
+}
+
+export interface InfraGraph {
+  id: string
+  title: string
+  summary: string
+  columns: string[]
+  colGap?: number
+  nodeWidth?: number
+  layout: InfraLayoutItem[]
+  edges: InfraEdge[]
+  notes?: string[]
+}
+
+export interface InfraDocs {
+  nodes: Record<string, InfraNode>
+  graphs: InfraGraph[]
+}

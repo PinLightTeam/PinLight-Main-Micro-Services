@@ -66,9 +66,11 @@ type Author struct {
 // Время приходит строками RFC 3339: разбирать их — забота того, кто
 // показывает. Пустая строка означает «нет значения».
 type Comment struct {
-	ID      uint
-	Content string
-	Author  Author
+	EntityType string
+	EntityID   uint
+	ID         uint
+	Content    string
+	Author     Author
 
 	// ParentID — ответ на другой комментарий; 0 у корневого.
 	ParentID uint
@@ -156,6 +158,16 @@ func (c *Client) ListComments(ctx context.Context, params ListParams) (Page, err
 	}, nil
 }
 
+func (c *Client) GetComment(ctx context.Context, id uint) (Comment, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+	res, err := c.api.GetComment(ctx, &pb.GetCommentRequest{Id: uint32(id)})
+	if err != nil {
+		return Comment{}, wrapErr(err)
+	}
+	return fromProto(res), nil
+}
+
 // RemoveComment снимает комментарий и отдаёт его в новом состоянии.
 func (c *Client) RemoveComment(ctx context.Context, id, moderatorID uint) (Comment, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
@@ -188,8 +200,10 @@ func fromProto(src *pb.Comment) Comment {
 	}
 
 	res := Comment{
-		ID:      uint(src.GetId()),
-		Content: src.GetContent(),
+		EntityType: src.GetEntityType(),
+		EntityID:   uint(src.GetEntityId()),
+		ID:         uint(src.GetId()),
+		Content:    src.GetContent(),
 
 		ParentID: uint(src.GetParentId()),
 		Depth:    uint(src.GetDepth()),
