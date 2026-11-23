@@ -1,0 +1,108 @@
+services:
+  moderation-service:
+    image: ghcr.io/pinlightteam/moderation-service:${TAG:-latest}
+    build:
+      context: ../..
+      dockerfile: build/Dockerfile
+      args:
+        SERVICE: moderation-service
+    restart: always
+    logging:
+      driver: loki
+      options:
+        loki-url: "${LOKI_URL:-http://localhost:3100/loki/api/v1/push}"
+        loki-retries: "3"
+    labels: &traefik-labels
+      - "traefik.enable=true"
+      - "traefik.http.routers.moderation-options.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/api/v2/moderation/`) && Method(`OPTIONS`)"
+      - "traefik.http.routers.moderation-options.entrypoints=websecure"
+      - "traefik.http.routers.moderation-options.priority=200"
+      - "traefik.http.routers.moderation-options.service=moderation"
+      - "traefik.http.routers.moderation-options.middlewares=cors-headers@file"
+      - "traefik.http.routers.moderation-options.tls=true"
+
+      - "traefik.http.routers.moderation-reports.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/moderation/reports`) && Method(`POST`)"
+      - "traefik.http.routers.moderation-reports.entrypoints=websecure"
+      - "traefik.http.routers.moderation-reports.priority=110"
+      - "traefik.http.routers.moderation-reports.service=moderation"
+      - "traefik.http.routers.moderation-reports.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.moderation-reports.tls=true"
+
+      - "traefik.http.routers.moderation-queue.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/moderation/queue`) && Method(`GET`)"
+      - "traefik.http.routers.moderation-queue.entrypoints=websecure"
+      - "traefik.http.routers.moderation-queue.priority=110"
+      - "traefik.http.routers.moderation-queue.service=moderation"
+      - "traefik.http.routers.moderation-queue.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.moderation-queue.tls=true"
+
+      - "traefik.http.routers.moderation-queue-take.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/moderation/queue/[0-9]+/take$`) && Method(`POST`)"
+      - "traefik.http.routers.moderation-queue-take.entrypoints=websecure"
+      - "traefik.http.routers.moderation-queue-take.priority=110"
+      - "traefik.http.routers.moderation-queue-take.service=moderation"
+      - "traefik.http.routers.moderation-queue-take.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.moderation-queue-take.tls=true"
+
+      - "traefik.http.routers.moderation-cases-list.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathPrefix(`/api/v2/moderation/cases`) && Method(`GET`)"
+      - "traefik.http.routers.moderation-cases-list.entrypoints=websecure"
+      - "traefik.http.routers.moderation-cases-list.priority=110"
+      - "traefik.http.routers.moderation-cases-list.service=moderation"
+      - "traefik.http.routers.moderation-cases-list.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.moderation-cases-list.tls=true"
+
+      - "traefik.http.routers.moderation-cases-review.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/moderation/cases/[0-9]+/status$`) && Method(`PATCH`)"
+      - "traefik.http.routers.moderation-cases-review.entrypoints=websecure"
+      - "traefik.http.routers.moderation-cases-review.priority=110"
+      - "traefik.http.routers.moderation-cases-review.service=moderation"
+      - "traefik.http.routers.moderation-cases-review.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.moderation-cases-review.tls=true"
+
+      - "traefik.http.routers.moderation-cases-action.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/moderation/cases/[0-9]+/(take|confirm|reject)$`) && Method(`POST`)"
+      - "traefik.http.routers.moderation-cases-action.entrypoints=websecure"
+      - "traefik.http.routers.moderation-cases-action.priority=110"
+      - "traefik.http.routers.moderation-cases-action.service=moderation"
+      - "traefik.http.routers.moderation-cases-action.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.moderation-cases-action.tls=true"
+
+      - "traefik.http.routers.moderation-health.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/moderation/health`) && Method(`GET`)"
+      - "traefik.http.routers.moderation-health.entrypoints=websecure"
+      - "traefik.http.routers.moderation-health.priority=20"
+      - "traefik.http.routers.moderation-health.service=moderation"
+      - "traefik.http.routers.moderation-health.middlewares=cors-headers@file"
+      - "traefik.http.routers.moderation-health.tls=true"
+
+      - "traefik.http.services.moderation.loadbalancer.server.port=8080"
+      - "traefik.http.services.moderation.loadbalancer.healthcheck.path=/moderation/health"
+      - "traefik.http.services.moderation.loadbalancer.healthcheck.interval=10s"
+      - "traefik.http.services.moderation.loadbalancer.healthcheck.timeout=3s"
+    deploy:
+      replicas: ${MODERATION_REPLICAS:-1}
+      labels: *traefik-labels
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: pl_moderator
+      DB_USER: ${POSTGRES_USER:-postgres}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      PORT: 8080
+      KAFKA_ENABLED: "true"
+      KAFKA_BROKERS: kafka:9092
+      KAFKA_TOPICS: comment-service.events,mark-service.events,mark_action-service.events
+      KAFKA_GROUP_ID: moderation-service
+      MARK_ADMIN_ADDRESS: mark-service:50053
+      COMMENT_ADMIN_ADDRESS: comment-service:50054
+      AUTH_GRPC_ADDRESS: grpc-container:50052
+    volumes:
+      - ./config/config.yaml:/app/config/config.yaml:ro
+    networks:
+      - web
+      - service-network
+      - kafka-network
+
+networks:
+  web:
+    external: true
+  service-network:
+    external: true
+    name: service-network
+  kafka-network:
+    external: true

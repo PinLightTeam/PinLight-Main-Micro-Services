@@ -1,0 +1,83 @@
+package handlers
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/moderation-service/internal/domain/cases"
+	"github.com/gin-gonic/gin"
+	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
+)
+
+type queueStub struct {
+	QueueService
+	entity       string
+	id, reporter uint
+	calls        int
+}
+
+func (s *queueStub) Report(_ context.Context, entity string, id, reporter uint) error {
+	s.entity, s.id, s.reporter = entity, id, reporter
+	s.calls++
+	return nil
+}
+func (s *queueStub) Take(_ context.Context, _, moderator uint) (*cases.Model, error) {
+	return &cases.Model{ModeratorID: &moderator}, nil
+}
+
+func TestReportEndpointValidatesAndUsesAuthenticatedIdentity(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	for _, tc := range []struct {
+		name, body, user string
+		status           int
+	}{
+		{"mark", `{"entityType":"mark","entityId":42,"reporterId":999}`, "37", 202},
+		{"comment", `{"entityType":"comment","entityId":81}`, "37", 202},
+		{"guest", `{"entityType":"mark","entityId":42}`, "", 401},
+		{"unknown", `{"entityType":"user","entityId":42}`, "37", 422},
+		{"zero", `{"entityType":"mark","entityId":0}`, "37", 422},
+		{"overflow", `{"entityType":"mark","entityId":4294967296}`, "37", 422},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svc := &queueStub{}
+			r := gin.New()
+			NewQueueHandler(r.Group("/api/v2/moderation", auth.NotBanned()), svc, zap.NewNop())
+			req := httptest.NewRequest(http.MethodPost, "/api/v2/moderation/reports", strings.NewReader(tc.body))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("X-User-ID", tc.user)
+			req.Header.Set("X-User-Name", "reporter")
+			res := httptest.NewRecorder()
+			r.ServeHTTP(res, req)
+			require.Equal(t, tc.status, res.Code, res.Body.String())
+			if tc.status == 202 {
+				require.Equal(t, uint(37), svc.reporter)
+				require.Equal(t, 1, svc.calls)
+			} else {
+				require.Zero(t, svc.calls)
+			}
+		})
+	}
+}
+
+func TestQueueClaimRequiresModerator(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	for _, roles := range []string{"user", "moderator"} {
+		r := gin.New()
+		NewQueueHandler(r.Group("/api/v2/moderation"), &queueStub{}, zap.NewNop())
+		req := httptest.NewRequest(http.MethodPost, "/api/v2/moderation/queue/1/take", nil)
+		req.Header.Set("X-User-ID", "37")
+		req.Header.Set("X-User-Roles", roles)
+		res := httptest.NewRecorder()
+		r.ServeHTTP(res, req)
+		if roles == "moderator" {
+			require.Equal(t, 200, res.Code)
+		} else {
+			require.Equal(t, 403, res.Code)
+		}
+	}
+}

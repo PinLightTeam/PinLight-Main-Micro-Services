@@ -1,0 +1,162 @@
+package postgres
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"sync"
+	"testing"
+
+	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/dbtest"
+	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/moderation-service/internal/domain/cases"
+	"github.com/google/uuid"
+	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
+	"gorm.io/datatypes"
+	pgdriver "gorm.io/driver/postgres"
+	"gorm.io/gorm"
+)
+
+func queueDB(t *testing.T, migrate bool) *gorm.DB {
+	t.Helper()
+	base := dbtest.Open(t, "pl_moderator")
+	schema := "moderation_test_" + fmt.Sprintf("%x", uuid.New())
+	require.NoError(t, base.Exec("CREATE SCHEMA "+schema).Error)
+	t.Cleanup(func() { require.NoError(t, base.Exec("DROP SCHEMA "+schema+" CASCADE").Error) })
+	db, err := gorm.Open(pgdriver.Open(base.Dialector.(*pgdriver.Dialector).DSN+" search_path="+schema), &gorm.Config{})
+	require.NoError(t, err)
+	pool, err := db.DB()
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, pool.Close()) })
+	if migrate {
+		require.NoError(t, Migrate(db))
+	}
+	return db
+}
+
+func queueItem(id uint) *cases.QueueItem {
+	return &cases.QueueItem{EntityType: cases.EntityMark, EntityID: id, AuthorID: 7, Snapshot: datatypes.JSON(`{"markName":"Park"}`)}
+}
+
+func TestIntegrationQueueReportsPriorityAndClaim(t *testing.T) {
+	db := queueDB(t, true)
+	r := NewQueueRepository(db)
+	ctx := context.Background()
+	require.NoError(t, r.Enqueue(ctx, queueItem(1)))
+	require.NoError(t, r.Enqueue(ctx, queueItem(1)))
+	var count int64
+	require.NoError(t, db.Model(&cases.Model{}).Count(&count).Error)
+	require.Zero(t, count, "intake must not create cases")
+
+	var wg sync.WaitGroup
+	errs := make(chan error, 24)
+	for i := 0; i < 24; i++ {
+		wg.Add(1)
+		go func(i int) { defer wg.Done(); errs <- r.Report(ctx, queueItem(2), uint(i%12+1)) }(i)
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		require.NoError(t, err)
+	}
+	list, total, err := r.ListQueue(ctx, cases.Filter{Pagination: pagination.Params{Page: 1, PageSize: 20}})
+	require.NoError(t, err)
+	require.Equal(t, int64(2), total)
+	require.Equal(t, uint(2), list[0].EntityID)
+	require.Equal(t, int64(12), list[0].ReportsCount)
+	require.Zero(t, list[1].ReportsCount)
+
+	claims := make(chan error, 2)
+	for _, moderator := range []uint{9, 10} {
+		wg.Add(1)
+		go func(m uint) { defer wg.Done(); _, err := r.Take(ctx, list[0].ID, m); claims <- err }(moderator)
+	}
+	wg.Wait()
+	close(claims)
+	var wins, conflicts int
+	for err := range claims {
+		if err == nil {
+			wins++
+			continue
+		}
+		var domain apperror.DomainError
+		require.ErrorAs(t, err, &domain)
+		require.Equal(t, 409, domain.HTTPStatus())
+		conflicts++
+	}
+	require.Equal(t, 1, wins)
+	require.Equal(t, 1, conflicts)
+	require.NoError(t, db.Model(&cases.Model{}).Count(&count).Error)
+	require.Equal(t, int64(1), count)
+	var obj cases.Model
+	require.NoError(t, db.First(&obj).Error)
+	require.Equal(t, cases.Pending, obj.Status)
+	require.NotNil(t, obj.ModeratorID)
+	_, total, err = r.ListQueue(ctx, cases.Filter{Pagination: pagination.Params{Page: 1, PageSize: 20}})
+	require.NoError(t, err)
+	require.Equal(t, int64(1), total)
+
+	require.NoError(t, db.Model(&obj).Update("status", cases.Confirmed).Error)
+	require.NoError(t, r.Report(ctx, queueItem(2), 1))
+	var item cases.QueueItem
+	require.NoError(t, db.First(&item, list[0].ID).Error)
+	require.NotNil(t, item.CaseID, "same reporter cannot reopen a reviewed item")
+	require.NoError(t, r.Report(ctx, queueItem(2), 99))
+	require.NoError(t, db.First(&item, list[0].ID).Error)
+	require.Nil(t, item.CaseID)
+	require.Equal(t, int64(13), item.ReportsCount)
+}
+
+func TestIntegrationModerationMigrationPreservesWork(t *testing.T) {
+	db := queueDB(t, false)
+	require.NoError(t, db.Table("moderator_cases").AutoMigrate(&cases.Model{}))
+	old := []cases.Model{
+		{EntityType: "mark_action", EntityID: 1, AuthorID: 7, Status: cases.New, Snapshot: datatypes.JSON(`{"title":"legacy"}`)},
+		{EntityType: cases.EntityComment, EntityID: 2, AuthorID: 8, Status: cases.Pending, ModeratorID: ptrID(9), Snapshot: datatypes.JSON(`{}`)},
+		{EntityType: cases.EntityMark, EntityID: 3, AuthorID: 8, Status: cases.Rejected, Verdict: "old decision", Snapshot: datatypes.JSON(`{}`)},
+	}
+	require.NoError(t, db.Table("moderator_cases").Create(&old).Error)
+	require.NoError(t, Migrate(db))
+	require.NoError(t, Migrate(db))
+	require.False(t, db.Migrator().HasTable("moderator_cases"))
+	var count int64
+	require.NoError(t, db.Model(&cases.Model{}).Count(&count).Error)
+	require.Equal(t, int64(2), count)
+	require.NoError(t, db.Unscoped().Model(&cases.Model{}).Count(&count).Error)
+	require.Equal(t, int64(3), count, "legacy intake stays archived")
+	var items []cases.QueueItem
+	require.NoError(t, db.Order("entity_id ASC").Find(&items).Error)
+	require.Len(t, items, 3)
+	require.Nil(t, items[0].CaseID)
+	require.Equal(t, cases.EntityMark, items[0].EntityType)
+	require.JSONEq(t, `{"title":"legacy"}`, string(items[0].Snapshot))
+	require.Equal(t, old[1].ID, *items[1].CaseID)
+	require.Equal(t, old[2].ID, *items[2].CaseID)
+}
+
+func TestIntegrationRejectionNotificationSurvivesPublisherFailure(t *testing.T) {
+	db := queueDB(t, true)
+	repo := NewPgCasesRepository(db, zap.NewNop())
+	ctx := context.Background()
+	obj := &cases.Model{EntityType: cases.EntityMark, EntityID: 1, AuthorID: 7, Status: cases.Pending, ModeratorID: ptrID(9), Snapshot: datatypes.JSON(`{}`)}
+	require.NoError(t, repo.Create(ctx, obj))
+	_, err := repo.Reject(ctx, obj.ID, 9, "Нарушение", func(*cases.Model) error { return nil })
+	require.NoError(t, err)
+	store := NewNotificationStore(db)
+	require.Error(t, store.Drain(ctx, func(events.ModerationRejectedEvent) error { return errors.New("broker down") }))
+	var saved cases.Model
+	require.NoError(t, db.First(&saved, obj.ID).Error)
+	require.True(t, saved.NotificationPending)
+	var sent []events.ModerationRejectedEvent
+	require.NoError(t, store.Drain(ctx, func(e events.ModerationRejectedEvent) error { sent = append(sent, e); return nil }))
+	require.Len(t, sent, 1)
+	require.Equal(t, uint(7), sent[0].Payload.AuthorID)
+	require.Equal(t, "Нарушение", sent[0].Payload.Verdict)
+	require.NoError(t, store.Drain(ctx, func(e events.ModerationRejectedEvent) error { sent = append(sent, e); return nil }))
+	require.Len(t, sent, 1)
+}
+
+func ptrID(id uint) *uint { return &id }
