@@ -1,6 +1,222 @@
 {
   "endpoints": [
     {
+      "id": "auth-root", "method": "GET", "path": "/", "summary": "Переход к документации auth-сервиса",
+      "description": "При прямом обращении к Python-сервису перенаправляет на /docs. Внешний шлюз может не маршрутизировать этот путь к auth-сервису.",
+      "tags": ["Сервис"], "auth": false,
+      "responses": [{"statusCode": 307, "description": "Перенаправление на /docs"}]
+    },
+    {
+      "id": "auth-media", "method": "GET", "path": "/media/{storage}/{file_id}", "summary": "Получить файл из хранилища auth-сервиса",
+      "description": "При прямом обращении возвращает файл или перенаправляет на CDN. Доступность через внешний шлюз зависит от его маршрутизации.",
+      "tags": ["Сервис"], "auth": false,
+      "parameters": [
+        {"name": "storage", "type": "string", "required": true, "description": "Имя хранилища", "location": "path"},
+        {"name": "file_id", "type": "string", "required": true, "description": "Идентификатор файла", "location": "path"}
+      ],
+      "responses": [{"statusCode": 200, "description": "Содержимое файла"}, {"statusCode": 307, "description": "Перенаправление на CDN"}],
+      "errors": ["not-found", "validation-error"]
+    },
+    {
+      "id": "rbac-me", "method": "GET", "path": "/api/v2/rbac/me", "summary": "Мои роли и права",
+      "description": "Возвращает итоговый доступ текущего пользователя. В локальной конфигурации Python-сервиса префикс может быть /api/v1 вместо /api/v2.",
+      "tags": ["RBAC"], "auth": true,
+      "responses": [{"statusCode": 200, "description": "Доступ", "schema": [
+        {"name": "user_id", "type": "integer"}, {"name": "is_superuser", "type": "boolean"},
+        {"name": "roles", "type": "string[]"}, {"name": "permissions", "type": "string[]"}, {"name": "priority", "type": "integer"}
+      ]}], "errors": ["unauthorized"]
+    },
+    {
+      "id": "rbac-permissions-list", "method": "GET", "path": "/api/v2/rbac/permissions", "summary": "Каталог прав",
+      "description": "Требуется rbac.permission.read.", "tags": ["RBAC"], "auth": true,
+      "parameters": [{"name": "service", "type": "string", "required": false, "description": "Фильтр по сервису", "location": "query"}],
+      "responses": [{"statusCode": 200, "description": "Массив прав: id, code, service, description, is_system"}],
+      "errors": ["unauthorized", "forbidden", "validation-error"]
+    },
+    {
+      "id": "rbac-permissions-create", "method": "POST", "path": "/api/v2/rbac/permissions", "summary": "Добавить право в каталог",
+      "description": "Требуется rbac.permission.manage.", "tags": ["RBAC"], "auth": true,
+      "requestBody": {"contentType": "json", "schema": [
+        {"name": "code", "type": "string", "required": true, "description": "Код права, до 128 символов"},
+        {"name": "service", "type": "string", "required": true, "description": "Сервис-владелец, до 64 символов"},
+        {"name": "description", "type": "string", "required": false, "description": "До 512 символов"}
+      ], "example": {"code": "mark.comment.delete", "service": "mark-service"}},
+      "responses": [{"statusCode": 201, "description": "Созданное право"}], "errors": ["unauthorized", "forbidden", "validation-error", "conflict"]
+    },
+    {
+      "id": "rbac-permissions-update", "method": "PATCH", "path": "/api/v2/rbac/permissions/{code}", "summary": "Изменить описание права",
+      "description": "Требуется rbac.permission.manage.", "tags": ["RBAC"], "auth": true,
+      "parameters": [{"name": "code", "type": "string", "required": true, "description": "Код права", "location": "path"}],
+      "requestBody": {"contentType": "json", "schema": [{"name": "description", "type": "string", "required": false, "description": "До 512 символов"}]},
+      "responses": [{"statusCode": 200, "description": "Обновлённое право"}], "errors": ["unauthorized", "forbidden", "validation-error", "not-found"]
+    },
+    {
+      "id": "rbac-permissions-delete", "method": "DELETE", "path": "/api/v2/rbac/permissions/{code}", "summary": "Удалить право из каталога",
+      "description": "Требуется rbac.permission.manage.", "tags": ["RBAC"], "auth": true,
+      "parameters": [{"name": "code", "type": "string", "required": true, "description": "Код права", "location": "path"}],
+      "responses": [{"statusCode": 204, "description": "Право удалено"}], "errors": ["unauthorized", "forbidden", "validation-error", "not-found"]
+    },
+    {
+      "id": "rbac-roles-list", "method": "GET", "path": "/api/v2/rbac/roles", "summary": "Список ролей",
+      "description": "Требуется rbac.role.read. Роли содержат slug, title, priority, grants и parents.", "tags": ["RBAC"], "auth": true,
+      "responses": [{"statusCode": 200, "description": "Массив ролей"}], "errors": ["unauthorized", "forbidden"]
+    },
+    {
+      "id": "rbac-roles-create", "method": "POST", "path": "/api/v2/rbac/roles", "summary": "Создать роль",
+      "description": "Требуется rbac.role.manage; применяются ограничения по рангу.", "tags": ["RBAC"], "auth": true,
+      "requestBody": {"contentType": "json", "schema": [
+        {"name": "slug", "type": "string", "required": true, "description": "Слаг, до 64 символов"},
+        {"name": "title", "type": "string", "required": true, "description": "Название, до 128 символов"},
+        {"name": "description", "type": "string", "required": false, "description": "До 512 символов"},
+        {"name": "priority", "type": "integer", "required": false, "description": "Приоритет 0–10000"},
+        {"name": "is_default", "type": "boolean", "required": false},
+        {"name": "grants", "type": "array", "required": false, "description": "Объекты permission и effect (allow или deny)"},
+        {"name": "parents", "type": "string[]", "required": false, "description": "Слаги родительских ролей"}
+      ], "example": {"slug": "content-moderator", "title": "Модератор", "priority": 50}},
+      "responses": [{"statusCode": 201, "description": "Созданная роль"}], "errors": ["unauthorized", "forbidden", "validation-error", "conflict"]
+    },
+    {
+      "id": "rbac-roles-get", "method": "GET", "path": "/api/v2/rbac/roles/{slug}", "summary": "Получить роль",
+      "description": "Требуется rbac.role.read.", "tags": ["RBAC"], "auth": true,
+      "parameters": [{"name": "slug", "type": "string", "required": true, "description": "Слаг роли", "location": "path"}],
+      "responses": [{"statusCode": 200, "description": "Роль и её grants и parents"}], "errors": ["unauthorized", "forbidden", "validation-error", "not-found"]
+    },
+    {
+      "id": "rbac-roles-update", "method": "PATCH", "path": "/api/v2/rbac/roles/{slug}", "summary": "Изменить роль",
+      "description": "Требуется rbac.role.manage; применяются ограничения по рангу.", "tags": ["RBAC"], "auth": true,
+      "parameters": [{"name": "slug", "type": "string", "required": true, "description": "Слаг роли", "location": "path"}],
+      "requestBody": {"contentType": "json", "schema": [
+        {"name": "title", "type": "string", "required": false, "description": "До 128 символов"},
+        {"name": "description", "type": "string", "required": false, "description": "До 512 символов"},
+        {"name": "priority", "type": "integer", "required": false, "description": "0–10000"},
+        {"name": "is_default", "type": "boolean", "required": false}
+      ]},
+      "responses": [{"statusCode": 200, "description": "Обновлённая роль"}], "errors": ["unauthorized", "forbidden", "validation-error", "not-found", "conflict"]
+    },
+    {
+      "id": "rbac-roles-delete", "method": "DELETE", "path": "/api/v2/rbac/roles/{slug}", "summary": "Удалить роль",
+      "description": "Требуется rbac.role.manage; применяются ограничения по рангу.", "tags": ["RBAC"], "auth": true,
+      "parameters": [{"name": "slug", "type": "string", "required": true, "description": "Слаг роли", "location": "path"}],
+      "responses": [{"statusCode": 204, "description": "Роль удалена"}], "errors": ["unauthorized", "forbidden", "validation-error", "not-found", "conflict"]
+    },
+    {
+      "id": "rbac-roles-grants", "method": "PUT", "path": "/api/v2/rbac/roles/{slug}/grants", "summary": "Заменить гранты роли",
+      "description": "Требуется rbac.role.manage.", "tags": ["RBAC"], "auth": true,
+      "parameters": [{"name": "slug", "type": "string", "required": true, "description": "Слаг роли", "location": "path"}],
+      "requestBody": {"contentType": "json", "schema": [{"name": "grants", "type": "array", "required": true, "description": "Объекты permission и effect: allow или deny"}], "example": {"grants": [{"permission": "mark.*", "effect": "allow"}]}},
+      "responses": [{"statusCode": 200, "description": "Роль с обновлёнными грантами"}], "errors": ["unauthorized", "forbidden", "validation-error", "not-found"]
+    },
+    {
+      "id": "rbac-roles-parents", "method": "PUT", "path": "/api/v2/rbac/roles/{slug}/parents", "summary": "Заменить родителей роли",
+      "description": "Требуется rbac.role.manage.", "tags": ["RBAC"], "auth": true,
+      "parameters": [{"name": "slug", "type": "string", "required": true, "description": "Слаг роли", "location": "path"}],
+      "requestBody": {"contentType": "json", "schema": [{"name": "parents", "type": "string[]", "required": true, "description": "Слаги родительских ролей"}], "example": {"parents": ["user"]}},
+      "responses": [{"statusCode": 200, "description": "Роль с обновлёнными родителями"}], "errors": ["unauthorized", "forbidden", "validation-error", "not-found"]
+    },
+    {
+      "id": "rbac-user-access", "method": "GET", "path": "/api/v2/rbac/users/{user_id}/access", "summary": "Итоговые права пользователя",
+      "description": "Требуется rbac.user.read. Возвращает user_id, is_superuser, roles, permissions и priority.", "tags": ["RBAC"], "auth": true,
+      "parameters": [{"name": "user_id", "type": "integer", "required": true, "description": "ID пользователя", "location": "path"}],
+      "responses": [{"statusCode": 200, "description": "Итоговый доступ"}], "errors": ["unauthorized", "forbidden", "validation-error", "not-found"]
+    },
+    {
+      "id": "rbac-user-check", "method": "GET", "path": "/api/v2/rbac/users/{user_id}/check", "summary": "Проверить право пользователя",
+      "description": "Требуется rbac.user.read.", "tags": ["RBAC"], "auth": true,
+      "parameters": [
+        {"name": "user_id", "type": "integer", "required": true, "description": "ID пользователя", "location": "path"},
+        {"name": "permission", "type": "string", "required": true, "description": "Код права", "location": "query"},
+        {"name": "scope", "type": "string", "required": false, "description": "Ресурс, например chat:12", "location": "query"}
+      ],
+      "responses": [{"statusCode": 200, "description": "Результат: permission, scope, allowed"}], "errors": ["unauthorized", "forbidden", "validation-error", "not-found"]
+    },
+    {
+      "id": "rbac-user-roles-list", "method": "GET", "path": "/api/v2/rbac/users/{user_id}/roles", "summary": "Роли пользователя",
+      "description": "Требуется rbac.user.read.", "tags": ["RBAC"], "auth": true,
+      "parameters": [{"name": "user_id", "type": "integer", "required": true, "description": "ID пользователя", "location": "path"}],
+      "responses": [{"statusCode": 200, "description": "Назначения ролей"}], "errors": ["unauthorized", "forbidden", "validation-error", "not-found"]
+    },
+    {
+      "id": "rbac-user-roles-assign", "method": "POST", "path": "/api/v2/rbac/users/{user_id}/roles", "summary": "Выдать роль",
+      "description": "Требуется rbac.user.assign; действуют ограничения по рангу.", "tags": ["RBAC"], "auth": true,
+      "parameters": [{"name": "user_id", "type": "integer", "required": true, "description": "ID пользователя", "location": "path"}],
+      "requestBody": {"contentType": "json", "schema": [
+        {"name": "role", "type": "string", "required": true, "description": "Слаг роли"},
+        {"name": "scope", "type": "string", "required": false, "description": "Ресурс, до 128 символов"},
+        {"name": "expires_at", "type": "string", "required": false, "description": "Дата окончания в будущем"},
+        {"name": "reason", "type": "string", "required": false, "description": "Причина, до 256 символов"}
+      ], "example": {"role": "moderator"}},
+      "responses": [{"statusCode": 201, "description": "Назначенная роль"}], "errors": ["unauthorized", "forbidden", "validation-error", "not-found", "conflict"]
+    },
+    {
+      "id": "rbac-user-roles-delete", "method": "DELETE", "path": "/api/v2/rbac/users/{user_id}/roles/{assignment_id}", "summary": "Отозвать роль",
+      "description": "Требуется rbac.user.assign; действуют ограничения по рангу.", "tags": ["RBAC"], "auth": true,
+      "parameters": [{"name": "user_id", "type": "integer", "required": true, "description": "ID пользователя", "location": "path"}, {"name": "assignment_id", "type": "integer", "required": true, "description": "ID назначения", "location": "path"}],
+      "responses": [{"statusCode": 204, "description": "Назначение удалено"}], "errors": ["unauthorized", "forbidden", "validation-error", "not-found"]
+    },
+    {
+      "id": "rbac-user-permissions-list", "method": "GET", "path": "/api/v2/rbac/users/{user_id}/permissions", "summary": "Персональные права пользователя",
+      "description": "Требуется rbac.user.read.", "tags": ["RBAC"], "auth": true,
+      "parameters": [{"name": "user_id", "type": "integer", "required": true, "description": "ID пользователя", "location": "path"}],
+      "responses": [{"statusCode": 200, "description": "Персональные назначения прав"}], "errors": ["unauthorized", "forbidden", "validation-error", "not-found"]
+    },
+    {
+      "id": "rbac-user-permissions-assign", "method": "POST", "path": "/api/v2/rbac/users/{user_id}/permissions", "summary": "Выдать или запретить право",
+      "description": "Требуется rbac.user.assign; действуют ограничения по рангу.", "tags": ["RBAC"], "auth": true,
+      "parameters": [{"name": "user_id", "type": "integer", "required": true, "description": "ID пользователя", "location": "path"}],
+      "requestBody": {"contentType": "json", "schema": [
+        {"name": "permission", "type": "string", "required": true, "description": "Код или шаблон права, до 128 символов"},
+        {"name": "effect", "type": "string", "required": false, "enum": ["allow", "deny"]},
+        {"name": "scope", "type": "string", "required": false, "description": "Ресурс, до 128 символов"},
+        {"name": "expires_at", "type": "string", "required": false, "description": "Дата окончания в будущем"},
+        {"name": "reason", "type": "string", "required": false, "description": "Причина, до 256 символов"}
+      ], "example": {"permission": "mark.comment.delete", "effect": "allow"}},
+      "responses": [{"statusCode": 201, "description": "Назначенное право"}], "errors": ["unauthorized", "forbidden", "validation-error", "not-found", "conflict"]
+    },
+    {
+      "id": "rbac-user-permissions-delete", "method": "DELETE", "path": "/api/v2/rbac/users/{user_id}/permissions/{assignment_id}", "summary": "Отозвать персональное право",
+      "description": "Требуется rbac.user.assign; действуют ограничения по рангу.", "tags": ["RBAC"], "auth": true,
+      "parameters": [{"name": "user_id", "type": "integer", "required": true, "description": "ID пользователя", "location": "path"}, {"name": "assignment_id", "type": "integer", "required": true, "description": "ID назначения", "location": "path"}],
+      "responses": [{"statusCode": 204, "description": "Назначение удалено"}], "errors": ["unauthorized", "forbidden", "validation-error", "not-found"]
+    },
+    {
+      "id": "bans-user-list", "method": "GET", "path": "/api/v2/bans/users/{user_id}", "summary": "История блокировок пользователя",
+      "description": "Требуется user.ban.read.", "tags": ["Блокировки"], "auth": true,
+      "parameters": [{"name": "user_id", "type": "integer", "required": true, "description": "ID пользователя", "location": "path"}],
+      "responses": [{"statusCode": 200, "description": "Массив блокировок"}], "errors": ["unauthorized", "forbidden", "validation-error"]
+    },
+    {
+      "id": "bans-user-create", "method": "POST", "path": "/api/v2/bans/users/{user_id}", "summary": "Заблокировать пользователя",
+      "description": "Требуется user.ban.manage. Нельзя заблокировать самого себя или пользователя равного либо более высокого ранга; суперпользователь защищён от обычных модераторов.",
+      "tags": ["Блокировки"], "auth": true,
+      "parameters": [{"name": "user_id", "type": "integer", "required": true, "description": "ID пользователя", "location": "path"}],
+      "requestBody": {"contentType": "json", "schema": [
+        {"name": "reason", "type": "string", "required": true, "enum": ["abuse", "spam", "other"]},
+        {"name": "reason_text", "type": "string", "required": false, "description": "Комментарий, до 256 символов"},
+        {"name": "is_permanent", "type": "boolean", "required": false, "description": "Постоянная блокировка"},
+        {"name": "banned_until", "type": "string", "required": false, "description": "Дата окончания в ISO 8601"}
+      ], "example": {"reason": "spam", "is_permanent": true}},
+      "responses": [{"statusCode": 201, "description": "Созданная блокировка"}], "errors": ["unauthorized", "forbidden", "validation-error", "not-found", "conflict"]
+    },
+    {
+      "id": "bans-user-delete", "method": "DELETE", "path": "/api/v2/bans/users/{user_id}", "summary": "Снять блокировку",
+      "description": "Требуется user.ban.manage; применяются ограничения по рангу.", "tags": ["Блокировки"], "auth": true,
+      "parameters": [{"name": "user_id", "type": "integer", "required": true, "description": "ID пользователя", "location": "path"}],
+      "responses": [{"statusCode": 200, "description": "Снятая блокировка"}], "errors": ["unauthorized", "forbidden", "validation-error", "not-found"]
+    },
+    {
+      "id": "bans-user-active", "method": "GET", "path": "/api/v2/bans/users/{user_id}/active", "summary": "Действующая блокировка",
+      "description": "Требуется user.ban.read. Если блокировки нет, ответ содержит null.", "tags": ["Блокировки"], "auth": true,
+      "parameters": [{"name": "user_id", "type": "integer", "required": true, "description": "ID пользователя", "location": "path"}],
+      "responses": [{"statusCode": 200, "description": "Активная блокировка или null"}], "errors": ["unauthorized", "forbidden", "validation-error"]
+    },
+    {
+      "id": "bans-user-revoke-sessions", "method": "DELETE", "path": "/api/v2/bans/users/{user_id}/sessions", "summary": "Завершить все сессии пользователя",
+      "description": "Требуется user.session.manage; применяются ограничения по рангу.", "tags": ["Блокировки"], "auth": true,
+      "parameters": [{"name": "user_id", "type": "integer", "required": true, "description": "ID пользователя", "location": "path"}],
+      "responses": [{"statusCode": 200, "description": "Количество завершённых сессий", "schema": [{"name": "revoked", "type": "integer"}]}],
+      "errors": ["unauthorized", "forbidden", "validation-error", "not-found"]
+    },
+    {
       "id": "register",
       "method": "POST",
       "path": "/api/v2/auth/register",
@@ -683,7 +899,7 @@
       "parameters": [
         {
           "name": "session_id",
-          "in": "path",
+          "location": "path",
           "type": "string",
           "required": true,
           "description": "Идентификатор сессии (UUID)"

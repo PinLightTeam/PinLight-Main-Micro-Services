@@ -1,0 +1,12 @@
+{
+  "methods": [
+    {
+      "id": "comment-admin-get", "service": "commentadmin.CommentAdminService", "method": "GetComment", "type": "unary",
+      "summary": "Прочитать комментарий для проверки жалобы",
+      "description": "Внутренний gRPC, порт 50054. Возвращает автора, содержимое, статус и целевую сущность (entity_type, entity_id). Удалённые комментарии читаются со статусом удаления; moderation-service не принимает жалобы на них. Данные автора берутся из комментария и не зависят от доступности profile-service.",
+      "request": {"schema": [{"name": "id", "type": "uint32", "required": true}]},
+      "response": {"schema": [{"name": "id", "type": "uint32"}, {"name": "content", "type": "string"}, {"name": "author", "type": "object", "children": [{"name": "id", "type": "uint32"}, {"name": "username", "type": "string"}]}, {"name": "status", "type": "string"}, {"name": "is_deleted", "type": "boolean"}, {"name": "is_removed_by_moderator", "type": "boolean"}, {"name": "entity_type", "type": "string"}, {"name": "entity_id", "type": "uint32"}]},
+      "statusCodes": [{"code": "OK", "description": "Комментарий найден"}, {"code": "INVALID_ARGUMENT", "description": "ID равен нулю"}, {"code": "NOT_FOUND", "description": "Комментарий отсутствует"}], "supportsGrpcWeb": false
+    }
+  ]
+}

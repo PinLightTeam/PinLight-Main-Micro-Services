@@ -6,7 +6,7 @@
       "summary": "События комментариев: создание, изменение, удаление",
       "description": "Исходящий топик comment-service. Публикуются три типа событий, различающиеся полем type конверта:\n\n  comment.created — комментарий создан\n  comment.updated — текст комментария изменён\n  comment.deleted — комментарий удалён\n\nПотребители разбирают знакомые типы и пропускают остальные молча: smtp-service шлёт письмо автору родительского комментария на comment.created, gamification-service начисляет опыт.\n\nВ comment.deleted текст не попадает: payload вычищается при сборке события, чтобы удалённый комментарий не оставался читаемым в топике до истечения retention.\n\nparentUserId едет в событии, а не резолвится потребителем: comment-service знает его в момент создания ответа, а спросить не у кого — сервис не поднимает gRPC, и ручки «комментарий по id» в proto нет.\n\nПубликация включается флагом kafka.enabled в конфигурации. При выключенном флаге события уходят в NoOp-публикатор и топик не создаётся.",
       "producers": ["comment-service"],
-      "consumers": ["smtp-service", "gamification-service"],
+      "consumers": ["smtp-service", "gamification-service", "moderation-service"],
       "partitionKey": "user_id",
       "schema": [
         { "name": "id", "type": "string", "required": true, "description": "UUID сообщения (конверт)" },

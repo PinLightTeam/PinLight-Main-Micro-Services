@@ -1,6 +1,16 @@
 {
   "topics": [
     {
+      "id": "smtp-moderation-rejected", "name": "moderation-service.events",
+      "summary": "Отклонение записи — письмо moderationRejected автору",
+      "description": "Обрабатывается только moderation.rejected. Email и имя резолвятся по authorId через UserService, а не передаются в Kafka. Письмо ставится в существующую очередь с ключом moderation.rejected:<caseId>: повтор события не создаёт второе письмо. Новый шаблон moderationRejected содержит тип/ID записи, номер проверки и полный verdict; HTML экранируется. Удалённый пользователь — skip, временный сбой auth/БД — retry. Для confirmed письма нет.",
+      "producers": ["moderation-service"], "consumers": ["smtp-service", "notification-service"], "partitionKey": "authorId",
+      "schema": [{"name": "type", "type": "string", "required": true, "description": "moderation.rejected"}, {"name": "payload", "type": "object", "required": true, "children": [
+        {"name": "caseId", "type": "integer", "required": true}, {"name": "entityType", "type": "string", "required": true, "enum": ["mark", "comment"]},
+        {"name": "entityId", "type": "integer", "required": true}, {"name": "authorId", "type": "integer", "required": true}, {"name": "verdict", "type": "string", "required": true}
+      ]}]
+    },
+    {
       "id": "smtp-user-events",
       "name": "user-service",
       "summary": "События auth-сервиса, порождающие письма пользователю",

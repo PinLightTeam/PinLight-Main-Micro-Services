@@ -1,6 +1,16 @@
 {
   "topics": [
     {
+      "id": "notification-moderation-rejected", "name": "moderation-service.events",
+      "summary": "Отклонение записи — push автору",
+      "description": "Обрабатывается только moderation.rejected. Служебный push с причиной (до 900 символов), caseId, entityType и entityId отправляется автору, а не заявителю. Не схлопывается с другими решениями. Общий выключатель уведомлений устройства учитывается. Нет устройств — пропуск, сбой FCM — retry. Доставка at-least-once: при повторе Kafka push может дублироваться. Для confirmed push нет.",
+      "producers": ["moderation-service"], "consumers": ["notification-service", "smtp-service"], "partitionKey": "authorId",
+      "schema": [{"name": "type", "type": "string", "required": true, "description": "moderation.rejected"}, {"name": "payload", "type": "object", "required": true, "children": [
+        {"name": "caseId", "type": "integer", "required": true}, {"name": "entityType", "type": "string", "required": true, "enum": ["mark", "comment"]},
+        {"name": "entityId", "type": "integer", "required": true}, {"name": "authorId", "type": "integer", "required": true}, {"name": "verdict", "type": "string", "required": true}
+      ]}]
+    },
+    {
       "id": "notification-social-events",
       "name": "social-service.events",
       "summary": "Сообщения в чате и новые подписчики — события, порождающие push",

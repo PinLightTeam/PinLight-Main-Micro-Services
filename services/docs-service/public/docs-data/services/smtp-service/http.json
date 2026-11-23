@@ -98,8 +98,7 @@
       "errors": [
         "unauthorized",
         "forbidden",
-        "validation-error",
-        "internal-error"
+        "validation-error"
       ]
     },
     {
@@ -292,8 +291,7 @@
       "errors": [
         "unauthorized",
         "forbidden",
-        "validation-error",
-        "internal-error"
+        "validation-error"
       ]
     },
     {
@@ -427,8 +425,7 @@
       "errors": [
         "unauthorized",
         "forbidden",
-        "not-found",
-        "internal-error"
+        "not-found"
       ]
     },
     {
@@ -552,8 +549,7 @@
       "errors": [
         "unauthorized",
         "forbidden",
-        "not-found",
-        "internal-error"
+        "not-found"
       ]
     },
     {

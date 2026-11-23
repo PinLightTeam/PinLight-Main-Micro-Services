@@ -1,0 +1,20 @@
+{
+  "methods": [
+    {
+      "id": "moderation-admin-list-queue", "service": "moderationadmin.ModerationAdminService", "method": "ListQueue", "type": "unary",
+      "summary": "Очередь жалоб и новых записей для панели",
+      "description": "Порт 50057. ListCasesRequest: используются page, page_size, entity_type; status для очереди не применяется. Порядок: reports_count DESC, created_at ASC, id ASC. Возвращаются только невзятые записи.",
+      "request": {"schema": [{"name": "page", "type": "uint32"}, {"name": "page_size", "type": "uint32"}, {"name": "entity_type", "type": "string"}]},
+      "response": {"schema": [{"name": "items", "type": "QueueItem[]", "children": [{"name": "id", "type": "uint32"}, {"name": "entity_type", "type": "string"}, {"name": "entity_id", "type": "uint32"}, {"name": "author_id", "type": "uint32"}, {"name": "snapshot", "type": "string"}, {"name": "reports_count", "type": "int64"}, {"name": "created_at", "type": "string"}]}, {"name": "total", "type": "int64"}, {"name": "page", "type": "uint32"}, {"name": "page_size", "type": "uint32"}]},
+      "statusCodes": [{"code": "OK", "description": "Страница очереди"}, {"code": "INVALID_ARGUMENT", "description": "Неподдерживаемый entity_type"}], "supportsGrpcWeb": false
+    },
+    {
+      "id": "moderation-admin-take-queue", "service": "moderationadmin.ModerationAdminService", "method": "TakeQueue", "type": "unary",
+      "summary": "Атомарно взять запись и создать case",
+      "description": "Роль moderator_id проверяется по auth gRPC. Под блокировкой очереди создаётся pending case, а case_id сохраняется в очереди. Админ-шлюз передаёт ID текущего пользователя, не произвольный ID из тела HTTP.",
+      "request": {"schema": [{"name": "id", "type": "uint32", "required": true}, {"name": "moderator_id", "type": "uint32", "required": true}]},
+      "response": {"schema": [{"name": "id", "type": "uint32", "description": "ID созданного case"}, {"name": "status", "type": "string", "description": "pending"}, {"name": "moderator_id", "type": "uint32"}, {"name": "snapshot", "type": "string"}]},
+      "statusCodes": [{"code": "OK", "description": "Дело создано"}, {"code": "NOT_FOUND", "description": "Нет записи очереди"}, {"code": "FAILED_PRECONDITION", "description": "Уже взята"}, {"code": "PERMISSION_DENIED", "description": "Не модератор"}, {"code": "UNAVAILABLE", "description": "Auth недоступен"}], "supportsGrpcWeb": false
+    }
+  ]
+}

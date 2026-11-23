@@ -52,9 +52,7 @@
           ]
         }
       ],
-      "errors": [
-        "internal-error"
-      ]
+      "errors": []
     },
     {
       "id": "create-achievement",
@@ -416,8 +414,7 @@
         }
       ],
       "errors": [
-        "validation-error",
-        "internal-error"
+        "validation-error"
       ]
     },
     {
