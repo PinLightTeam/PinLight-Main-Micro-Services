@@ -2,7 +2,7 @@
 // versions:
 // - protoc-gen-go-grpc v1.6.1
 // - protoc             v7.34.1
-// source: comment_admin/comment_admin.proto
+// source: proto/comment/comment_admin.proto
 
 package commentadmin
 
@@ -20,6 +20,7 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	CommentAdminService_ListComments_FullMethodName   = "/commentadmin.CommentAdminService/ListComments"
+	CommentAdminService_GetComment_FullMethodName     = "/commentadmin.CommentAdminService/GetComment"
 	CommentAdminService_RemoveComment_FullMethodName  = "/commentadmin.CommentAdminService/RemoveComment"
 	CommentAdminService_RestoreComment_FullMethodName = "/commentadmin.CommentAdminService/RestoreComment"
 )
@@ -39,6 +40,7 @@ const (
 // комментарии входят в выдачу наравне с живыми.
 type CommentAdminServiceClient interface {
 	ListComments(ctx context.Context, in *ListCommentsRequest, opts ...grpc.CallOption) (*ListCommentsResponse, error)
+	GetComment(ctx context.Context, in *GetCommentRequest, opts ...grpc.CallOption) (*Comment, error)
 	// RemoveComment снимает комментарий. Отвечает им же в новом состоянии:
 	// панель перерисовывает строку по ответу, не делая второй запрос.
 	RemoveComment(ctx context.Context, in *RemoveCommentRequest, opts ...grpc.CallOption) (*Comment, error)
@@ -57,6 +59,16 @@ func (c *commentAdminServiceClient) ListComments(ctx context.Context, in *ListCo
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListCommentsResponse)
 	err := c.cc.Invoke(ctx, CommentAdminService_ListComments_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *commentAdminServiceClient) GetComment(ctx context.Context, in *GetCommentRequest, opts ...grpc.CallOption) (*Comment, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Comment)
+	err := c.cc.Invoke(ctx, CommentAdminService_GetComment_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -98,6 +110,7 @@ func (c *commentAdminServiceClient) RestoreComment(ctx context.Context, in *Rest
 // комментарии входят в выдачу наравне с живыми.
 type CommentAdminServiceServer interface {
 	ListComments(context.Context, *ListCommentsRequest) (*ListCommentsResponse, error)
+	GetComment(context.Context, *GetCommentRequest) (*Comment, error)
 	// RemoveComment снимает комментарий. Отвечает им же в новом состоянии:
 	// панель перерисовывает строку по ответу, не делая второй запрос.
 	RemoveComment(context.Context, *RemoveCommentRequest) (*Comment, error)
@@ -114,6 +127,9 @@ type UnimplementedCommentAdminServiceServer struct{}
 
 func (UnimplementedCommentAdminServiceServer) ListComments(context.Context, *ListCommentsRequest) (*ListCommentsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListComments not implemented")
+}
+func (UnimplementedCommentAdminServiceServer) GetComment(context.Context, *GetCommentRequest) (*Comment, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetComment not implemented")
 }
 func (UnimplementedCommentAdminServiceServer) RemoveComment(context.Context, *RemoveCommentRequest) (*Comment, error) {
 	return nil, status.Error(codes.Unimplemented, "method RemoveComment not implemented")
@@ -156,6 +172,24 @@ func _CommentAdminService_ListComments_Handler(srv interface{}, ctx context.Cont
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(CommentAdminServiceServer).ListComments(ctx, req.(*ListCommentsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CommentAdminService_GetComment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetCommentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CommentAdminServiceServer).GetComment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CommentAdminService_GetComment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CommentAdminServiceServer).GetComment(ctx, req.(*GetCommentRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -208,6 +242,10 @@ var CommentAdminService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _CommentAdminService_ListComments_Handler,
 		},
 		{
+			MethodName: "GetComment",
+			Handler:    _CommentAdminService_GetComment_Handler,
+		},
+		{
 			MethodName: "RemoveComment",
 			Handler:    _CommentAdminService_RemoveComment_Handler,
 		},
@@ -217,5 +255,5 @@ var CommentAdminService_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "comment_admin/comment_admin.proto",
+	Metadata: "proto/comment/comment_admin.proto",
 }

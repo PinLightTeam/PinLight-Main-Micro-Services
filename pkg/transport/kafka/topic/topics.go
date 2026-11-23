@@ -28,5 +28,6 @@ const (
 	FeedbackEvents = "feedback-service.events"
 
 	// AdminEvents — события admin-service: посты для Telegram-канала.
-	AdminEvents = "admin-service.events"
+	AdminEvents      = "admin-service.events"
+	ModerationEvents = "moderation-service.events"
 )

@@ -73,6 +73,16 @@ func (c *Client) GetMark(ctx context.Context, id uint) (Mark, error) {
 
 // SetMarkHidden снимает метку с карты или возвращает обратно. Отдаёт
 // метку в новом состоянии: вызывающему не нужен второй запрос.
+func (c *Client) UpdateMarkContent(ctx context.Context, id uint, name, description string) (Mark, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+	res, err := c.marks.UpdateMarkContent(ctx, &pb.UpdateMarkContentRequest{Id: uint32(id), MarkName: name, AdditionalInfo: description})
+	if err != nil {
+		return Mark{}, wrapMarkErr(err)
+	}
+	return markFromProto(res), nil
+}
+
 func (c *Client) SetMarkHidden(ctx context.Context, id uint, hidden bool) (Mark, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()

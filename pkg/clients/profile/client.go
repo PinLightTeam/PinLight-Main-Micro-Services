@@ -71,6 +71,16 @@ func (c *Client) GetUserProfileByIDs(ctx context.Context, ids []uint) ([]*UserPr
 	return out, nil
 }
 
+func (c *Client) UpdateUserProfile(ctx context.Context, id uint, username, tag string) (*UserProfile, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+	resp, err := c.api.UpdateUserProfile(ctx, &pb.AdminUpdateProfileRequest{Id: uint64(id), Username: username, Tag: tag})
+	if err != nil {
+		return nil, wrapErr(err)
+	}
+	return toProfile(resp), nil
+}
+
 func wrapErr(err error) error {
 	if isUnavailable(err) {
 		return fmt.Errorf("%w: %v", ErrUnavailable, err)

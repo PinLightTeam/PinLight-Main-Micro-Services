@@ -2,7 +2,7 @@
 // versions:
 // 	protoc-gen-go v1.36.11
 // 	protoc        v7.34.1
-// source: comment_admin/comment_admin.proto
+// source: proto/comment/comment_admin.proto
 
 package commentadmin
 
@@ -35,7 +35,7 @@ type Author struct {
 
 func (x *Author) Reset() {
 	*x = Author{}
-	mi := &file_comment_admin_comment_admin_proto_msgTypes[0]
+	mi := &file_proto_comment_comment_admin_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -47,7 +47,7 @@ func (x *Author) String() string {
 func (*Author) ProtoMessage() {}
 
 func (x *Author) ProtoReflect() protoreflect.Message {
-	mi := &file_comment_admin_comment_admin_proto_msgTypes[0]
+	mi := &file_proto_comment_comment_admin_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -60,7 +60,7 @@ func (x *Author) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Author.ProtoReflect.Descriptor instead.
 func (*Author) Descriptor() ([]byte, []int) {
-	return file_comment_admin_comment_admin_proto_rawDescGZIP(), []int{0}
+	return file_proto_comment_comment_admin_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *Author) GetId() uint32 {
@@ -127,13 +127,15 @@ type Comment struct {
 	RepliesCount  int64  `protobuf:"varint,13,opt,name=replies_count,json=repliesCount,proto3" json:"replies_count,omitempty"`
 	CreatedAt     string `protobuf:"bytes,14,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt     string `protobuf:"bytes,15,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	EntityType    string `protobuf:"bytes,16,opt,name=entity_type,json=entityType,proto3" json:"entity_type,omitempty"`
+	EntityId      uint32 `protobuf:"varint,17,opt,name=entity_id,json=entityId,proto3" json:"entity_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Comment) Reset() {
 	*x = Comment{}
-	mi := &file_comment_admin_comment_admin_proto_msgTypes[1]
+	mi := &file_proto_comment_comment_admin_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -145,7 +147,7 @@ func (x *Comment) String() string {
 func (*Comment) ProtoMessage() {}
 
 func (x *Comment) ProtoReflect() protoreflect.Message {
-	mi := &file_comment_admin_comment_admin_proto_msgTypes[1]
+	mi := &file_proto_comment_comment_admin_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -158,7 +160,7 @@ func (x *Comment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Comment.ProtoReflect.Descriptor instead.
 func (*Comment) Descriptor() ([]byte, []int) {
-	return file_comment_admin_comment_admin_proto_rawDescGZIP(), []int{1}
+	return file_proto_comment_comment_admin_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *Comment) GetId() uint32 {
@@ -266,6 +268,20 @@ func (x *Comment) GetUpdatedAt() string {
 	return ""
 }
 
+func (x *Comment) GetEntityType() string {
+	if x != nil {
+		return x.EntityType
+	}
+	return ""
+}
+
+func (x *Comment) GetEntityId() uint32 {
+	if x != nil {
+		return x.EntityId
+	}
+	return 0
+}
+
 type ListCommentsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Страницы с единицы; нулевые значения заменяются значениями
@@ -286,7 +302,7 @@ type ListCommentsRequest struct {
 
 func (x *ListCommentsRequest) Reset() {
 	*x = ListCommentsRequest{}
-	mi := &file_comment_admin_comment_admin_proto_msgTypes[2]
+	mi := &file_proto_comment_comment_admin_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -298,7 +314,7 @@ func (x *ListCommentsRequest) String() string {
 func (*ListCommentsRequest) ProtoMessage() {}
 
 func (x *ListCommentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_comment_admin_comment_admin_proto_msgTypes[2]
+	mi := &file_proto_comment_comment_admin_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -311,7 +327,7 @@ func (x *ListCommentsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCommentsRequest.ProtoReflect.Descriptor instead.
 func (*ListCommentsRequest) Descriptor() ([]byte, []int) {
-	return file_comment_admin_comment_admin_proto_rawDescGZIP(), []int{2}
+	return file_proto_comment_comment_admin_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *ListCommentsRequest) GetPage() uint32 {
@@ -373,7 +389,7 @@ type ListCommentsResponse struct {
 
 func (x *ListCommentsResponse) Reset() {
 	*x = ListCommentsResponse{}
-	mi := &file_comment_admin_comment_admin_proto_msgTypes[3]
+	mi := &file_proto_comment_comment_admin_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -385,7 +401,7 @@ func (x *ListCommentsResponse) String() string {
 func (*ListCommentsResponse) ProtoMessage() {}
 
 func (x *ListCommentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_comment_admin_comment_admin_proto_msgTypes[3]
+	mi := &file_proto_comment_comment_admin_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -398,7 +414,7 @@ func (x *ListCommentsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCommentsResponse.ProtoReflect.Descriptor instead.
 func (*ListCommentsResponse) Descriptor() ([]byte, []int) {
-	return file_comment_admin_comment_admin_proto_rawDescGZIP(), []int{3}
+	return file_proto_comment_comment_admin_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ListCommentsResponse) GetItems() []*Comment {
@@ -443,6 +459,50 @@ func (x *ListCommentsResponse) GetRemovedForEntity() int64 {
 	return 0
 }
 
+type GetCommentRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            uint32                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetCommentRequest) Reset() {
+	*x = GetCommentRequest{}
+	mi := &file_proto_comment_comment_admin_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCommentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCommentRequest) ProtoMessage() {}
+
+func (x *GetCommentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_comment_comment_admin_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetCommentRequest.ProtoReflect.Descriptor instead.
+func (*GetCommentRequest) Descriptor() ([]byte, []int) {
+	return file_proto_comment_comment_admin_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *GetCommentRequest) GetId() uint32 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
 type RemoveCommentRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    uint32                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -455,7 +515,7 @@ type RemoveCommentRequest struct {
 
 func (x *RemoveCommentRequest) Reset() {
 	*x = RemoveCommentRequest{}
-	mi := &file_comment_admin_comment_admin_proto_msgTypes[4]
+	mi := &file_proto_comment_comment_admin_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -467,7 +527,7 @@ func (x *RemoveCommentRequest) String() string {
 func (*RemoveCommentRequest) ProtoMessage() {}
 
 func (x *RemoveCommentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_comment_admin_comment_admin_proto_msgTypes[4]
+	mi := &file_proto_comment_comment_admin_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -480,7 +540,7 @@ func (x *RemoveCommentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveCommentRequest.ProtoReflect.Descriptor instead.
 func (*RemoveCommentRequest) Descriptor() ([]byte, []int) {
-	return file_comment_admin_comment_admin_proto_rawDescGZIP(), []int{4}
+	return file_proto_comment_comment_admin_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *RemoveCommentRequest) GetId() uint32 {
@@ -506,7 +566,7 @@ type RestoreCommentRequest struct {
 
 func (x *RestoreCommentRequest) Reset() {
 	*x = RestoreCommentRequest{}
-	mi := &file_comment_admin_comment_admin_proto_msgTypes[5]
+	mi := &file_proto_comment_comment_admin_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -518,7 +578,7 @@ func (x *RestoreCommentRequest) String() string {
 func (*RestoreCommentRequest) ProtoMessage() {}
 
 func (x *RestoreCommentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_comment_admin_comment_admin_proto_msgTypes[5]
+	mi := &file_proto_comment_comment_admin_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -531,7 +591,7 @@ func (x *RestoreCommentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreCommentRequest.ProtoReflect.Descriptor instead.
 func (*RestoreCommentRequest) Descriptor() ([]byte, []int) {
-	return file_comment_admin_comment_admin_proto_rawDescGZIP(), []int{5}
+	return file_proto_comment_comment_admin_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *RestoreCommentRequest) GetId() uint32 {
@@ -541,17 +601,17 @@ func (x *RestoreCommentRequest) GetId() uint32 {
 	return 0
 }
 
-var File_comment_admin_comment_admin_proto protoreflect.FileDescriptor
+var File_proto_comment_comment_admin_proto protoreflect.FileDescriptor
 
-const file_comment_admin_comment_admin_proto_rawDesc = "" +
+const file_proto_comment_comment_admin_proto_rawDesc = "" +
 	"\n" +
-	"!comment_admin/comment_admin.proto\x12\fcommentadmin\"y\n" +
+	"!proto/comment/comment_admin.proto\x12\fcommentadmin\"y\n" +
 	"\x06Author\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\rR\x02id\x12\x1a\n" +
 	"\busername\x18\x02 \x01(\tR\busername\x12\x10\n" +
 	"\x03tag\x18\x03 \x01(\tR\x03tag\x12\x16\n" +
 	"\x06avatar\x18\x04 \x01(\tR\x06avatar\x12\x19\n" +
-	"\bis_admin\x18\x05 \x01(\bR\aisAdmin\"\xfd\x03\n" +
+	"\bis_admin\x18\x05 \x01(\bR\aisAdmin\"\xbb\x04\n" +
 	"\aComment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\rR\x02id\x12\x18\n" +
 	"\acontent\x18\x02 \x01(\tR\acontent\x12,\n" +
@@ -573,7 +633,10 @@ const file_comment_admin_comment_admin_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x0e \x01(\tR\tcreatedAt\x12\x1d\n" +
 	"\n" +
-	"updated_at\x18\x0f \x01(\tR\tupdatedAt\"\xc6\x01\n" +
+	"updated_at\x18\x0f \x01(\tR\tupdatedAt\x12\x1f\n" +
+	"\ventity_type\x18\x10 \x01(\tR\n" +
+	"entityType\x12\x1b\n" +
+	"\tentity_id\x18\x11 \x01(\rR\bentityId\"\xc6\x01\n" +
 	"\x13ListCommentsRequest\x12\x12\n" +
 	"\x04page\x18\x01 \x01(\rR\x04page\x12\x1b\n" +
 	"\tpage_size\x18\x02 \x01(\rR\bpageSize\x12\x16\n" +
@@ -588,75 +651,82 @@ const file_comment_admin_comment_admin_proto_rawDesc = "" +
 	"\x04page\x18\x03 \x01(\rR\x04page\x12\x1b\n" +
 	"\tpage_size\x18\x04 \x01(\rR\bpageSize\x12(\n" +
 	"\x10total_for_entity\x18\x05 \x01(\x03R\x0etotalForEntity\x12,\n" +
-	"\x12removed_for_entity\x18\x06 \x01(\x03R\x10removedForEntity\"I\n" +
+	"\x12removed_for_entity\x18\x06 \x01(\x03R\x10removedForEntity\"#\n" +
+	"\x11GetCommentRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\rR\x02id\"I\n" +
 	"\x14RemoveCommentRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\rR\x02id\x12!\n" +
 	"\fmoderator_id\x18\x02 \x01(\rR\vmoderatorId\"'\n" +
 	"\x15RestoreCommentRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\rR\x02id2\x86\x02\n" +
+	"\x02id\x18\x01 \x01(\rR\x02id2\xcc\x02\n" +
 	"\x13CommentAdminService\x12U\n" +
-	"\fListComments\x12!.commentadmin.ListCommentsRequest\x1a\".commentadmin.ListCommentsResponse\x12J\n" +
+	"\fListComments\x12!.commentadmin.ListCommentsRequest\x1a\".commentadmin.ListCommentsResponse\x12D\n" +
+	"\n" +
+	"GetComment\x12\x1f.commentadmin.GetCommentRequest\x1a\x15.commentadmin.Comment\x12J\n" +
 	"\rRemoveComment\x12\".commentadmin.RemoveCommentRequest\x1a\x15.commentadmin.Comment\x12L\n" +
 	"\x0eRestoreComment\x12#.commentadmin.RestoreCommentRequest\x1a\x15.commentadmin.CommentB@Z>github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/commentadminb\x06proto3"
 
 var (
-	file_comment_admin_comment_admin_proto_rawDescOnce sync.Once
-	file_comment_admin_comment_admin_proto_rawDescData []byte
+	file_proto_comment_comment_admin_proto_rawDescOnce sync.Once
+	file_proto_comment_comment_admin_proto_rawDescData []byte
 )
 
-func file_comment_admin_comment_admin_proto_rawDescGZIP() []byte {
-	file_comment_admin_comment_admin_proto_rawDescOnce.Do(func() {
-		file_comment_admin_comment_admin_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_comment_admin_comment_admin_proto_rawDesc), len(file_comment_admin_comment_admin_proto_rawDesc)))
+func file_proto_comment_comment_admin_proto_rawDescGZIP() []byte {
+	file_proto_comment_comment_admin_proto_rawDescOnce.Do(func() {
+		file_proto_comment_comment_admin_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_proto_comment_comment_admin_proto_rawDesc), len(file_proto_comment_comment_admin_proto_rawDesc)))
 	})
-	return file_comment_admin_comment_admin_proto_rawDescData
+	return file_proto_comment_comment_admin_proto_rawDescData
 }
 
-var file_comment_admin_comment_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
-var file_comment_admin_comment_admin_proto_goTypes = []any{
+var file_proto_comment_comment_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_proto_comment_comment_admin_proto_goTypes = []any{
 	(*Author)(nil),                // 0: commentadmin.Author
 	(*Comment)(nil),               // 1: commentadmin.Comment
 	(*ListCommentsRequest)(nil),   // 2: commentadmin.ListCommentsRequest
 	(*ListCommentsResponse)(nil),  // 3: commentadmin.ListCommentsResponse
-	(*RemoveCommentRequest)(nil),  // 4: commentadmin.RemoveCommentRequest
-	(*RestoreCommentRequest)(nil), // 5: commentadmin.RestoreCommentRequest
+	(*GetCommentRequest)(nil),     // 4: commentadmin.GetCommentRequest
+	(*RemoveCommentRequest)(nil),  // 5: commentadmin.RemoveCommentRequest
+	(*RestoreCommentRequest)(nil), // 6: commentadmin.RestoreCommentRequest
 }
-var file_comment_admin_comment_admin_proto_depIdxs = []int32{
+var file_proto_comment_comment_admin_proto_depIdxs = []int32{
 	0, // 0: commentadmin.Comment.author:type_name -> commentadmin.Author
 	1, // 1: commentadmin.ListCommentsResponse.items:type_name -> commentadmin.Comment
 	2, // 2: commentadmin.CommentAdminService.ListComments:input_type -> commentadmin.ListCommentsRequest
-	4, // 3: commentadmin.CommentAdminService.RemoveComment:input_type -> commentadmin.RemoveCommentRequest
-	5, // 4: commentadmin.CommentAdminService.RestoreComment:input_type -> commentadmin.RestoreCommentRequest
-	3, // 5: commentadmin.CommentAdminService.ListComments:output_type -> commentadmin.ListCommentsResponse
-	1, // 6: commentadmin.CommentAdminService.RemoveComment:output_type -> commentadmin.Comment
-	1, // 7: commentadmin.CommentAdminService.RestoreComment:output_type -> commentadmin.Comment
-	5, // [5:8] is the sub-list for method output_type
-	2, // [2:5] is the sub-list for method input_type
+	4, // 3: commentadmin.CommentAdminService.GetComment:input_type -> commentadmin.GetCommentRequest
+	5, // 4: commentadmin.CommentAdminService.RemoveComment:input_type -> commentadmin.RemoveCommentRequest
+	6, // 5: commentadmin.CommentAdminService.RestoreComment:input_type -> commentadmin.RestoreCommentRequest
+	3, // 6: commentadmin.CommentAdminService.ListComments:output_type -> commentadmin.ListCommentsResponse
+	1, // 7: commentadmin.CommentAdminService.GetComment:output_type -> commentadmin.Comment
+	1, // 8: commentadmin.CommentAdminService.RemoveComment:output_type -> commentadmin.Comment
+	1, // 9: commentadmin.CommentAdminService.RestoreComment:output_type -> commentadmin.Comment
+	6, // [6:10] is the sub-list for method output_type
+	2, // [2:6] is the sub-list for method input_type
 	2, // [2:2] is the sub-list for extension type_name
 	2, // [2:2] is the sub-list for extension extendee
 	0, // [0:2] is the sub-list for field type_name
 }
 
-func init() { file_comment_admin_comment_admin_proto_init() }
-func file_comment_admin_comment_admin_proto_init() {
-	if File_comment_admin_comment_admin_proto != nil {
+func init() { file_proto_comment_comment_admin_proto_init() }
+func file_proto_comment_comment_admin_proto_init() {
+	if File_proto_comment_comment_admin_proto != nil {
 		return
 	}
-	file_comment_admin_comment_admin_proto_msgTypes[2].OneofWrappers = []any{}
+	file_proto_comment_comment_admin_proto_msgTypes[2].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_comment_admin_comment_admin_proto_rawDesc), len(file_comment_admin_comment_admin_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_comment_comment_admin_proto_rawDesc), len(file_proto_comment_comment_admin_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_comment_admin_comment_admin_proto_goTypes,
-		DependencyIndexes: file_comment_admin_comment_admin_proto_depIdxs,
-		MessageInfos:      file_comment_admin_comment_admin_proto_msgTypes,
+		GoTypes:           file_proto_comment_comment_admin_proto_goTypes,
+		DependencyIndexes: file_proto_comment_comment_admin_proto_depIdxs,
+		MessageInfos:      file_proto_comment_comment_admin_proto_msgTypes,
 	}.Build()
-	File_comment_admin_comment_admin_proto = out.File
-	file_comment_admin_comment_admin_proto_goTypes = nil
-	file_comment_admin_comment_admin_proto_depIdxs = nil
+	File_proto_comment_comment_admin_proto = out.File
+	file_proto_comment_comment_admin_proto_goTypes = nil
+	file_proto_comment_comment_admin_proto_depIdxs = nil
 }

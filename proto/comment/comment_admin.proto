@@ -15,6 +15,7 @@ option go_package = "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/commentad
 // комментарии входят в выдачу наравне с живыми.
 service CommentAdminService {
   rpc ListComments(ListCommentsRequest) returns (ListCommentsResponse);
+  rpc GetComment(GetCommentRequest) returns (Comment);
   // RemoveComment снимает комментарий. Отвечает им же в новом состоянии:
   // панель перерисовывает строку по ответу, не делая второй запрос.
   rpc RemoveComment(RemoveCommentRequest) returns (Comment);
@@ -63,6 +64,8 @@ message Comment {
 
   string created_at = 14;
   string updated_at = 15;
+  string entity_type = 16;
+  uint32 entity_id = 17;
 }
 
 message ListCommentsRequest {
@@ -93,6 +96,10 @@ message ListCommentsResponse {
   // комментариев у метки и сколько из них снято.
   int64 total_for_entity = 5;
   int64 removed_for_entity = 6;
+}
+
+message GetCommentRequest {
+  uint32 id = 1;
 }
 
 message RemoveCommentRequest {

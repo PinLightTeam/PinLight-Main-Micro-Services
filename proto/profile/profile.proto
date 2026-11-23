@@ -10,8 +10,14 @@ option go_package = "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/profile";
 service ProfileService{
   rpc GetUserProfileByID(ProfileRequest) returns (ProfileResponse) {}
   rpc GetUserProfileByIDs(MultipleProfileRequest) returns (MultipleProfileResponse) {}
+  rpc UpdateUserProfile(AdminUpdateProfileRequest) returns (ProfileResponse) {}
 }
 
+message AdminUpdateProfileRequest {
+  uint64 id = 1;
+  string username = 2;
+  string tag = 3;
+}
 
 message ProfileRequest {
   uint64 id = 1;

@@ -11,3 +11,14 @@ type User struct {
 	Email       string
 	IsSuperuser bool
 }
+
+// Access — итоговые роли и права пользователя: тот же набор, что gateway
+// кладёт в X-User-Roles и X-User-Permissions.
+type Access struct {
+	UserID      int64
+	IsSuperuser bool
+	// Roles — слаги ролей; scoped-роль записана как `slug@scope`.
+	Roles       []string
+	Permissions []string
+	Priority    int
+}

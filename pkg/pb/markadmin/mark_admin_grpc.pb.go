@@ -2,7 +2,7 @@
 // versions:
 // - protoc-gen-go-grpc v1.6.1
 // - protoc             v7.34.1
-// source: mark_admin/mark_admin.proto
+// source: mark_admin.proto
 
 package markadmin
 
@@ -19,11 +19,12 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	MarkAdminService_ListMarks_FullMethodName     = "/markadmin.MarkAdminService/ListMarks"
-	MarkAdminService_GetMark_FullMethodName       = "/markadmin.MarkAdminService/GetMark"
-	MarkAdminService_SetMarkHidden_FullMethodName = "/markadmin.MarkAdminService/SetMarkHidden"
-	MarkAdminService_DeleteMark_FullMethodName    = "/markadmin.MarkAdminService/DeleteMark"
-	MarkAdminService_RestoreMark_FullMethodName   = "/markadmin.MarkAdminService/RestoreMark"
+	MarkAdminService_ListMarks_FullMethodName         = "/markadmin.MarkAdminService/ListMarks"
+	MarkAdminService_GetMark_FullMethodName           = "/markadmin.MarkAdminService/GetMark"
+	MarkAdminService_UpdateMarkContent_FullMethodName = "/markadmin.MarkAdminService/UpdateMarkContent"
+	MarkAdminService_SetMarkHidden_FullMethodName     = "/markadmin.MarkAdminService/SetMarkHidden"
+	MarkAdminService_DeleteMark_FullMethodName        = "/markadmin.MarkAdminService/DeleteMark"
+	MarkAdminService_RestoreMark_FullMethodName       = "/markadmin.MarkAdminService/RestoreMark"
 )
 
 // MarkAdminServiceClient is the client API for MarkAdminService service.
@@ -41,6 +42,7 @@ const (
 type MarkAdminServiceClient interface {
 	ListMarks(ctx context.Context, in *ListMarksRequest, opts ...grpc.CallOption) (*ListMarksResponse, error)
 	GetMark(ctx context.Context, in *GetMarkRequest, opts ...grpc.CallOption) (*Mark, error)
+	UpdateMarkContent(ctx context.Context, in *UpdateMarkContentRequest, opts ...grpc.CallOption) (*Mark, error)
 	// SetMarkHidden снимает метку с карты или возвращает обратно.
 	// Отвечает меткой в новом состоянии: панель перерисовывает строку
 	// по ответу, не делая второй запрос.
@@ -75,6 +77,16 @@ func (c *markAdminServiceClient) GetMark(ctx context.Context, in *GetMarkRequest
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Mark)
 	err := c.cc.Invoke(ctx, MarkAdminService_GetMark_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *markAdminServiceClient) UpdateMarkContent(ctx context.Context, in *UpdateMarkContentRequest, opts ...grpc.CallOption) (*Mark, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Mark)
+	err := c.cc.Invoke(ctx, MarkAdminService_UpdateMarkContent_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -126,6 +138,7 @@ func (c *markAdminServiceClient) RestoreMark(ctx context.Context, in *RestoreMar
 type MarkAdminServiceServer interface {
 	ListMarks(context.Context, *ListMarksRequest) (*ListMarksResponse, error)
 	GetMark(context.Context, *GetMarkRequest) (*Mark, error)
+	UpdateMarkContent(context.Context, *UpdateMarkContentRequest) (*Mark, error)
 	// SetMarkHidden снимает метку с карты или возвращает обратно.
 	// Отвечает меткой в новом состоянии: панель перерисовывает строку
 	// по ответу, не делая второй запрос.
@@ -151,6 +164,9 @@ func (UnimplementedMarkAdminServiceServer) ListMarks(context.Context, *ListMarks
 }
 func (UnimplementedMarkAdminServiceServer) GetMark(context.Context, *GetMarkRequest) (*Mark, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetMark not implemented")
+}
+func (UnimplementedMarkAdminServiceServer) UpdateMarkContent(context.Context, *UpdateMarkContentRequest) (*Mark, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateMarkContent not implemented")
 }
 func (UnimplementedMarkAdminServiceServer) SetMarkHidden(context.Context, *SetMarkHiddenRequest) (*Mark, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetMarkHidden not implemented")
@@ -214,6 +230,24 @@ func _MarkAdminService_GetMark_Handler(srv interface{}, ctx context.Context, dec
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(MarkAdminServiceServer).GetMark(ctx, req.(*GetMarkRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MarkAdminService_UpdateMarkContent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateMarkContentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MarkAdminServiceServer).UpdateMarkContent(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MarkAdminService_UpdateMarkContent_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MarkAdminServiceServer).UpdateMarkContent(ctx, req.(*UpdateMarkContentRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -288,6 +322,10 @@ var MarkAdminService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _MarkAdminService_GetMark_Handler,
 		},
 		{
+			MethodName: "UpdateMarkContent",
+			Handler:    _MarkAdminService_UpdateMarkContent_Handler,
+		},
+		{
 			MethodName: "SetMarkHidden",
 			Handler:    _MarkAdminService_SetMarkHidden_Handler,
 		},
@@ -301,5 +339,5 @@ var MarkAdminService_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "mark_admin/mark_admin.proto",
+	Metadata: "mark_admin.proto",
 }
