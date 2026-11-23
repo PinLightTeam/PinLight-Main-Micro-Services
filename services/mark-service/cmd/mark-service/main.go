@@ -19,6 +19,7 @@ import (
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark/category"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark/like"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/participation"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/personal"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/infrastructure/persistence/postgres"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/transport/http"
@@ -39,9 +40,14 @@ func main() {
 		DBName:   cfg.Database.DBName,
 	}, log)
 	defer database.Close(db)
-	err := db.AutoMigrate(&like.Reaction{}, &mark.Mark{}, &category.Category{}, &personal.Group{}, &personal.Model{}, &personal.Revision{}, &attraction.Model{}, &attraction.Slide{}, &attraction.SlideBlock{})
+	err := db.AutoMigrate(
+		&like.Reaction{}, &mark.Mark{}, &category.Category{},
+		&participation.Participation{}, &participation.Participant{},
+		&personal.Group{}, &personal.Model{}, &personal.Revision{},
+		&attraction.Model{}, &attraction.Slide{}, &attraction.SlideBlock{},
+	)
 	if err != nil {
-		log.Fatal("Failed to migrate likes", zap.Error(err))
+		log.Fatal("Failed to migrate mark service models", zap.Error(err))
 	}
 	container := app.MustContainer(cfg, db, log)
 

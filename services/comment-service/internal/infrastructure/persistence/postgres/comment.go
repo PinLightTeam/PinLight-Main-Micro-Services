@@ -55,7 +55,8 @@ func (r *PgCommentRepository) GetComments(ctx context.Context, filters comment.C
 			(SELECT COUNT(*) FROM comments r WHERE r.parent_id = comments.id AND r.deleted_at IS NULL AND r.status = ?) AS replies_count,
 			(SELECT COUNT(*) FROM reactions rc WHERE rc.comment_id = comments.id) AS likes_count`,
 			comment.CommentActive).
-		Where("entity_type = ? AND entity_id = ?", filters.Entity, filters.EntityID)
+		Where("entity_type = ? AND entity_id = ?", filters.Entity, filters.EntityID).
+		Where("comments.status <> ?", comment.CommentRemoved)
 
 	if filters.ParentID != nil {
 		query = query.Where("parent_id = ?", *filters.ParentID)

@@ -184,13 +184,17 @@ func (r *MarkRepository) GetUserMarks(ctx context.Context, userID uint, params p
 	r.log.Info("GetUserMarks", zap.Uint("user_id", userID))
 	var marks []*mark.Mark
 	var count int64
-	err := r.db.WithContext(ctx).Model(&mark.Mark{}).
+	query := r.db.WithContext(ctx).Model(&mark.Mark{}).
 		Where("user_id = ?", userID).
+		Where("NOT is_hidden")
+	if err := query.Count(&count).Error; err != nil {
+		return nil, 0, err
+	}
+	err := query.
 		Order("created_at DESC").
 		Limit(params.Limit()).
 		Offset(params.Offset()).
-		Find(&marks).
-		Count(&count).Error
+		Find(&marks).Error
 	return marks, count, err
 }
 

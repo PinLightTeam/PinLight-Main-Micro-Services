@@ -209,6 +209,24 @@ func (r *MarkAdminRepository) GetForAdmin(ctx context.Context, id uint) (*mark.A
 // Пишется одна колонка через Update, а не Save целой модели: иначе
 // пришлось бы сначала вычитать метку, и параллельная правка автора
 // затёрлась бы значениями, прочитанными до неё.
+func (r *MarkAdminRepository) UpdateContent(ctx context.Context, id uint, name, description string) error {
+	result := r.db.WithContext(ctx).Model(&mark.Mark{}).Where("id = ?", id).
+		Updates(map[string]any{"mark_name": name, "additional_info": description})
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected == 0 {
+		item, err := r.GetForAdmin(ctx, id)
+		if err != nil {
+			return err
+		}
+		if item.IsDeleted() {
+			return mark.ErrMarkDeleted(id)
+		}
+	}
+	return nil
+}
+
 func (r *MarkAdminRepository) SetHidden(ctx context.Context, id uint, hidden bool) error {
 	r.log.Info("set_mark_hidden",
 		sl.String("layer", r.layer), zap.Uint("mark_id", id), zap.Bool("hidden", hidden))

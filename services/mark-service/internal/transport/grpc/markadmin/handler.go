@@ -67,6 +67,14 @@ func (h *Handler) GetMark(ctx context.Context, req *pb.GetMarkRequest) (*pb.Mark
 	return toProto(item), nil
 }
 
+func (h *Handler) UpdateMarkContent(ctx context.Context, req *pb.UpdateMarkContentRequest) (*pb.Mark, error) {
+	item, err := h.useCase.Edit.Handle(ctx, uint(req.GetId()), req.GetMarkName(), req.GetAdditionalInfo())
+	if err != nil {
+		return nil, h.wrap("UpdateMarkContent", err)
+	}
+	return toProto(item), nil
+}
+
 func (h *Handler) SetMarkHidden(ctx context.Context, req *pb.SetMarkHiddenRequest) (*pb.Mark, error) {
 	item, err := h.useCase.SetHidden.Handle(ctx, uint(req.GetId()), req.GetHidden())
 	if err != nil {

@@ -36,6 +36,10 @@ type meta struct {
 // Отдельная таблица, а не соглашение об именах файлов: RequiredData — это
 // контракт с сервисами-продюсерами, и он должен быть виден в одном месте.
 var registry = map[string]meta{
+	"moderationRejected": {
+		subject:      "Ваша запись не прошла модерацию — PinLight",
+		requiredData: []string{"username", "entityLabel", "entityId", "caseId", "verdict", "mapUrl"},
+	},
 	"welcome": {
 		subject:      "Добро пожаловать в PinLight, {{.username}}!",
 		requiredData: []string{"username", "mapUrl", "friendsUrl", "notificationSettingsUrl", "unsubscribeUrl"},

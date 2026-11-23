@@ -29,6 +29,9 @@ func (s *Service) GetDetailMark(ctx context.Context, markID uint) (*Mark, error)
 	if err != nil {
 		return nil, err
 	}
+	if mark.IsHidden {
+		return nil, ErrMarkNotFound(markID)
+	}
 	return mark, nil
 }
 

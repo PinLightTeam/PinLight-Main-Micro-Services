@@ -49,6 +49,13 @@ func RegisterRoutes(g *gin.Engine, di *app.Container) {
 		})
 	}
 
+	if di.ModerationCases != nil {
+		handlers.NewModerationHandler(api, handlers.ModerationHandlerDeps{
+			Logger:  di.Logger,
+			UseCase: di.ModerationCases,
+		})
+	}
+
 	if di.AttractionCases != nil {
 		handlers.NewAttractionHandler(api, handlers.AttractionHandlerDeps{
 			Logger:  di.Logger,

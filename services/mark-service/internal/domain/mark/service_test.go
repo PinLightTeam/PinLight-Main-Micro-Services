@@ -466,6 +466,13 @@ func TestGetMethods(t *testing.T) {
 		assert.Equal(t, want, got)
 	})
 
+	t.Run("GetDetailMark не возвращает скрытую модератором метку", func(t *testing.T) {
+		s := newServiceWith(&fakeMarkRepo{getByIDResult: &Mark{IsHidden: true}}, nil, nil)
+		got, err := s.GetDetailMark(ctx, 100)
+		require.Error(t, err)
+		assert.Nil(t, got)
+	})
+
 	t.Run("GetDetailMark пробрасывает ошибку", func(t *testing.T) {
 		wantErr := errors.New("не найдено")
 		s := newServiceWith(&fakeMarkRepo{getByIDErr: wantErr}, nil, nil)

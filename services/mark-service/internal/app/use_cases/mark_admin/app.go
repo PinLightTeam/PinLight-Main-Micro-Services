@@ -5,6 +5,7 @@ package mark_admin
 type Application struct {
 	List *ListMarksHandler
 	Get  *GetMarkHandler
+	Edit *EditHandler
 
 	// Модерация: снятие метки с карты и удаление с возможностью вернуть.
 	SetHidden *SetHiddenHandler

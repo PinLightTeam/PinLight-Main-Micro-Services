@@ -4,9 +4,10 @@ import (
 	"math"
 	"time"
 
+	"gorm.io/gorm"
+
 	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark/category"
-	"gorm.io/gorm"
 )
 
 var AllowedDuration = []int{12, 24, 36, 48}
@@ -39,6 +40,7 @@ type Mark struct {
 	CategoryID     uint
 	Category       category.Category
 	AdditionalInfo *string
+	Kind           Kind `gorm:"not null;size:24;default:'place';index:idx_marks_kind;check:chk_marks_kind,kind IN ('place','participation')"`
 
 	// Временные промежутки
 	StartAt time.Time `gorm:"index:idx_marks_time,priority:1,where:NOT is_ended"`
@@ -164,7 +166,6 @@ func (m *Mark) GetMarkType() MarkType {
 		return MarkTypeTemporary
 	}
 	return MarkTypeUser
-
 }
 
 func (m *Mark) GetMarkPhotos() []string {

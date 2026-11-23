@@ -28,6 +28,7 @@ import (
 	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/consumer"
 	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/notification-service/internal/app/use_cases/notify"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/notification-service/internal/app/use_cases/push"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/notification-service/internal/domain/collapse"
 )
 
@@ -48,14 +49,46 @@ type UserEraser interface {
 	DeleteUser(ctx context.Context, userID uint) error
 }
 
+type ModerationNotifier interface {
+	Handle(context.Context, uint, push.Push) (push.Result, error)
+}
+
 type Handler struct {
-	notifier Notifier
-	eraser   UserEraser
-	logger   *zap.Logger
+	moderation ModerationNotifier
+	notifier   Notifier
+	eraser     UserEraser
+	logger     *zap.Logger
 }
 
 func NewHandler(notifier Notifier, eraser UserEraser, logger *zap.Logger) *Handler {
 	return &Handler{notifier: notifier, eraser: eraser, logger: logger}
+}
+
+func (h *Handler) WithModeration(notifier ModerationNotifier) *Handler {
+	h.moderation = notifier
+	return h
+}
+
+func (h *Handler) handleModerationRejected(ctx context.Context, raw json.RawMessage, log *zap.Logger) error {
+	p, err := events.ParseModerationRejected(raw)
+	if err != nil {
+		return consumer.Skip(err)
+	}
+	if h.moderation == nil {
+		return consumer.Retryable(errors.New("moderation notifier is not configured"))
+	}
+	title := "Ваша метка не прошла модерацию"
+	if p.EntityType == "comment" {
+		title = "Ваш комментарий не прошёл модерацию"
+	}
+	// shortcut: Kafka replay may repeat this push; add per-device receipts when deduplication is required.
+	result, err := h.moderation.Handle(ctx, p.AuthorID, push.Push{Title: title, Body: preview(p.Verdict, 900), Data: map[string]string{
+		"type": events.ModerationRejected, "caseId": fmt.Sprint(p.CaseID), "entityType": p.EntityType, "entityId": fmt.Sprint(p.EntityID),
+	}})
+	if err == nil && result.Failed > 0 {
+		err = fmt.Errorf("%d moderation push deliveries failed", result.Failed)
+	}
+	return h.resolve(errorsOf(err), log, "moderation rejection")
 }
 
 // HandleMessage разбирает сообщение и направляет его обработчику по типу.
@@ -83,6 +116,8 @@ func (h *Handler) HandleMessage(ctx context.Context, msg segmentio.Message) erro
 	)
 
 	switch eventType {
+	case events.ModerationRejected:
+		return h.handleModerationRejected(ctx, raw.Payload, log)
 	case events.UserDeleted:
 		return h.handleUserDeleted(ctx, msg, log)
 	case events.ChatMessageCreated:

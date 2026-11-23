@@ -131,6 +131,22 @@ func (h *ListHandler) attachAuthors(ctx context.Context, items []*comment.AdminC
 	}
 }
 
+type CommentGetter interface {
+	GetByID(ctx context.Context, id uint) (*comment.Comment, error)
+}
+
+type GetHandler struct{ getter CommentGetter }
+
+func NewGetHandler(getter CommentGetter) *GetHandler { return &GetHandler{getter: getter} }
+
+func (h *GetHandler) Handle(ctx context.Context, id uint) (CommentResult, error) {
+	item, err := h.getter.GetByID(ctx, id)
+	if err != nil {
+		return CommentResult{}, err
+	}
+	return toDomainResult(item), nil
+}
+
 // RemoveHandler снимает комментарий решением администрации.
 type RemoveHandler struct {
 	moderator Moderator
