@@ -1,4 +1,4 @@
-# RealTimeMap Backend
+# PinLight Backend
 
 [![Go](https://img.shields.io/badge/Go-1.25-00ADD8?style=flat&logo=go)](https://go.dev/)
 [![Gin](https://img.shields.io/badge/Gin-1.11-00ADD8?style=flat&logo=go)](https://gin-gonic.com/)
@@ -25,7 +25,7 @@
 
 ## 1. О проекте
 
-**RealTimeMap** — backend геосоциальной платформы, позволяющей создавать временные метки на карте и взаимодействовать с происходящим вокруг в режиме реального времени.
+**PinLight** — backend геосоциальной платформы, позволяющей создавать временные метки на карте и взаимодействовать с происходящим вокруг в режиме реального времени.
 
 ### Что это такое?
 
