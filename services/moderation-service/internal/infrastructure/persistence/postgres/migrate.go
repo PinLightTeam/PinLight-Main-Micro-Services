@@ -3,6 +3,7 @@ package postgres
 import (
 	"github.com/RealTimeMap/RealTimeMap-backend/services/moderation-service/internal/domain/cases"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 func Migrate(db *gorm.DB) error {
@@ -15,7 +16,22 @@ func Migrate(db *gorm.DB) error {
 				return err
 			}
 		}
-		if err := tx.AutoMigrate(&cases.Model{}, &cases.QueueItem{}, &cases.Report{}); err != nil {
+		if err := tx.AutoMigrate(&cases.Model{}, &cases.QueueItem{}, &cases.Report{}, &cases.ReportReason{}, &cases.ReportSubmission{}, &cases.VerdictTemplate{}); err != nil {
+			return err
+		}
+		// Снимок подписи защищает историю жалоб от переименований справочника.
+		if err := tx.Exec(`UPDATE moderation_report_submissions s SET reason_title = r.title
+			FROM moderation_report_reasons r WHERE s.reason_id = r.id AND s.reason_title = ''`).Error; err != nil {
+			return err
+		}
+		reasons := []cases.ReportReason{
+			{Code: "spam", Title: "Спам или реклама", Active: true},
+			{Code: "abuse", Title: "Оскорбления или угрозы", Active: true},
+			{Code: "inappropriate", Title: "Недопустимый контент", Active: true},
+			{Code: "misleading", Title: "Недостоверная информация", Active: true},
+			{Code: "other", Title: "Другая причина", Active: true},
+		}
+		if err := tx.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "code"}}, DoNothing: true}).Create(&reasons).Error; err != nil {
 			return err
 		}
 		if err := tx.Model(&cases.Model{}).Where("entity_type = ?", "mark_action").Update("entity_type", cases.EntityMark).Error; err != nil {

@@ -43,6 +43,9 @@ func main() {
 	container := app.MustContainer(cfg, db, log)
 	defer container.Close()
 	httpServer := httpserver.NewServer(cfg.HTTP, log)
+	if err := httpServer.Router().SetTrustedProxies(cfg.TrustedProxies); err != nil {
+		log.Fatal("Invalid trusted proxies", zap.Error(err))
+	}
 	httptransport.RegisterRoutes(httpServer.Router(), container)
 
 	servers := []runner.Server{httpServer}

@@ -3,6 +3,7 @@ package cases
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
@@ -11,18 +12,46 @@ import (
 
 type queueRepoStub struct {
 	QueueRepository
-	item       *QueueItem
-	reporterID uint
-	taken      bool
-	err        error
+	item     *QueueItem
+	report   ReportInput
+	taken    bool
+	err      error
+	template *VerdictTemplate
+	reason   *ReportReason
+}
+
+func (r *queueRepoStub) CreateReportReason(_ context.Context, item *ReportReason) error {
+	r.reason = item
+	return r.err
+}
+
+func TestCreateReportReasonValidation(t *testing.T) {
+	repo := &queueRepoStub{}
+	s := NewQueueService(repo, nil, nil)
+	for _, title := range []string{" ", strings.Repeat("ж", 121)} {
+		_, err := s.CreateReportReason(context.Background(), title)
+		require.Error(t, err)
+		require.Nil(t, repo.reason)
+	}
+	item, err := s.CreateReportReason(context.Background(), "  Спам  ")
+	require.NoError(t, err)
+	require.Equal(t, "Спам", item.Title)
+	require.True(t, item.Active)
+	require.True(t, strings.HasPrefix(item.Code, "custom_"))
+	require.Same(t, item, repo.reason)
+}
+
+func (r *queueRepoStub) CreateVerdictTemplate(_ context.Context, item *VerdictTemplate) error {
+	r.template = item
+	return r.err
 }
 
 func (r *queueRepoStub) Enqueue(_ context.Context, item *QueueItem) error {
 	r.item = item
 	return r.err
 }
-func (r *queueRepoStub) Report(_ context.Context, item *QueueItem, reporterID uint) error {
-	r.item, r.reporterID = item, reporterID
+func (r *queueRepoStub) Report(_ context.Context, item *QueueItem, report ReportInput) error {
+	r.item, r.report = item, report
 	return r.err
 }
 func (r *queueRepoStub) Take(_ context.Context, _, moderatorID uint) (*Model, error) {
@@ -45,29 +74,38 @@ func TestReportValidatesBoundaryAndUsesContentOwner(t *testing.T) {
 	for _, entity := range []string{EntityMark, EntityComment} {
 		repo, reader := &queueRepoStub{}, &readerStub{}
 		s := NewQueueService(repo, reader, nil)
-		require.NoError(t, s.Report(ctx, entity, 42, 9))
+		id := uint(9)
+		require.NoError(t, s.Report(ctx, ReportInput{EntityType: entity, EntityID: 42, ReporterID: &id, ClientIP: "192.0.2.1", ReasonID: 1, Description: "  text  "}))
 		require.Equal(t, uint(7), repo.item.AuthorID)
-		require.Equal(t, uint(9), repo.reporterID)
+		require.Equal(t, uint(9), *repo.report.ReporterID)
+		require.Equal(t, "text", repo.report.Description)
 		require.JSONEq(t, `{"content":"original"}`, string(repo.item.Snapshot))
 	}
 	for _, tc := range []struct {
-		entity       string
-		id, reporter uint
-		status       int
+		input ReportInput
 	}{
-		{"unknown", 1, 9, 422}, {EntityMark, 0, 9, 422}, {EntityComment, 1, 0, 403},
+		{ReportInput{EntityType: "unknown", EntityID: 1, ClientIP: "192.0.2.1", ReasonID: 1}},
+		{ReportInput{EntityType: EntityMark, ClientIP: "192.0.2.1", ReasonID: 1}},
+		{ReportInput{EntityType: EntityComment, EntityID: 1, ClientIP: "bad", ReasonID: 1}},
+		{ReportInput{EntityType: EntityComment, EntityID: 1, ClientIP: "192.0.2.1"}},
+		{ReportInput{EntityType: EntityComment, EntityID: 1, ClientIP: "192.0.2.1", ReasonID: 1, Description: strings.Repeat("а", 2001)}},
 	} {
 		repo, reader := &queueRepoStub{}, &readerStub{}
-		err := NewQueueService(repo, reader, nil).Report(ctx, tc.entity, tc.id, tc.reporter)
+		err := NewQueueService(repo, reader, nil).Report(ctx, tc.input)
 		var domain apperror.DomainError
 		require.ErrorAs(t, err, &domain)
-		require.Equal(t, tc.status, domain.HTTPStatus())
+		require.Equal(t, 422, domain.HTTPStatus())
 		require.Zero(t, reader.calls)
 		require.Nil(t, repo.item)
 	}
 	repo, reader := &queueRepoStub{}, &readerStub{err: errors.New("owner down")}
-	require.Error(t, NewQueueService(repo, reader, nil).Report(ctx, EntityMark, 1, 9))
+	require.Error(t, NewQueueService(repo, reader, nil).Report(ctx, ReportInput{EntityType: EntityMark, EntityID: 1, ClientIP: "192.0.2.1", ReasonID: 1}))
 	require.Nil(t, repo.item)
+
+	repo, reader = &queueRepoStub{}, &readerStub{}
+	require.NoError(t, NewQueueService(repo, reader, nil).Report(ctx, ReportInput{EntityType: EntityMark, EntityID: 1, ClientIP: "::ffff:192.0.2.1", ReasonID: 1}))
+	require.Nil(t, repo.report.ReporterID)
+	require.Equal(t, "192.0.2.1", repo.report.ClientIP)
 }
 
 func TestEnqueueDoesNotClaimCaseAndTakeChecksAuthoritativeRole(t *testing.T) {
@@ -84,4 +122,26 @@ func TestEnqueueDoesNotClaimCaseAndTakeChecksAuthoritativeRole(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, Pending, obj.Status)
 	require.True(t, repo.taken)
+}
+
+func TestVerdictTemplateValidation(t *testing.T) {
+	repo := &queueRepoStub{}
+	s := NewQueueService(repo, nil, nil)
+	for _, v := range []struct {
+		title, text string
+		actor       uint
+	}{
+		{" ", "text", 7}, {"title", " ", 7}, {strings.Repeat("x", 121), "text", 7},
+		{"title", strings.Repeat("x", 2001), 7}, {"title", "text", 0},
+	} {
+		_, err := s.CreateVerdictTemplate(context.Background(), v.title, v.text, v.actor)
+		require.Error(t, err)
+		require.Nil(t, repo.template)
+	}
+	item, err := s.CreateVerdictTemplate(context.Background(), " title ", " text ", 7)
+	require.NoError(t, err)
+	require.Equal(t, "title", item.Title)
+	require.Equal(t, "text", item.Text)
+	require.Equal(t, uint(7), item.CreatedBy)
+	require.Same(t, item, repo.template)
 }

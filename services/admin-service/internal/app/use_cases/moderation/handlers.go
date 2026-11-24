@@ -23,6 +23,45 @@ func (h *QueueHandler) Take(ctx context.Context, id, moderatorID uint) (moderati
 	return h.provider.TakeQueue(ctx, id, moderatorID)
 }
 
+func (h *QueueHandler) Reports(ctx context.Context, queueID, caseID uint, page, pageSize int) (moderation.ReportPage, error) {
+	return h.provider.ListReports(ctx, queueID, caseID, page, pageSize)
+}
+
+func (h *QueueHandler) ReportReasons(ctx context.Context) ([]moderation.ReportReason, error) {
+	return h.provider.ListReportReasons(ctx)
+}
+
+func (h *QueueHandler) CreateReportReason(ctx context.Context, title string) (moderation.ReportReason, error) {
+	return h.provider.CreateReportReason(ctx, title)
+}
+
+func (h *QueueHandler) Templates(ctx context.Context, page, pageSize int) (moderation.VerdictTemplatePage, error) {
+	return h.provider.ListVerdictTemplates(ctx, page, pageSize)
+}
+
+func (h *QueueHandler) GetReportReason(ctx context.Context, id uint) (moderation.ReportReason, error) {
+	return h.provider.GetReportReason(ctx, id)
+}
+func (h *QueueHandler) UpdateReportReason(ctx context.Context, id uint, title string) (moderation.ReportReason, error) {
+	return h.provider.UpdateReportReason(ctx, id, title)
+}
+func (h *QueueHandler) DeleteReportReason(ctx context.Context, id uint) error {
+	return h.provider.DeleteReportReason(ctx, id)
+}
+func (h *QueueHandler) GetTemplate(ctx context.Context, id uint) (moderation.VerdictTemplate, error) {
+	return h.provider.GetVerdictTemplate(ctx, id)
+}
+func (h *QueueHandler) UpdateTemplate(ctx context.Context, id uint, title, text string) (moderation.VerdictTemplate, error) {
+	return h.provider.UpdateVerdictTemplate(ctx, id, title, text)
+}
+func (h *QueueHandler) DeleteTemplate(ctx context.Context, id uint) error {
+	return h.provider.DeleteVerdictTemplate(ctx, id)
+}
+
+func (h *QueueHandler) CreateTemplate(ctx context.Context, title, text string, actor uint) (moderation.VerdictTemplate, error) {
+	return h.provider.CreateVerdictTemplate(ctx, title, text, actor)
+}
+
 type ListHandler struct {
 	provider Provider
 	logger   *zap.Logger

@@ -34,10 +34,11 @@ type Database struct {
 }
 
 type Config struct {
-	Env      string            `yaml:"env"`
-	Database Database          `yaml:"database"`
-	HTTP     httpserver.Config `yaml:"http"`
-	Kafka    Kafka             `yaml:"kafka"`
+	Env            string            `yaml:"env"`
+	Database       Database          `yaml:"database"`
+	HTTP           httpserver.Config `yaml:"http"`
+	TrustedProxies []string          `yaml:"trusted_proxies" env:"TRUSTED_PROXIES" env-separator:","`
+	Kafka          Kafka             `yaml:"kafka"`
 	// MarkAdmin и CommentAdmin — gRPC владельцев контента: через них
 	// отклонённые метки скрываются, а комментарии снимаются. Пустой адрес
 	// отключает тип объекта: его отклонение вернёт 503.

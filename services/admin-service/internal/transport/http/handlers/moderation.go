@@ -44,7 +44,118 @@ func NewModerationHandler(g *gin.RouterGroup, deps ModerationHandlerDeps) {
 	}
 	g.GET("/moderation/queue", auth.RequirePermission(permission.ModerationRead), h.ListQueue)
 	g.POST("/moderation/queue/:id/take", auth.RequirePermission(permission.ModerationTake), h.TakeQueue)
+	g.GET("/moderation/queue/:id/reports", auth.RequirePermission(permission.ModerationRead), h.reports(false))
+	g.GET("/moderation/cases/:id/reports", auth.RequirePermission(permission.ModerationRead), h.reports(true))
+	g.GET("/moderation/report-reasons", auth.RequirePermission(permission.ModerationRead), h.ListReportReasons)
+	g.POST("/moderation/report-reasons", auth.RequirePermission(permission.ModerationReview), h.CreateReportReason)
+	g.GET("/moderation/verdict-templates", auth.RequirePermission(permission.ModerationRead), h.ListVerdictTemplates)
+	g.POST("/moderation/verdict-templates", auth.RequirePermission(permission.ModerationReview), h.CreateVerdictTemplate)
+	g.GET("/moderation/report-reasons/:id", auth.RequirePermission(permission.ModerationRead), h.GetReportReason)
+	g.PATCH("/moderation/report-reasons/:id", auth.RequirePermission(permission.ModerationReview), h.UpdateReportReason)
+	g.DELETE("/moderation/report-reasons/:id", auth.RequirePermission(permission.ModerationReview), h.DeleteReportReason)
+	g.GET("/moderation/verdict-templates/:id", auth.RequirePermission(permission.ModerationRead), h.GetVerdictTemplate)
+	g.PATCH("/moderation/verdict-templates/:id", auth.RequirePermission(permission.ModerationReview), h.UpdateVerdictTemplate)
+	g.DELETE("/moderation/verdict-templates/:id", auth.RequirePermission(permission.ModerationReview), h.DeleteVerdictTemplate)
 	g.GET("/moderation/candidates", auth.RequirePermission(permission.ModerationAssign), h.Candidates)
+}
+
+func (h *ModerationHandler) ListReportReasons(c *gin.Context) {
+	items, err := h.useCase.Queue.ReportReasons(c.Request.Context())
+	if err != nil {
+		middleware.HandleError(c, err, h.logger)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"items": items})
+}
+
+func (h *ModerationHandler) CreateReportReason(c *gin.Context) {
+	var req struct {
+		Title string `json:"title" binding:"required,max=120"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		validation.AbortWithBindingError(c, err)
+		return
+	}
+	item, err := h.useCase.Queue.CreateReportReason(c.Request.Context(), req.Title)
+	if err != nil {
+		middleware.HandleError(c, err, h.logger)
+		return
+	}
+	c.JSON(http.StatusCreated, item)
+}
+
+type moderationPageQuery struct {
+	Page     int `form:"page" binding:"omitempty,min=1,max=100000"`
+	PageSize int `form:"pageSize" binding:"omitempty,min=1,max=100"`
+}
+
+func (h *ModerationHandler) reports(forCase bool) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		var uri struct {
+			ID uint `uri:"id" binding:"required,min=1,max=4294967295"`
+		}
+		var query moderationPageQuery
+		if err := c.ShouldBindUri(&uri); err != nil {
+			validation.AbortWithBindingError(c, err)
+			return
+		}
+		if err := c.ShouldBindQuery(&query); err != nil {
+			validation.AbortWithBindingError(c, err)
+			return
+		}
+		var queueID, caseID uint
+		if forCase {
+			caseID = uri.ID
+		} else {
+			queueID = uri.ID
+		}
+		page, err := h.useCase.Queue.Reports(c.Request.Context(), queueID, caseID, query.Page, query.PageSize)
+		if err != nil {
+			middleware.HandleError(c, err, h.logger)
+			return
+		}
+		c.JSON(http.StatusOK, page)
+	}
+}
+
+func (h *ModerationHandler) ListVerdictTemplates(c *gin.Context) {
+	var query moderationPageQuery
+	if err := c.ShouldBindQuery(&query); err != nil {
+		validation.AbortWithBindingError(c, err)
+		return
+	}
+	page, err := h.useCase.Queue.Templates(c.Request.Context(), query.Page, query.PageSize)
+	if err != nil {
+		middleware.HandleError(c, err, h.logger)
+		return
+	}
+	c.JSON(http.StatusOK, page)
+}
+
+func (h *ModerationHandler) CreateVerdictTemplate(c *gin.Context) {
+	var req struct {
+		Title string `json:"title" binding:"required,max=120"`
+		Text  string `json:"text" binding:"required,max=2000"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		validation.AbortWithBindingError(c, err)
+		return
+	}
+	actor, err := ctxhelper.GetUserID(c)
+	if err != nil || actor <= 0 {
+		if err == nil {
+			c.AbortWithStatus(http.StatusUnauthorized)
+		} else {
+			middleware.HandleError(c, err, h.logger)
+		}
+		return
+	}
+	item, err := h.useCase.Queue.CreateTemplate(c.Request.Context(), req.Title, req.Text, uint(actor))
+	if err != nil {
+		middleware.HandleError(c, err, h.logger)
+		return
+	}
+	c.JSON(http.StatusCreated, item)
 }
 
 func (h *ModerationHandler) ListQueue(c *gin.Context) {

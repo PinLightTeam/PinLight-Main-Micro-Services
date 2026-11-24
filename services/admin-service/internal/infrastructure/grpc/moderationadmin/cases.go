@@ -41,6 +41,69 @@ func (c *Cases) TakeQueue(ctx context.Context, id, moderatorID uint) (moderation
 	return toDomain(item), nil
 }
 
+func (c *Cases) ListReports(ctx context.Context, queueID, caseID uint, page, pageSize int) (moderation.ReportPage, error) {
+	result, err := c.client.ListReports(ctx, queueID, caseID, page, pageSize)
+	if err != nil {
+		return moderation.ReportPage{}, wrapErr(err, queueID+caseID, 0)
+	}
+	items := make([]moderation.Report, 0, len(result.Items))
+	for _, report := range result.Items {
+		item := moderation.Report{ID: report.ID, ReasonID: report.ReasonID, ReasonTitle: report.ReasonTitle, Description: report.Description, CreatedAt: report.CreatedAt, Legacy: report.Legacy}
+		if report.ReporterID != 0 {
+			id := report.ReporterID
+			item.ReporterID = &id
+		}
+		items = append(items, item)
+	}
+	return moderation.ReportPage{Items: items, Total: result.Total, Page: result.Page, PageSize: result.PageSize}, nil
+}
+
+func (c *Cases) ListReportReasons(ctx context.Context) ([]moderation.ReportReason, error) {
+	result, err := c.client.ListReportReasons(ctx)
+	if err != nil {
+		return nil, wrapErr(err, 0, 0)
+	}
+	items := make([]moderation.ReportReason, 0, len(result))
+	for _, item := range result {
+		items = append(items, moderation.ReportReason{ID: item.ID, Code: item.Code, Title: item.Title})
+	}
+	return items, nil
+}
+
+func (c *Cases) CreateReportReason(ctx context.Context, title string) (moderation.ReportReason, error) {
+	item, err := c.client.CreateReportReason(ctx, title)
+	if err != nil {
+		if errors.Is(err, client.ErrInvalidRequest) {
+			return moderation.ReportReason{}, apperror.NewFieldValidationError("title", detail(err, client.ErrInvalidRequest), "value_error", nil)
+		}
+		return moderation.ReportReason{}, wrapErr(err, 0, 0)
+	}
+	return moderation.ReportReason{ID: item.ID, Code: item.Code, Title: item.Title}, nil
+}
+
+func (c *Cases) ListVerdictTemplates(ctx context.Context, page, pageSize int) (moderation.VerdictTemplatePage, error) {
+	result, err := c.client.ListVerdictTemplates(ctx, page, pageSize)
+	if err != nil {
+		return moderation.VerdictTemplatePage{}, wrapErr(err, 0, 0)
+	}
+	items := make([]moderation.VerdictTemplate, 0, len(result.Items))
+	for _, item := range result.Items {
+		items = append(items, moderation.VerdictTemplate{ID: item.ID, Title: item.Title, Text: item.Text, CreatedBy: item.CreatedBy, CreatedAt: item.CreatedAt})
+	}
+	return moderation.VerdictTemplatePage{Items: items, Total: result.Total, Page: result.Page, PageSize: result.PageSize}, nil
+}
+
+func (c *Cases) CreateVerdictTemplate(ctx context.Context, title, text string, actor uint) (moderation.VerdictTemplate, error) {
+	item, err := c.client.CreateVerdictTemplate(ctx, title, text, actor)
+	if err != nil {
+		if errors.Is(err, client.ErrInvalidRequest) {
+			return moderation.VerdictTemplate{}, apperror.NewFieldValidationError("template", detail(err, client.ErrInvalidRequest), "value_error", nil)
+		}
+		return moderation.VerdictTemplate{}, wrapErr(err, 0, 0)
+	}
+	return moderation.VerdictTemplate{ID: item.ID, Title: item.Title, Text: item.Text, CreatedBy: item.CreatedBy, CreatedAt: item.CreatedAt}, nil
+}
+
 func (c *Cases) List(ctx context.Context, params moderation.ListParams) (moderation.Page, error) {
 	page, err := c.client.ListCases(ctx, client.ListParams{
 		Page:       params.Page,

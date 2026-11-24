@@ -1,6 +1,968 @@
 {
   "endpoints": [
     {
+      "id": "admin-moderation-report-reasons-get",
+      "method": "GET",
+      "path": "/api/v2/admin/moderation/report-reasons/{id}",
+      "summary": "Получить причину жалобы",
+      "description": "Требуется admin.moderation.read. Удалённые причины отвечают 404.",
+      "tags": [
+        "Модерация"
+      ],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "location": "path",
+          "description": "Идентификатор записи, 1..4294967295",
+          "example": "1"
+        }
+      ],
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Данные причины",
+          "schema": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": false,
+              "description": "Идентификатор причины, положительный uint32"
+            },
+            {
+              "name": "code",
+              "type": "string",
+              "required": false,
+              "description": "Стабильный код; при создании генерируется сервером, при переименовании не меняется"
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "required": false,
+              "description": "Отображаемое название причины"
+            }
+          ],
+          "example": {
+            "id": 1,
+            "code": "spam",
+            "title": "Спам или реклама"
+          }
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
+        "not-found"
+      ]
+    },
+    {
+      "id": "admin-moderation-report-reasons-update",
+      "method": "PATCH",
+      "path": "/api/v2/admin/moderation/report-reasons/{id}",
+      "summary": "Изменить причину жалобы",
+      "description": "Требуется admin.moderation.review. Меняется только название, code неизменен. Исторические подписи уже поданных жалоб сохраняются.",
+      "tags": [
+        "Модерация"
+      ],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "location": "path",
+          "description": "Идентификатор записи, 1..4294967295",
+          "example": "1"
+        }
+      ],
+      "requestBody": {
+        "contentType": "json",
+        "schema": [
+          {
+            "name": "title",
+            "type": "string",
+            "required": true,
+            "description": "1–120 символов после удаления пробелов по краям"
+          }
+        ],
+        "example": {
+          "title": "Спам и реклама"
+        }
+      },
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Данные причины",
+          "schema": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": false,
+              "description": "Идентификатор причины, положительный uint32"
+            },
+            {
+              "name": "code",
+              "type": "string",
+              "required": false,
+              "description": "Стабильный код; при создании генерируется сервером, при переименовании не меняется"
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "required": false,
+              "description": "Отображаемое название причины"
+            }
+          ],
+          "example": {
+            "id": 1,
+            "code": "spam",
+            "title": "Спам или реклама"
+          }
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
+        "not-found"
+      ]
+    },
+    {
+      "id": "admin-moderation-report-reasons-delete",
+      "method": "DELETE",
+      "path": "/api/v2/admin/moderation/report-reasons/{id}",
+      "summary": "Удалить причину жалобы",
+      "description": "Требуется admin.moderation.review. Причина деактивируется: новые жалобы её не принимают, старые жалобы не удаляются. Повторное удаление — 404. Перезапуск сервиса не восстанавливает встроенные удалённые причины.",
+      "tags": [
+        "Модерация"
+      ],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "location": "path",
+          "description": "Идентификатор записи, 1..4294967295",
+          "example": "1"
+        }
+      ],
+      "responses": [
+        {
+          "statusCode": 204,
+          "description": "Причина удалена, тело отсутствует"
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
+        "not-found"
+      ]
+    },
+    {
+      "id": "admin-moderation-templates-get",
+      "method": "GET",
+      "path": "/api/v2/admin/moderation/verdict-templates/{id}",
+      "summary": "Получить шаблон вердикта",
+      "description": "Требуется admin.moderation.read.",
+      "tags": [
+        "Модерация"
+      ],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "location": "path",
+          "description": "Идентификатор записи, 1..4294967295",
+          "example": "1"
+        }
+      ],
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Данные шаблона",
+          "schema": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": false,
+              "description": "Идентификатор шаблона, положительный uint32"
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "required": false,
+              "description": "Название шаблона"
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "required": false,
+              "description": "Текст для подстановки в verdict"
+            },
+            {
+              "name": "createdBy",
+              "type": "integer",
+              "required": false,
+              "description": "ID пользователя, создавшего шаблон"
+            },
+            {
+              "name": "createdAt",
+              "type": "string",
+              "required": false,
+              "description": "Дата создания, RFC 3339 UTC"
+            }
+          ],
+          "example": {
+            "id": 5,
+            "title": "Спам",
+            "text": "Запись содержит спам.",
+            "createdBy": 106,
+            "createdAt": "2026-11-24T10:00:00Z"
+          }
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
+        "not-found"
+      ]
+    },
+    {
+      "id": "admin-moderation-templates-update",
+      "method": "PATCH",
+      "path": "/api/v2/admin/moderation/verdict-templates/{id}",
+      "summary": "Изменить шаблон вердикта",
+      "description": "Требуется admin.moderation.review. PATCH ожидает оба поля title и text: название — 1–120 символов, текст — 1–2000, после удаления пробелов по краям. createdBy и createdAt не меняются. Уже принятые вердикты содержат отдельную копию текста и не изменяются.",
+      "tags": [
+        "Модерация"
+      ],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "location": "path",
+          "description": "Идентификатор записи, 1..4294967295",
+          "example": "1"
+        }
+      ],
+      "requestBody": {
+        "contentType": "json",
+        "schema": [
+          {
+            "name": "title",
+            "type": "string",
+            "required": true,
+            "description": "1–120 символов"
+          },
+          {
+            "name": "text",
+            "type": "string",
+            "required": true,
+            "description": "1–2000 символов"
+          }
+        ],
+        "example": {
+          "title": "Нарушений нет",
+          "text": "Запись проверена, нарушений не найдено."
+        }
+      },
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Данные шаблона",
+          "schema": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": false,
+              "description": "Идентификатор шаблона, положительный uint32"
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "required": false,
+              "description": "Название шаблона"
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "required": false,
+              "description": "Текст для подстановки в verdict"
+            },
+            {
+              "name": "createdBy",
+              "type": "integer",
+              "required": false,
+              "description": "ID пользователя, создавшего шаблон"
+            },
+            {
+              "name": "createdAt",
+              "type": "string",
+              "required": false,
+              "description": "Дата создания, RFC 3339 UTC"
+            }
+          ],
+          "example": {
+            "id": 5,
+            "title": "Спам",
+            "text": "Запись содержит спам.",
+            "createdBy": 106,
+            "createdAt": "2026-11-24T10:00:00Z"
+          }
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
+        "not-found"
+      ]
+    },
+    {
+      "id": "admin-moderation-templates-delete",
+      "method": "DELETE",
+      "path": "/api/v2/admin/moderation/verdict-templates/{id}",
+      "summary": "Удалить шаблон вердикта",
+      "description": "Требуется admin.moderation.review. Уже принятые вердикты не меняются. Повторное удаление — 404.",
+      "tags": [
+        "Модерация"
+      ],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "location": "path",
+          "description": "Идентификатор записи, 1..4294967295",
+          "example": "1"
+        }
+      ],
+      "responses": [
+        {
+          "statusCode": 204,
+          "description": "Шаблон удалён, тело отсутствует"
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
+        "not-found"
+      ]
+    },
+    {
+      "id": "admin-moderation-report-reasons-list",
+      "method": "GET",
+      "path": "/api/v2/admin/moderation/report-reasons",
+      "summary": "Причины жалоб",
+      "description": "Требуется admin.moderation.read. Все активные причины в порядке id ASC, без пагинации. Удалённые причины не возвращаются. Публичный справочник moderation-service возвращает массив напрямую, а этот административный маршрут — объект items.",
+      "tags": [
+        "Модерация"
+      ],
+      "auth": true,
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Активные причины жалоб",
+          "schema": [
+            {
+              "name": "items",
+              "type": "object[]",
+              "required": false,
+              "description": "Активные причины",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Идентификатор причины, положительный uint32"
+                },
+                {
+                  "name": "code",
+                  "type": "string",
+                  "required": false,
+                  "description": "Стабильный код; при создании генерируется сервером, при переименовании не меняется"
+                },
+                {
+                  "name": "title",
+                  "type": "string",
+                  "required": false,
+                  "description": "Отображаемое название причины"
+                }
+              ]
+            }
+          ],
+          "example": {
+            "items": [
+              {
+                "id": 1,
+                "code": "spam",
+                "title": "Спам или реклама"
+              }
+            ]
+          }
+        }
+      ],
+      "errors": [
+        "unauthorized",
+        "forbidden"
+      ]
+    },
+    {
+      "id": "admin-moderation-report-reasons-create",
+      "method": "POST",
+      "path": "/api/v2/admin/moderation/report-reasons",
+      "summary": "Создать причину жалобы",
+      "description": "Требуется admin.moderation.review. Принимает только title (1–120 символов); пробелы по краям удаляются. code генерируется сервером в формате custom_<UUID>. Причина сразу доступна для новых жалоб.",
+      "tags": [
+        "Модерация"
+      ],
+      "auth": true,
+      "requestBody": {
+        "contentType": "json",
+        "schema": [
+          {
+            "name": "title",
+            "type": "string",
+            "required": true,
+            "description": "Название причины, 1–120 символов"
+          }
+        ],
+        "example": {
+          "title": "Спам или реклама"
+        }
+      },
+      "responses": [
+        {
+          "statusCode": 201,
+          "description": "Создание причины",
+          "schema": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": false,
+              "description": "Идентификатор причины, положительный uint32"
+            },
+            {
+              "name": "code",
+              "type": "string",
+              "required": false,
+              "description": "Стабильный код; при создании генерируется сервером, при переименовании не меняется"
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "required": false,
+              "description": "Отображаемое название причины"
+            }
+          ],
+          "example": {
+            "id": 7,
+            "code": "custom_123e4567-e89b-42d3-a456-426614174000",
+            "title": "Спам или реклама"
+          }
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden"
+      ]
+    },
+    {
+      "id": "admin-moderation-queue-reports",
+      "method": "GET",
+      "path": "/api/v2/admin/moderation/queue/{id}/reports",
+      "summary": "История жалоб на запись очереди",
+      "description": "Требуется admin.moderation.read. Общая история жалоб на сущность записи очереди. Сначала новые жалобы. IP не раскрывается. reasonTitle — сохранённое название на момент подачи, а не текущее название справочника. Анонимный reporterId равен null; legacy=true обозначает старую жалобу без причины и описания.",
+      "tags": [
+        "Модерация"
+      ],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "location": "path",
+          "description": "ID записи очереди",
+          "example": "1"
+        },
+        {
+          "name": "page",
+          "type": "integer",
+          "required": false,
+          "location": "query",
+          "description": "Страница: 1..100000, по умолчанию 1",
+          "example": "1"
+        },
+        {
+          "name": "pageSize",
+          "type": "integer",
+          "required": false,
+          "location": "query",
+          "description": "Размер страницы: 1..100, по умолчанию 10",
+          "example": "10"
+        }
+      ],
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Страница истории жалоб",
+          "schema": [
+            {
+              "name": "items",
+              "type": "object[]",
+              "required": false,
+              "description": "Записи страницы; пустой массив, если записей нет",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Идентификатор жалобы; legacy-записи имеют отдельное пространство идентификаторов"
+                },
+                {
+                  "name": "reporterId",
+                  "type": "integer | null",
+                  "required": false,
+                  "description": "ID заявителя либо null для анонимной или старой жалобы"
+                },
+                {
+                  "name": "reasonId",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Идентификатор причины; 0 у legacy-записей"
+                },
+                {
+                  "name": "reasonTitle",
+                  "type": "string",
+                  "required": false,
+                  "description": "Название на момент подачи жалобы; не меняется при переименовании или удалении причины; пусто у legacy-записей"
+                },
+                {
+                  "name": "description",
+                  "type": "string",
+                  "required": false,
+                  "description": "Описание заявителя, до 2000 символов; может быть пустым"
+                },
+                {
+                  "name": "createdAt",
+                  "type": "string",
+                  "required": false,
+                  "description": "Дата подачи, RFC 3339 UTC"
+                },
+                {
+                  "name": "legacy",
+                  "type": "boolean",
+                  "required": false,
+                  "description": "Старая жалоба без причины и описания"
+                }
+              ]
+            },
+            {
+              "name": "total",
+              "type": "integer",
+              "required": false,
+              "description": "Общее число записей"
+            },
+            {
+              "name": "page",
+              "type": "integer",
+              "required": false,
+              "description": "Номер страницы с 1"
+            },
+            {
+              "name": "pageSize",
+              "type": "integer",
+              "required": false,
+              "description": "Фактический размер страницы"
+            }
+          ],
+          "example": {
+            "items": [
+              {
+                "id": 9,
+                "reporterId": null,
+                "reasonId": 1,
+                "reasonTitle": "Спам или реклама",
+                "description": "Рекламная ссылка в комментарии",
+                "createdAt": "2026-11-24T10:15:00Z",
+                "legacy": false
+              },
+              {
+                "id": 3,
+                "reporterId": null,
+                "reasonId": 0,
+                "reasonTitle": "",
+                "description": "",
+                "createdAt": "2026-11-20T09:00:00Z",
+                "legacy": true
+              }
+            ],
+            "total": 2,
+            "page": 1,
+            "pageSize": 10
+          }
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
+        "not-found"
+      ]
+    },
+    {
+      "id": "admin-moderation-case-reports",
+      "method": "GET",
+      "path": "/api/v2/admin/moderation/cases/{id}/reports",
+      "summary": "История жалоб по делу",
+      "description": "Требуется admin.moderation.read. Общая история жалоб на сущность дела, включая жалобы до и после других проверок. Сначала новые жалобы. IP не раскрывается. reasonTitle — сохранённое название на момент подачи, а не текущее название справочника. Анонимный reporterId равен null; legacy=true обозначает старую жалобу без причины и описания.",
+      "tags": [
+        "Модерация"
+      ],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "location": "path",
+          "description": "ID дела",
+          "example": "1"
+        },
+        {
+          "name": "page",
+          "type": "integer",
+          "required": false,
+          "location": "query",
+          "description": "Страница: 1..100000, по умолчанию 1",
+          "example": "1"
+        },
+        {
+          "name": "pageSize",
+          "type": "integer",
+          "required": false,
+          "location": "query",
+          "description": "Размер страницы: 1..100, по умолчанию 10",
+          "example": "10"
+        }
+      ],
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Страница истории жалоб",
+          "schema": [
+            {
+              "name": "items",
+              "type": "object[]",
+              "required": false,
+              "description": "Записи страницы; пустой массив, если записей нет",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Идентификатор жалобы; legacy-записи имеют отдельное пространство идентификаторов"
+                },
+                {
+                  "name": "reporterId",
+                  "type": "integer | null",
+                  "required": false,
+                  "description": "ID заявителя либо null для анонимной или старой жалобы"
+                },
+                {
+                  "name": "reasonId",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Идентификатор причины; 0 у legacy-записей"
+                },
+                {
+                  "name": "reasonTitle",
+                  "type": "string",
+                  "required": false,
+                  "description": "Название на момент подачи жалобы; не меняется при переименовании или удалении причины; пусто у legacy-записей"
+                },
+                {
+                  "name": "description",
+                  "type": "string",
+                  "required": false,
+                  "description": "Описание заявителя, до 2000 символов; может быть пустым"
+                },
+                {
+                  "name": "createdAt",
+                  "type": "string",
+                  "required": false,
+                  "description": "Дата подачи, RFC 3339 UTC"
+                },
+                {
+                  "name": "legacy",
+                  "type": "boolean",
+                  "required": false,
+                  "description": "Старая жалоба без причины и описания"
+                }
+              ]
+            },
+            {
+              "name": "total",
+              "type": "integer",
+              "required": false,
+              "description": "Общее число записей"
+            },
+            {
+              "name": "page",
+              "type": "integer",
+              "required": false,
+              "description": "Номер страницы с 1"
+            },
+            {
+              "name": "pageSize",
+              "type": "integer",
+              "required": false,
+              "description": "Фактический размер страницы"
+            }
+          ],
+          "example": {
+            "items": [
+              {
+                "id": 9,
+                "reporterId": null,
+                "reasonId": 1,
+                "reasonTitle": "Спам или реклама",
+                "description": "Рекламная ссылка в комментарии",
+                "createdAt": "2026-11-24T10:15:00Z",
+                "legacy": false
+              },
+              {
+                "id": 3,
+                "reporterId": null,
+                "reasonId": 0,
+                "reasonTitle": "",
+                "description": "",
+                "createdAt": "2026-11-20T09:00:00Z",
+                "legacy": true
+              }
+            ],
+            "total": 2,
+            "page": 1,
+            "pageSize": 10
+          }
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
+        "not-found"
+      ]
+    },
+    {
+      "id": "admin-moderation-templates-list",
+      "method": "GET",
+      "path": "/api/v2/admin/moderation/verdict-templates",
+      "summary": "Шаблоны вердикта",
+      "description": "Требуется admin.moderation.read. Общие шаблоны всех модераторов, от новых к старым: createdAt DESC, id DESC. Панель подставляет text в поле вердикта; текст можно изменить перед отправкой решения.",
+      "tags": [
+        "Модерация"
+      ],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "page",
+          "type": "integer",
+          "required": false,
+          "location": "query",
+          "description": "Страница: 1..100000, по умолчанию 1",
+          "example": "1"
+        },
+        {
+          "name": "pageSize",
+          "type": "integer",
+          "required": false,
+          "location": "query",
+          "description": "Размер страницы: 1..100, по умолчанию 10",
+          "example": "10"
+        }
+      ],
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Страница шаблонов",
+          "schema": [
+            {
+              "name": "items",
+              "type": "object[]",
+              "required": false,
+              "description": "Записи страницы; пустой массив, если записей нет",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Идентификатор шаблона, положительный uint32"
+                },
+                {
+                  "name": "title",
+                  "type": "string",
+                  "required": false,
+                  "description": "Название шаблона"
+                },
+                {
+                  "name": "text",
+                  "type": "string",
+                  "required": false,
+                  "description": "Текст для подстановки в verdict"
+                },
+                {
+                  "name": "createdBy",
+                  "type": "integer",
+                  "required": false,
+                  "description": "ID пользователя, создавшего шаблон"
+                },
+                {
+                  "name": "createdAt",
+                  "type": "string",
+                  "required": false,
+                  "description": "Дата создания, RFC 3339 UTC"
+                }
+              ]
+            },
+            {
+              "name": "total",
+              "type": "integer",
+              "required": false,
+              "description": "Общее число записей"
+            },
+            {
+              "name": "page",
+              "type": "integer",
+              "required": false,
+              "description": "Номер страницы с 1"
+            },
+            {
+              "name": "pageSize",
+              "type": "integer",
+              "required": false,
+              "description": "Фактический размер страницы"
+            }
+          ],
+          "example": {
+            "items": [
+              {
+                "id": 5,
+                "title": "Спам",
+                "text": "Запись содержит спам.",
+                "createdBy": 106,
+                "createdAt": "2026-11-24T10:00:00Z"
+              }
+            ],
+            "total": 1,
+            "page": 1,
+            "pageSize": 10
+          }
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden"
+      ]
+    },
+    {
+      "id": "admin-moderation-templates-create",
+      "method": "POST",
+      "path": "/api/v2/admin/moderation/verdict-templates",
+      "summary": "Создать шаблон вердикта",
+      "description": "Требуется admin.moderation.review. Название — 1–120 символов, текст — 1–2000; пробелы по краям удаляются. createdBy берётся из доверенного контекста авторизации шлюза, а не из JSON-тела. Сохранение шаблона само по себе не выносит вердикт и не отправляет уведомлений.",
+      "tags": [
+        "Модерация"
+      ],
+      "auth": true,
+      "requestBody": {
+        "contentType": "json",
+        "schema": [
+          {
+            "name": "title",
+            "type": "string",
+            "required": true,
+            "description": "Название, 1–120 символов"
+          },
+          {
+            "name": "text",
+            "type": "string",
+            "required": true,
+            "description": "Текст, 1–2000 символов"
+          }
+        ],
+        "example": {
+          "title": "Спам",
+          "text": "Запись содержит спам."
+        }
+      },
+      "responses": [
+        {
+          "statusCode": 201,
+          "description": "Создание шаблона",
+          "schema": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": false,
+              "description": "Идентификатор шаблона, положительный uint32"
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "required": false,
+              "description": "Название шаблона"
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "required": false,
+              "description": "Текст для подстановки в verdict"
+            },
+            {
+              "name": "createdBy",
+              "type": "integer",
+              "required": false,
+              "description": "ID пользователя, создавшего шаблон"
+            },
+            {
+              "name": "createdAt",
+              "type": "string",
+              "required": false,
+              "description": "Дата создания, RFC 3339 UTC"
+            }
+          ],
+          "example": {
+            "id": 5,
+            "title": "Спам",
+            "text": "Запись содержит спам.",
+            "createdBy": 106,
+            "createdAt": "2026-11-24T10:00:00Z"
+          }
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden"
+      ]
+    },
+    {
       "id": "admin-health", "method": "GET", "path": "/admin/health",
       "summary": "Проверка состояния сервиса", "tags": ["Сервис"], "auth": false,
       "responses": [{"statusCode": 200, "description": "Сервис работоспособен"}, {"statusCode": 503, "description": "Зависимость недоступна"}]
@@ -2671,26 +3633,99 @@
       "method": "POST",
       "path": "/api/v2/admin/moderation/cases/{id}/confirm",
       "summary": "Подтвердить тикет",
-      "description": "Подтверждает тикет от имени текущего модератора. Требуется право admin.moderation.review. Необязательный verdict в JSON-теле — до 2000 символов.",
-      "tags": ["Модерация"],
+      "description": "Требуется admin.moderation.review. Подтверждает тикет от имени текущего модератора. Тело и verdict необязательны; длина verdict — до 2000 символов. Для использования шаблона передайте его text в verdict, а не ID шаблона. Текст можно отредактировать до отправки, он сохранится в деле независимо от последующих изменений шаблона. При confirmed уведомления автору не отправляются.",
+      "tags": [
+        "Модерация"
+      ],
       "auth": true,
-      "parameters": [{"name": "id", "type": "integer", "required": true, "description": "ID тикета", "location": "path"}],
-      "requestBody": {"description": "Тело необязательно", "contentType": "json", "schema": [{"name": "verdict", "type": "string", "required": false, "description": "Необязательный комментарий, до 2000 символов"}], "example": {}},
-      "responses": [{"statusCode": 200, "description": "Подтверждённый тикет"}],
-      "errors": ["validation-error", "unauthorized", "forbidden", "not-found", "conflict"]
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "description": "ID тикета",
+          "location": "path"
+        }
+      ],
+      "requestBody": {
+        "description": "Необязательное тело; пример использования текста шаблона",
+        "contentType": "json",
+        "schema": [
+          {
+            "name": "verdict",
+            "type": "string",
+            "required": false,
+            "description": "Необязательный текст решения, до 2000 символов"
+          }
+        ],
+        "example": {
+          "verdict": "Запись проверена, нарушений не найдено."
+        }
+      },
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Подтверждённый тикет"
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
+        "not-found",
+        "conflict"
+      ]
     },
     {
       "id": "admin-moderation-cases-reject",
       "method": "POST",
       "path": "/api/v2/admin/moderation/cases/{id}/reject",
       "summary": "Отклонить тикет",
-      "description": "Отклоняет тикет и деактивирует контент. Требуется право admin.moderation.review и непустой verdict до 2000 символов. Причина передаётся автору в push и email через событие moderation.rejected.",
-      "tags": ["Модерация"],
+      "description": "Требуется admin.moderation.review. Отклоняет тикет и деактивирует контент. verdict обязателен: 1–2000 символов после удаления пробелов по краям. Панель может подставить text шаблона и отредактировать его; API получает итоговый verdict, а не ID шаблона. Изменение или удаление шаблона не меняет принятое решение. После отклонения текст передаётся автору в push и email через moderation.rejected. При недоступном сервисе-владельце — 503, решение остаётся открытым для повторной попытки.",
+      "tags": [
+        "Модерация"
+      ],
       "auth": true,
-      "parameters": [{"name": "id", "type": "integer", "required": true, "description": "ID тикета", "location": "path"}],
-      "requestBody": {"contentType": "json", "schema": [{"name": "verdict", "type": "string", "required": true, "description": "Причина отклонения, от 1 до 2000 символов"}], "example": {"verdict": "Содержимое нарушает правила"}},
-      "responses": [{"statusCode": 200, "description": "Отклонённый тикет"}],
-      "errors": ["validation-error", "unauthorized", "forbidden", "not-found", "conflict"]
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "description": "ID тикета",
+          "location": "path"
+        }
+      ],
+      "requestBody": {
+        "contentType": "json",
+        "schema": [
+          {
+            "name": "verdict",
+            "type": "string",
+            "required": true,
+            "description": "Причина отклонения, от 1 до 2000 символов"
+          }
+        ],
+        "example": {
+          "verdict": "Содержимое нарушает правила"
+        }
+      },
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Отклонённый тикет"
+        },
+        {
+          "statusCode": 503,
+          "description": "Сервис-владелец контента недоступен; запрос можно повторить"
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
+        "not-found",
+        "conflict"
+      ]
     },
     {
       "id": "admin-moderation-cases-assign",

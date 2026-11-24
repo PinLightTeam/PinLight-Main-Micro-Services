@@ -4,11 +4,16 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math"
+	"net"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
 	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+	"github.com/google/uuid"
 	"gorm.io/datatypes"
 )
 
@@ -35,9 +40,64 @@ type Report struct {
 
 func (Report) TableName() string { return "moderation_reports" }
 
+type ReportReason struct {
+	ID     uint   `json:"id" gorm:"primaryKey"`
+	Code   string `json:"code" gorm:"uniqueIndex;not null"`
+	Title  string `json:"title" gorm:"not null"`
+	Active bool   `json:"-" gorm:"not null"`
+}
+
+func (ReportReason) TableName() string { return "moderation_report_reasons" }
+
+type ReportSubmission struct {
+	ID          uint         `json:"id" gorm:"primaryKey"`
+	QueueID     uint         `json:"-" gorm:"not null;uniqueIndex:idx_report_queue_ip"`
+	ClientIP    string       `json:"-" gorm:"type:inet;not null;uniqueIndex:idx_report_queue_ip"`
+	ReporterID  *uint        `json:"reporterId" gorm:"index"`
+	ReasonID    uint         `json:"reasonId" gorm:"not null"`
+	ReasonTitle string       `json:"-" gorm:"not null;default:''"`
+	Reason      ReportReason `json:"reason" gorm:"foreignKey:ReasonID"`
+	Description string       `json:"description" gorm:"type:text;not null"`
+	CreatedAt   time.Time    `json:"createdAt"`
+	Legacy      bool         `json:"legacy" gorm:"-"`
+}
+
+func (ReportSubmission) TableName() string { return "moderation_report_submissions" }
+
+type ReportInput struct {
+	EntityType  string
+	EntityID    uint
+	ClientIP    string
+	ReporterID  *uint
+	ReasonID    uint
+	Description string
+}
+
+type VerdictTemplate struct {
+	ID        uint      `json:"id" gorm:"primaryKey"`
+	Title     string    `json:"title" gorm:"not null;size:120"`
+	Text      string    `json:"text" gorm:"not null;type:text"`
+	CreatedBy uint      `json:"createdBy" gorm:"not null"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
+func (VerdictTemplate) TableName() string { return "moderation_verdict_templates" }
+
 type QueueRepository interface {
+	GetReportReason(context.Context, uint) (*ReportReason, error)
+	UpdateReportReason(context.Context, uint, string) (*ReportReason, error)
+	DeleteReportReason(context.Context, uint) error
+	GetVerdictTemplate(context.Context, uint) (*VerdictTemplate, error)
+	UpdateVerdictTemplate(context.Context, uint, string, string) (*VerdictTemplate, error)
+	DeleteVerdictTemplate(context.Context, uint) error
 	Enqueue(ctx context.Context, item *QueueItem) error
-	Report(ctx context.Context, item *QueueItem, reporterID uint) error
+	Report(ctx context.Context, item *QueueItem, report ReportInput) error
+	ListReportReasons(ctx context.Context) ([]ReportReason, error)
+	CreateReportReason(ctx context.Context, item *ReportReason) error
+	ListReports(ctx context.Context, queueID uint, params pagination.Params) (pagination.Response[ReportSubmission], error)
+	ListCaseReports(ctx context.Context, caseID uint, params pagination.Params) (pagination.Response[ReportSubmission], error)
+	ListVerdictTemplates(ctx context.Context, params pagination.Params) (pagination.Response[VerdictTemplate], error)
+	CreateVerdictTemplate(ctx context.Context, item *VerdictTemplate) error
 	ListQueue(ctx context.Context, filter Filter) ([]QueueItem, int64, error)
 	Take(ctx context.Context, id, moderatorID uint) (*Model, error)
 }
@@ -84,25 +144,87 @@ func (s *QueueService) Enqueue(ctx context.Context, params CreateCaseParams) (*Q
 	return item, nil
 }
 
-func (s *QueueService) Report(ctx context.Context, entityType string, entityID, reporterID uint) error {
-	if err := validateEntity(entityType, entityID); err != nil {
+func (s *QueueService) Report(ctx context.Context, report ReportInput) error {
+	if err := validateEntity(report.EntityType, report.EntityID); err != nil {
 		return err
 	}
-	if reporterID == 0 {
-		return apperror.NewForbiddenError("reporter identity is required")
+	ip := net.ParseIP(report.ClientIP)
+	if ip == nil {
+		return apperror.NewFieldValidationError("clientIp", "valid client IP is required", "value_error", nil)
 	}
-	authorID, snapshot, err := s.content.Get(ctx, entityType, entityID)
+	report.ClientIP = ip.String()
+	if report.ReasonID == 0 {
+		return apperror.NewRequiredError("reasonId")
+	}
+	report.Description = strings.TrimSpace(report.Description)
+	if utf8.RuneCountInString(report.Description) > 2000 {
+		return apperror.NewFieldValidationError("description", "must not exceed 2000 characters", "value_error", nil)
+	}
+	authorID, snapshot, err := s.content.Get(ctx, report.EntityType, report.EntityID)
 	if err != nil {
 		return err
 	}
 	if authorID == 0 {
-		return ErrContentUnavailable(entityType, errors.New("content author is missing"))
+		return ErrContentUnavailable(report.EntityType, errors.New("content author is missing"))
 	}
 	raw, err := json.Marshal(snapshot)
 	if err != nil {
 		return ErrCaseSnapshotInvalid()
 	}
-	return s.repo.Report(ctx, &QueueItem{EntityType: entityType, EntityID: entityID, AuthorID: authorID, Snapshot: raw}, reporterID)
+	return s.repo.Report(ctx, &QueueItem{EntityType: report.EntityType, EntityID: report.EntityID, AuthorID: authorID, Snapshot: raw}, report)
+}
+
+func (s *QueueService) ListReportReasons(ctx context.Context) ([]ReportReason, error) {
+	return s.repo.ListReportReasons(ctx)
+}
+
+func (s *QueueService) CreateReportReason(ctx context.Context, title string) (*ReportReason, error) {
+	title = strings.TrimSpace(title)
+	if title == "" || utf8.RuneCountInString(title) > 120 {
+		return nil, apperror.NewFieldValidationError("title", "must contain 1 to 120 characters", "value_error", nil)
+	}
+	id, err := uuid.NewRandom()
+	if err != nil {
+		return nil, fmt.Errorf("generate report reason code: %w", err)
+	}
+	item := &ReportReason{Code: "custom_" + id.String(), Title: title, Active: true}
+	if err := s.repo.CreateReportReason(ctx, item); err != nil {
+		return nil, err
+	}
+	return item, nil
+}
+
+func (s *QueueService) ListReports(ctx context.Context, queueID uint, params pagination.Params) (pagination.Response[ReportSubmission], error) {
+	params.Defaults()
+	return s.repo.ListReports(ctx, queueID, params)
+}
+
+func (s *QueueService) ListCaseReports(ctx context.Context, caseID uint, params pagination.Params) (pagination.Response[ReportSubmission], error) {
+	params.Defaults()
+	return s.repo.ListCaseReports(ctx, caseID, params)
+}
+
+func (s *QueueService) ListVerdictTemplates(ctx context.Context, params pagination.Params) (pagination.Response[VerdictTemplate], error) {
+	params.Defaults()
+	return s.repo.ListVerdictTemplates(ctx, params)
+}
+
+func (s *QueueService) CreateVerdictTemplate(ctx context.Context, title, text string, createdBy uint) (*VerdictTemplate, error) {
+	title, text = strings.TrimSpace(title), strings.TrimSpace(text)
+	if title == "" || utf8.RuneCountInString(title) > 120 {
+		return nil, apperror.NewFieldValidationError("title", "must contain 1 to 120 characters", "value_error", nil)
+	}
+	if text == "" || utf8.RuneCountInString(text) > 2000 {
+		return nil, apperror.NewFieldValidationError("text", "must contain 1 to 2000 characters", "value_error", nil)
+	}
+	if createdBy == 0 {
+		return nil, apperror.NewRequiredError("createdBy")
+	}
+	item := &VerdictTemplate{Title: title, Text: text, CreatedBy: createdBy}
+	if err := s.repo.CreateVerdictTemplate(ctx, item); err != nil {
+		return nil, err
+	}
+	return item, nil
 }
 
 func (s *QueueService) ListQueue(ctx context.Context, params GetCasesParams) (pagination.Response[QueueItem], error) {

@@ -100,6 +100,105 @@ type QueuePage struct {
 	PageSize int
 }
 
+type Report struct {
+	ID, ReporterID, ReasonID            uint
+	ReasonTitle, Description, CreatedAt string
+	Legacy                              bool
+}
+
+type ReportPage struct {
+	Items          []Report
+	Total          int64
+	Page, PageSize int
+}
+
+type ReportReason struct {
+	ID    uint
+	Code  string
+	Title string
+}
+
+func (c *Client) ListReportReasons(ctx context.Context) ([]ReportReason, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+	res, err := c.api.ListReportReasons(ctx, &pb.ListReportReasonsRequest{})
+	if err != nil {
+		return nil, wrapErr(err)
+	}
+	items := make([]ReportReason, 0, len(res.GetItems()))
+	for _, item := range res.GetItems() {
+		items = append(items, reportReasonFromProto(item))
+	}
+	return items, nil
+}
+
+func (c *Client) CreateReportReason(ctx context.Context, title string) (ReportReason, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+	res, err := c.api.CreateReportReason(ctx, &pb.CreateReportReasonRequest{Title: title})
+	if err != nil {
+		return ReportReason{}, wrapErr(err)
+	}
+	return reportReasonFromProto(res), nil
+}
+
+func reportReasonFromProto(item *pb.ReportReason) ReportReason {
+	return ReportReason{ID: uint(item.GetId()), Code: item.GetCode(), Title: item.GetTitle()}
+}
+
+type VerdictTemplate struct {
+	ID, CreatedBy          uint
+	Title, Text, CreatedAt string
+}
+
+type VerdictTemplatePage struct {
+	Items          []VerdictTemplate
+	Total          int64
+	Page, PageSize int
+}
+
+func (c *Client) ListReports(ctx context.Context, queueID, caseID uint, page, pageSize int) (ReportPage, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+	res, err := c.api.ListReports(ctx, &pb.ListReportsRequest{QueueId: uint32(queueID), CaseId: uint32(caseID), Page: uint32(page), PageSize: uint32(pageSize)})
+	if err != nil {
+		return ReportPage{}, wrapErr(err)
+	}
+	items := make([]Report, 0, len(res.GetItems()))
+	for _, v := range res.GetItems() {
+		items = append(items, Report{ID: uint(v.GetId()), ReporterID: uint(v.GetReporterId()), ReasonID: uint(v.GetReasonId()), ReasonTitle: v.GetReasonTitle(), Description: v.GetDescription(), CreatedAt: v.GetCreatedAt(), Legacy: v.GetLegacy()})
+	}
+	return ReportPage{Items: items, Total: res.GetTotal(), Page: int(res.GetPage()), PageSize: int(res.GetPageSize())}, nil
+}
+
+func (c *Client) ListVerdictTemplates(ctx context.Context, page, pageSize int) (VerdictTemplatePage, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+	res, err := c.api.ListVerdictTemplates(ctx, &pb.ListVerdictTemplatesRequest{Page: uint32(page), PageSize: uint32(pageSize)})
+	if err != nil {
+		return VerdictTemplatePage{}, wrapErr(err)
+	}
+	items := make([]VerdictTemplate, 0, len(res.GetItems()))
+	for _, v := range res.GetItems() {
+		items = append(items, verdictTemplateFromProto(v))
+	}
+	return VerdictTemplatePage{Items: items, Total: res.GetTotal(), Page: int(res.GetPage()), PageSize: int(res.GetPageSize())}, nil
+}
+
+func (c *Client) CreateVerdictTemplate(ctx context.Context, title, text string, createdBy uint) (VerdictTemplate, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+	res, err := c.api.CreateVerdictTemplate(ctx, &pb.CreateVerdictTemplateRequest{Title: title, Text: text, CreatedBy: uint32(createdBy)})
+	if err != nil {
+		return VerdictTemplate{}, wrapErr(err)
+	}
+	return verdictTemplateFromProto(res), nil
+}
+
+func verdictTemplateFromProto(v *pb.VerdictTemplate) VerdictTemplate {
+	return VerdictTemplate{ID: uint(v.GetId()), Title: v.GetTitle(), Text: v.GetText(), CreatedBy: uint(v.GetCreatedBy()), CreatedAt: v.GetCreatedAt()}
+}
+
 func (c *Client) ListQueue(ctx context.Context, params ListParams) (QueuePage, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()

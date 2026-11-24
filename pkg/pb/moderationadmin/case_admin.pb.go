@@ -2,13 +2,14 @@
 // versions:
 // 	protoc-gen-go v1.36.11
 // 	protoc        v7.34.1
-// source: proto/moderation/case_admin.proto
+// source: case_admin.proto
 
 package moderationadmin
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	emptypb "google.golang.org/protobuf/types/known/emptypb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -20,6 +21,830 @@ const (
 	// Verify that runtime/protoimpl is sufficiently up-to-date.
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
+
+type CatalogItemRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            uint32                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CatalogItemRequest) Reset() {
+	*x = CatalogItemRequest{}
+	mi := &file_case_admin_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CatalogItemRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CatalogItemRequest) ProtoMessage() {}
+
+func (x *CatalogItemRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_case_admin_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CatalogItemRequest.ProtoReflect.Descriptor instead.
+func (*CatalogItemRequest) Descriptor() ([]byte, []int) {
+	return file_case_admin_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *CatalogItemRequest) GetId() uint32 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+type UpdateReportReasonRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            uint32                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateReportReasonRequest) Reset() {
+	*x = UpdateReportReasonRequest{}
+	mi := &file_case_admin_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateReportReasonRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateReportReasonRequest) ProtoMessage() {}
+
+func (x *UpdateReportReasonRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_case_admin_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateReportReasonRequest.ProtoReflect.Descriptor instead.
+func (*UpdateReportReasonRequest) Descriptor() ([]byte, []int) {
+	return file_case_admin_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *UpdateReportReasonRequest) GetId() uint32 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *UpdateReportReasonRequest) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+type UpdateVerdictTemplateRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            uint32                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Text          string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateVerdictTemplateRequest) Reset() {
+	*x = UpdateVerdictTemplateRequest{}
+	mi := &file_case_admin_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateVerdictTemplateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateVerdictTemplateRequest) ProtoMessage() {}
+
+func (x *UpdateVerdictTemplateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_case_admin_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateVerdictTemplateRequest.ProtoReflect.Descriptor instead.
+func (*UpdateVerdictTemplateRequest) Descriptor() ([]byte, []int) {
+	return file_case_admin_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *UpdateVerdictTemplateRequest) GetId() uint32 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *UpdateVerdictTemplateRequest) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *UpdateVerdictTemplateRequest) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+type ReportReason struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            uint32                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Code          string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
+	Title         string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportReason) Reset() {
+	*x = ReportReason{}
+	mi := &file_case_admin_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportReason) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportReason) ProtoMessage() {}
+
+func (x *ReportReason) ProtoReflect() protoreflect.Message {
+	mi := &file_case_admin_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportReason.ProtoReflect.Descriptor instead.
+func (*ReportReason) Descriptor() ([]byte, []int) {
+	return file_case_admin_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ReportReason) GetId() uint32 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *ReportReason) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *ReportReason) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+type ListReportReasonsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListReportReasonsRequest) Reset() {
+	*x = ListReportReasonsRequest{}
+	mi := &file_case_admin_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListReportReasonsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListReportReasonsRequest) ProtoMessage() {}
+
+func (x *ListReportReasonsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_case_admin_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListReportReasonsRequest.ProtoReflect.Descriptor instead.
+func (*ListReportReasonsRequest) Descriptor() ([]byte, []int) {
+	return file_case_admin_proto_rawDescGZIP(), []int{4}
+}
+
+type ListReportReasonsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*ReportReason        `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListReportReasonsResponse) Reset() {
+	*x = ListReportReasonsResponse{}
+	mi := &file_case_admin_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListReportReasonsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListReportReasonsResponse) ProtoMessage() {}
+
+func (x *ListReportReasonsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_case_admin_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListReportReasonsResponse.ProtoReflect.Descriptor instead.
+func (*ListReportReasonsResponse) Descriptor() ([]byte, []int) {
+	return file_case_admin_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ListReportReasonsResponse) GetItems() []*ReportReason {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+type CreateReportReasonRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Title         string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateReportReasonRequest) Reset() {
+	*x = CreateReportReasonRequest{}
+	mi := &file_case_admin_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateReportReasonRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateReportReasonRequest) ProtoMessage() {}
+
+func (x *CreateReportReasonRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_case_admin_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateReportReasonRequest.ProtoReflect.Descriptor instead.
+func (*CreateReportReasonRequest) Descriptor() ([]byte, []int) {
+	return file_case_admin_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *CreateReportReasonRequest) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+type ListReportsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	QueueId       uint32                 `protobuf:"varint,1,opt,name=queue_id,json=queueId,proto3" json:"queue_id,omitempty"`
+	CaseId        uint32                 `protobuf:"varint,2,opt,name=case_id,json=caseId,proto3" json:"case_id,omitempty"`
+	Page          uint32                 `protobuf:"varint,3,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize      uint32                 `protobuf:"varint,4,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListReportsRequest) Reset() {
+	*x = ListReportsRequest{}
+	mi := &file_case_admin_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListReportsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListReportsRequest) ProtoMessage() {}
+
+func (x *ListReportsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_case_admin_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListReportsRequest.ProtoReflect.Descriptor instead.
+func (*ListReportsRequest) Descriptor() ([]byte, []int) {
+	return file_case_admin_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ListReportsRequest) GetQueueId() uint32 {
+	if x != nil {
+		return x.QueueId
+	}
+	return 0
+}
+
+func (x *ListReportsRequest) GetCaseId() uint32 {
+	if x != nil {
+		return x.CaseId
+	}
+	return 0
+}
+
+func (x *ListReportsRequest) GetPage() uint32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *ListReportsRequest) GetPageSize() uint32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+type Report struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            uint32                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	ReporterId    uint32                 `protobuf:"varint,2,opt,name=reporter_id,json=reporterId,proto3" json:"reporter_id,omitempty"`
+	ReasonId      uint32                 `protobuf:"varint,3,opt,name=reason_id,json=reasonId,proto3" json:"reason_id,omitempty"`
+	ReasonTitle   string                 `protobuf:"bytes,4,opt,name=reason_title,json=reasonTitle,proto3" json:"reason_title,omitempty"`
+	Description   string                 `protobuf:"bytes,5,opt,name=description,proto3" json:"description,omitempty"`
+	CreatedAt     string                 `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	Legacy        bool                   `protobuf:"varint,7,opt,name=legacy,proto3" json:"legacy,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Report) Reset() {
+	*x = Report{}
+	mi := &file_case_admin_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Report) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Report) ProtoMessage() {}
+
+func (x *Report) ProtoReflect() protoreflect.Message {
+	mi := &file_case_admin_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Report.ProtoReflect.Descriptor instead.
+func (*Report) Descriptor() ([]byte, []int) {
+	return file_case_admin_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *Report) GetId() uint32 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *Report) GetReporterId() uint32 {
+	if x != nil {
+		return x.ReporterId
+	}
+	return 0
+}
+
+func (x *Report) GetReasonId() uint32 {
+	if x != nil {
+		return x.ReasonId
+	}
+	return 0
+}
+
+func (x *Report) GetReasonTitle() string {
+	if x != nil {
+		return x.ReasonTitle
+	}
+	return ""
+}
+
+func (x *Report) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *Report) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
+}
+
+func (x *Report) GetLegacy() bool {
+	if x != nil {
+		return x.Legacy
+	}
+	return false
+}
+
+type ListReportsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*Report              `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	Total         int64                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	Page          uint32                 `protobuf:"varint,3,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize      uint32                 `protobuf:"varint,4,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListReportsResponse) Reset() {
+	*x = ListReportsResponse{}
+	mi := &file_case_admin_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListReportsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListReportsResponse) ProtoMessage() {}
+
+func (x *ListReportsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_case_admin_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListReportsResponse.ProtoReflect.Descriptor instead.
+func (*ListReportsResponse) Descriptor() ([]byte, []int) {
+	return file_case_admin_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *ListReportsResponse) GetItems() []*Report {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *ListReportsResponse) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+func (x *ListReportsResponse) GetPage() uint32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *ListReportsResponse) GetPageSize() uint32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+type VerdictTemplate struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            uint32                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Text          string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
+	CreatedBy     uint32                 `protobuf:"varint,4,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
+	CreatedAt     string                 `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerdictTemplate) Reset() {
+	*x = VerdictTemplate{}
+	mi := &file_case_admin_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerdictTemplate) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerdictTemplate) ProtoMessage() {}
+
+func (x *VerdictTemplate) ProtoReflect() protoreflect.Message {
+	mi := &file_case_admin_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerdictTemplate.ProtoReflect.Descriptor instead.
+func (*VerdictTemplate) Descriptor() ([]byte, []int) {
+	return file_case_admin_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *VerdictTemplate) GetId() uint32 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *VerdictTemplate) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *VerdictTemplate) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *VerdictTemplate) GetCreatedBy() uint32 {
+	if x != nil {
+		return x.CreatedBy
+	}
+	return 0
+}
+
+func (x *VerdictTemplate) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
+}
+
+type ListVerdictTemplatesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Page          uint32                 `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize      uint32                 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListVerdictTemplatesRequest) Reset() {
+	*x = ListVerdictTemplatesRequest{}
+	mi := &file_case_admin_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListVerdictTemplatesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListVerdictTemplatesRequest) ProtoMessage() {}
+
+func (x *ListVerdictTemplatesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_case_admin_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListVerdictTemplatesRequest.ProtoReflect.Descriptor instead.
+func (*ListVerdictTemplatesRequest) Descriptor() ([]byte, []int) {
+	return file_case_admin_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *ListVerdictTemplatesRequest) GetPage() uint32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *ListVerdictTemplatesRequest) GetPageSize() uint32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+type ListVerdictTemplatesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*VerdictTemplate     `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	Total         int64                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	Page          uint32                 `protobuf:"varint,3,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize      uint32                 `protobuf:"varint,4,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListVerdictTemplatesResponse) Reset() {
+	*x = ListVerdictTemplatesResponse{}
+	mi := &file_case_admin_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListVerdictTemplatesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListVerdictTemplatesResponse) ProtoMessage() {}
+
+func (x *ListVerdictTemplatesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_case_admin_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListVerdictTemplatesResponse.ProtoReflect.Descriptor instead.
+func (*ListVerdictTemplatesResponse) Descriptor() ([]byte, []int) {
+	return file_case_admin_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *ListVerdictTemplatesResponse) GetItems() []*VerdictTemplate {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *ListVerdictTemplatesResponse) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+func (x *ListVerdictTemplatesResponse) GetPage() uint32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *ListVerdictTemplatesResponse) GetPageSize() uint32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+type CreateVerdictTemplateRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Title         string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
+	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	CreatedBy     uint32                 `protobuf:"varint,3,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateVerdictTemplateRequest) Reset() {
+	*x = CreateVerdictTemplateRequest{}
+	mi := &file_case_admin_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateVerdictTemplateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateVerdictTemplateRequest) ProtoMessage() {}
+
+func (x *CreateVerdictTemplateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_case_admin_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateVerdictTemplateRequest.ProtoReflect.Descriptor instead.
+func (*CreateVerdictTemplateRequest) Descriptor() ([]byte, []int) {
+	return file_case_admin_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *CreateVerdictTemplateRequest) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *CreateVerdictTemplateRequest) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *CreateVerdictTemplateRequest) GetCreatedBy() uint32 {
+	if x != nil {
+		return x.CreatedBy
+	}
+	return 0
+}
 
 type QueueItem struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -36,7 +861,7 @@ type QueueItem struct {
 
 func (x *QueueItem) Reset() {
 	*x = QueueItem{}
-	mi := &file_proto_moderation_case_admin_proto_msgTypes[0]
+	mi := &file_case_admin_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -48,7 +873,7 @@ func (x *QueueItem) String() string {
 func (*QueueItem) ProtoMessage() {}
 
 func (x *QueueItem) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_moderation_case_admin_proto_msgTypes[0]
+	mi := &file_case_admin_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -61,7 +886,7 @@ func (x *QueueItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueueItem.ProtoReflect.Descriptor instead.
 func (*QueueItem) Descriptor() ([]byte, []int) {
-	return file_proto_moderation_case_admin_proto_rawDescGZIP(), []int{0}
+	return file_case_admin_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *QueueItem) GetId() uint32 {
@@ -125,7 +950,7 @@ type ListQueueResponse struct {
 
 func (x *ListQueueResponse) Reset() {
 	*x = ListQueueResponse{}
-	mi := &file_proto_moderation_case_admin_proto_msgTypes[1]
+	mi := &file_case_admin_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -137,7 +962,7 @@ func (x *ListQueueResponse) String() string {
 func (*ListQueueResponse) ProtoMessage() {}
 
 func (x *ListQueueResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_moderation_case_admin_proto_msgTypes[1]
+	mi := &file_case_admin_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -150,7 +975,7 @@ func (x *ListQueueResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListQueueResponse.ProtoReflect.Descriptor instead.
 func (*ListQueueResponse) Descriptor() ([]byte, []int) {
-	return file_proto_moderation_case_admin_proto_rawDescGZIP(), []int{1}
+	return file_case_admin_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ListQueueResponse) GetItems() []*QueueItem {
@@ -191,7 +1016,7 @@ type TakeQueueRequest struct {
 
 func (x *TakeQueueRequest) Reset() {
 	*x = TakeQueueRequest{}
-	mi := &file_proto_moderation_case_admin_proto_msgTypes[2]
+	mi := &file_case_admin_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -203,7 +1028,7 @@ func (x *TakeQueueRequest) String() string {
 func (*TakeQueueRequest) ProtoMessage() {}
 
 func (x *TakeQueueRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_moderation_case_admin_proto_msgTypes[2]
+	mi := &file_case_admin_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -216,7 +1041,7 @@ func (x *TakeQueueRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TakeQueueRequest.ProtoReflect.Descriptor instead.
 func (*TakeQueueRequest) Descriptor() ([]byte, []int) {
-	return file_proto_moderation_case_admin_proto_rawDescGZIP(), []int{2}
+	return file_case_admin_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *TakeQueueRequest) GetId() uint32 {
@@ -259,7 +1084,7 @@ type Case struct {
 
 func (x *Case) Reset() {
 	*x = Case{}
-	mi := &file_proto_moderation_case_admin_proto_msgTypes[3]
+	mi := &file_case_admin_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -271,7 +1096,7 @@ func (x *Case) String() string {
 func (*Case) ProtoMessage() {}
 
 func (x *Case) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_moderation_case_admin_proto_msgTypes[3]
+	mi := &file_case_admin_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -284,7 +1109,7 @@ func (x *Case) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Case.ProtoReflect.Descriptor instead.
 func (*Case) Descriptor() ([]byte, []int) {
-	return file_proto_moderation_case_admin_proto_rawDescGZIP(), []int{3}
+	return file_case_admin_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *Case) GetId() uint32 {
@@ -378,7 +1203,7 @@ type ListCasesRequest struct {
 
 func (x *ListCasesRequest) Reset() {
 	*x = ListCasesRequest{}
-	mi := &file_proto_moderation_case_admin_proto_msgTypes[4]
+	mi := &file_case_admin_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -390,7 +1215,7 @@ func (x *ListCasesRequest) String() string {
 func (*ListCasesRequest) ProtoMessage() {}
 
 func (x *ListCasesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_moderation_case_admin_proto_msgTypes[4]
+	mi := &file_case_admin_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -403,7 +1228,7 @@ func (x *ListCasesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCasesRequest.ProtoReflect.Descriptor instead.
 func (*ListCasesRequest) Descriptor() ([]byte, []int) {
-	return file_proto_moderation_case_admin_proto_rawDescGZIP(), []int{4}
+	return file_case_admin_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ListCasesRequest) GetPage() uint32 {
@@ -446,7 +1271,7 @@ type ListCasesResponse struct {
 
 func (x *ListCasesResponse) Reset() {
 	*x = ListCasesResponse{}
-	mi := &file_proto_moderation_case_admin_proto_msgTypes[5]
+	mi := &file_case_admin_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -458,7 +1283,7 @@ func (x *ListCasesResponse) String() string {
 func (*ListCasesResponse) ProtoMessage() {}
 
 func (x *ListCasesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_moderation_case_admin_proto_msgTypes[5]
+	mi := &file_case_admin_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -471,7 +1296,7 @@ func (x *ListCasesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCasesResponse.ProtoReflect.Descriptor instead.
 func (*ListCasesResponse) Descriptor() ([]byte, []int) {
-	return file_proto_moderation_case_admin_proto_rawDescGZIP(), []int{5}
+	return file_case_admin_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ListCasesResponse) GetItems() []*Case {
@@ -511,7 +1336,7 @@ type GetCaseRequest struct {
 
 func (x *GetCaseRequest) Reset() {
 	*x = GetCaseRequest{}
-	mi := &file_proto_moderation_case_admin_proto_msgTypes[6]
+	mi := &file_case_admin_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -523,7 +1348,7 @@ func (x *GetCaseRequest) String() string {
 func (*GetCaseRequest) ProtoMessage() {}
 
 func (x *GetCaseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_moderation_case_admin_proto_msgTypes[6]
+	mi := &file_case_admin_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -536,7 +1361,7 @@ func (x *GetCaseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCaseRequest.ProtoReflect.Descriptor instead.
 func (*GetCaseRequest) Descriptor() ([]byte, []int) {
-	return file_proto_moderation_case_admin_proto_rawDescGZIP(), []int{6}
+	return file_case_admin_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *GetCaseRequest) GetId() uint32 {
@@ -559,7 +1384,7 @@ type AssignCaseRequest struct {
 
 func (x *AssignCaseRequest) Reset() {
 	*x = AssignCaseRequest{}
-	mi := &file_proto_moderation_case_admin_proto_msgTypes[7]
+	mi := &file_case_admin_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -571,7 +1396,7 @@ func (x *AssignCaseRequest) String() string {
 func (*AssignCaseRequest) ProtoMessage() {}
 
 func (x *AssignCaseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_moderation_case_admin_proto_msgTypes[7]
+	mi := &file_case_admin_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -584,7 +1409,7 @@ func (x *AssignCaseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssignCaseRequest.ProtoReflect.Descriptor instead.
 func (*AssignCaseRequest) Descriptor() ([]byte, []int) {
-	return file_proto_moderation_case_admin_proto_rawDescGZIP(), []int{7}
+	return file_case_admin_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *AssignCaseRequest) GetId() uint32 {
@@ -621,7 +1446,7 @@ type ReviewCaseRequest struct {
 
 func (x *ReviewCaseRequest) Reset() {
 	*x = ReviewCaseRequest{}
-	mi := &file_proto_moderation_case_admin_proto_msgTypes[8]
+	mi := &file_case_admin_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -633,7 +1458,7 @@ func (x *ReviewCaseRequest) String() string {
 func (*ReviewCaseRequest) ProtoMessage() {}
 
 func (x *ReviewCaseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_moderation_case_admin_proto_msgTypes[8]
+	mi := &file_case_admin_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -646,7 +1471,7 @@ func (x *ReviewCaseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReviewCaseRequest.ProtoReflect.Descriptor instead.
 func (*ReviewCaseRequest) Descriptor() ([]byte, []int) {
-	return file_proto_moderation_case_admin_proto_rawDescGZIP(), []int{8}
+	return file_case_admin_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ReviewCaseRequest) GetId() uint32 {
@@ -677,11 +1502,70 @@ func (x *ReviewCaseRequest) GetVerdict() string {
 	return ""
 }
 
-var File_proto_moderation_case_admin_proto protoreflect.FileDescriptor
+var File_case_admin_proto protoreflect.FileDescriptor
 
-const file_proto_moderation_case_admin_proto_rawDesc = "" +
+const file_case_admin_proto_rawDesc = "" +
 	"\n" +
-	"!proto/moderation/case_admin.proto\x12\x0fmoderationadmin\"\xd6\x01\n" +
+	"\x10case_admin.proto\x12\x0fmoderationadmin\x1a\x1bgoogle/protobuf/empty.proto\"$\n" +
+	"\x12CatalogItemRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\rR\x02id\"A\n" +
+	"\x19UpdateReportReasonRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\rR\x02id\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\"X\n" +
+	"\x1cUpdateVerdictTemplateRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\rR\x02id\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x12\n" +
+	"\x04text\x18\x03 \x01(\tR\x04text\"H\n" +
+	"\fReportReason\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\rR\x02id\x12\x12\n" +
+	"\x04code\x18\x02 \x01(\tR\x04code\x12\x14\n" +
+	"\x05title\x18\x03 \x01(\tR\x05title\"\x1a\n" +
+	"\x18ListReportReasonsRequest\"P\n" +
+	"\x19ListReportReasonsResponse\x123\n" +
+	"\x05items\x18\x01 \x03(\v2\x1d.moderationadmin.ReportReasonR\x05items\"1\n" +
+	"\x19CreateReportReasonRequest\x12\x14\n" +
+	"\x05title\x18\x01 \x01(\tR\x05title\"y\n" +
+	"\x12ListReportsRequest\x12\x19\n" +
+	"\bqueue_id\x18\x01 \x01(\rR\aqueueId\x12\x17\n" +
+	"\acase_id\x18\x02 \x01(\rR\x06caseId\x12\x12\n" +
+	"\x04page\x18\x03 \x01(\rR\x04page\x12\x1b\n" +
+	"\tpage_size\x18\x04 \x01(\rR\bpageSize\"\xd2\x01\n" +
+	"\x06Report\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\rR\x02id\x12\x1f\n" +
+	"\vreporter_id\x18\x02 \x01(\rR\n" +
+	"reporterId\x12\x1b\n" +
+	"\treason_id\x18\x03 \x01(\rR\breasonId\x12!\n" +
+	"\freason_title\x18\x04 \x01(\tR\vreasonTitle\x12 \n" +
+	"\vdescription\x18\x05 \x01(\tR\vdescription\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\x06 \x01(\tR\tcreatedAt\x12\x16\n" +
+	"\x06legacy\x18\a \x01(\bR\x06legacy\"\x8b\x01\n" +
+	"\x13ListReportsResponse\x12-\n" +
+	"\x05items\x18\x01 \x03(\v2\x17.moderationadmin.ReportR\x05items\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\x12\x12\n" +
+	"\x04page\x18\x03 \x01(\rR\x04page\x12\x1b\n" +
+	"\tpage_size\x18\x04 \x01(\rR\bpageSize\"\x89\x01\n" +
+	"\x0fVerdictTemplate\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\rR\x02id\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x12\n" +
+	"\x04text\x18\x03 \x01(\tR\x04text\x12\x1d\n" +
+	"\n" +
+	"created_by\x18\x04 \x01(\rR\tcreatedBy\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\x05 \x01(\tR\tcreatedAt\"N\n" +
+	"\x1bListVerdictTemplatesRequest\x12\x12\n" +
+	"\x04page\x18\x01 \x01(\rR\x04page\x12\x1b\n" +
+	"\tpage_size\x18\x02 \x01(\rR\bpageSize\"\x9d\x01\n" +
+	"\x1cListVerdictTemplatesResponse\x126\n" +
+	"\x05items\x18\x01 \x03(\v2 .moderationadmin.VerdictTemplateR\x05items\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\x12\x12\n" +
+	"\x04page\x18\x03 \x01(\rR\x04page\x12\x1b\n" +
+	"\tpage_size\x18\x04 \x01(\rR\bpageSize\"g\n" +
+	"\x1cCreateVerdictTemplateRequest\x12\x14\n" +
+	"\x05title\x18\x01 \x01(\tR\x05title\x12\x12\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\x12\x1d\n" +
+	"\n" +
+	"created_by\x18\x03 \x01(\rR\tcreatedBy\"\xd6\x01\n" +
 	"\tQueueItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\rR\x02id\x12\x1f\n" +
 	"\ventity_type\x18\x02 \x01(\tR\n" +
@@ -738,10 +1622,21 @@ const file_proto_moderation_case_admin_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\rR\x02id\x12!\n" +
 	"\fmoderator_id\x18\x02 \x01(\rR\vmoderatorId\x12\x16\n" +
 	"\x06status\x18\x03 \x01(\tR\x06status\x12\x18\n" +
-	"\averdict\x18\x04 \x01(\tR\averdict2\xdc\x03\n" +
+	"\averdict\x18\x04 \x01(\tR\averdict2\x8a\f\n" +
 	"\x16ModerationAdminService\x12R\n" +
 	"\tListQueue\x12!.moderationadmin.ListCasesRequest\x1a\".moderationadmin.ListQueueResponse\x12E\n" +
-	"\tTakeQueue\x12!.moderationadmin.TakeQueueRequest\x1a\x15.moderationadmin.Case\x12R\n" +
+	"\tTakeQueue\x12!.moderationadmin.TakeQueueRequest\x1a\x15.moderationadmin.Case\x12X\n" +
+	"\vListReports\x12#.moderationadmin.ListReportsRequest\x1a$.moderationadmin.ListReportsResponse\x12j\n" +
+	"\x11ListReportReasons\x12).moderationadmin.ListReportReasonsRequest\x1a*.moderationadmin.ListReportReasonsResponse\x12_\n" +
+	"\x12CreateReportReason\x12*.moderationadmin.CreateReportReasonRequest\x1a\x1d.moderationadmin.ReportReason\x12U\n" +
+	"\x0fGetReportReason\x12#.moderationadmin.CatalogItemRequest\x1a\x1d.moderationadmin.ReportReason\x12_\n" +
+	"\x12UpdateReportReason\x12*.moderationadmin.UpdateReportReasonRequest\x1a\x1d.moderationadmin.ReportReason\x12Q\n" +
+	"\x12DeleteReportReason\x12#.moderationadmin.CatalogItemRequest\x1a\x16.google.protobuf.Empty\x12s\n" +
+	"\x14ListVerdictTemplates\x12,.moderationadmin.ListVerdictTemplatesRequest\x1a-.moderationadmin.ListVerdictTemplatesResponse\x12h\n" +
+	"\x15CreateVerdictTemplate\x12-.moderationadmin.CreateVerdictTemplateRequest\x1a .moderationadmin.VerdictTemplate\x12[\n" +
+	"\x12GetVerdictTemplate\x12#.moderationadmin.CatalogItemRequest\x1a .moderationadmin.VerdictTemplate\x12h\n" +
+	"\x15UpdateVerdictTemplate\x12-.moderationadmin.UpdateVerdictTemplateRequest\x1a .moderationadmin.VerdictTemplate\x12T\n" +
+	"\x15DeleteVerdictTemplate\x12#.moderationadmin.CatalogItemRequest\x1a\x16.google.protobuf.Empty\x12R\n" +
 	"\tListCases\x12!.moderationadmin.ListCasesRequest\x1a\".moderationadmin.ListCasesResponse\x12A\n" +
 	"\aGetCase\x12\x1f.moderationadmin.GetCaseRequest\x1a\x15.moderationadmin.Case\x12G\n" +
 	"\n" +
@@ -750,71 +1645,111 @@ const file_proto_moderation_case_admin_proto_rawDesc = "" +
 	"ReviewCase\x12\".moderationadmin.ReviewCaseRequest\x1a\x15.moderationadmin.CaseBCZAgithub.com/RealTimeMap/RealTimeMap-backend/pkg/pb/moderationadminb\x06proto3"
 
 var (
-	file_proto_moderation_case_admin_proto_rawDescOnce sync.Once
-	file_proto_moderation_case_admin_proto_rawDescData []byte
+	file_case_admin_proto_rawDescOnce sync.Once
+	file_case_admin_proto_rawDescData []byte
 )
 
-func file_proto_moderation_case_admin_proto_rawDescGZIP() []byte {
-	file_proto_moderation_case_admin_proto_rawDescOnce.Do(func() {
-		file_proto_moderation_case_admin_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_proto_moderation_case_admin_proto_rawDesc), len(file_proto_moderation_case_admin_proto_rawDesc)))
+func file_case_admin_proto_rawDescGZIP() []byte {
+	file_case_admin_proto_rawDescOnce.Do(func() {
+		file_case_admin_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_case_admin_proto_rawDesc), len(file_case_admin_proto_rawDesc)))
 	})
-	return file_proto_moderation_case_admin_proto_rawDescData
+	return file_case_admin_proto_rawDescData
 }
 
-var file_proto_moderation_case_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
-var file_proto_moderation_case_admin_proto_goTypes = []any{
-	(*QueueItem)(nil),         // 0: moderationadmin.QueueItem
-	(*ListQueueResponse)(nil), // 1: moderationadmin.ListQueueResponse
-	(*TakeQueueRequest)(nil),  // 2: moderationadmin.TakeQueueRequest
-	(*Case)(nil),              // 3: moderationadmin.Case
-	(*ListCasesRequest)(nil),  // 4: moderationadmin.ListCasesRequest
-	(*ListCasesResponse)(nil), // 5: moderationadmin.ListCasesResponse
-	(*GetCaseRequest)(nil),    // 6: moderationadmin.GetCaseRequest
-	(*AssignCaseRequest)(nil), // 7: moderationadmin.AssignCaseRequest
-	(*ReviewCaseRequest)(nil), // 8: moderationadmin.ReviewCaseRequest
+var file_case_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_case_admin_proto_goTypes = []any{
+	(*CatalogItemRequest)(nil),           // 0: moderationadmin.CatalogItemRequest
+	(*UpdateReportReasonRequest)(nil),    // 1: moderationadmin.UpdateReportReasonRequest
+	(*UpdateVerdictTemplateRequest)(nil), // 2: moderationadmin.UpdateVerdictTemplateRequest
+	(*ReportReason)(nil),                 // 3: moderationadmin.ReportReason
+	(*ListReportReasonsRequest)(nil),     // 4: moderationadmin.ListReportReasonsRequest
+	(*ListReportReasonsResponse)(nil),    // 5: moderationadmin.ListReportReasonsResponse
+	(*CreateReportReasonRequest)(nil),    // 6: moderationadmin.CreateReportReasonRequest
+	(*ListReportsRequest)(nil),           // 7: moderationadmin.ListReportsRequest
+	(*Report)(nil),                       // 8: moderationadmin.Report
+	(*ListReportsResponse)(nil),          // 9: moderationadmin.ListReportsResponse
+	(*VerdictTemplate)(nil),              // 10: moderationadmin.VerdictTemplate
+	(*ListVerdictTemplatesRequest)(nil),  // 11: moderationadmin.ListVerdictTemplatesRequest
+	(*ListVerdictTemplatesResponse)(nil), // 12: moderationadmin.ListVerdictTemplatesResponse
+	(*CreateVerdictTemplateRequest)(nil), // 13: moderationadmin.CreateVerdictTemplateRequest
+	(*QueueItem)(nil),                    // 14: moderationadmin.QueueItem
+	(*ListQueueResponse)(nil),            // 15: moderationadmin.ListQueueResponse
+	(*TakeQueueRequest)(nil),             // 16: moderationadmin.TakeQueueRequest
+	(*Case)(nil),                         // 17: moderationadmin.Case
+	(*ListCasesRequest)(nil),             // 18: moderationadmin.ListCasesRequest
+	(*ListCasesResponse)(nil),            // 19: moderationadmin.ListCasesResponse
+	(*GetCaseRequest)(nil),               // 20: moderationadmin.GetCaseRequest
+	(*AssignCaseRequest)(nil),            // 21: moderationadmin.AssignCaseRequest
+	(*ReviewCaseRequest)(nil),            // 22: moderationadmin.ReviewCaseRequest
+	(*emptypb.Empty)(nil),                // 23: google.protobuf.Empty
 }
-var file_proto_moderation_case_admin_proto_depIdxs = []int32{
-	0, // 0: moderationadmin.ListQueueResponse.items:type_name -> moderationadmin.QueueItem
-	3, // 1: moderationadmin.ListCasesResponse.items:type_name -> moderationadmin.Case
-	4, // 2: moderationadmin.ModerationAdminService.ListQueue:input_type -> moderationadmin.ListCasesRequest
-	2, // 3: moderationadmin.ModerationAdminService.TakeQueue:input_type -> moderationadmin.TakeQueueRequest
-	4, // 4: moderationadmin.ModerationAdminService.ListCases:input_type -> moderationadmin.ListCasesRequest
-	6, // 5: moderationadmin.ModerationAdminService.GetCase:input_type -> moderationadmin.GetCaseRequest
-	7, // 6: moderationadmin.ModerationAdminService.AssignCase:input_type -> moderationadmin.AssignCaseRequest
-	8, // 7: moderationadmin.ModerationAdminService.ReviewCase:input_type -> moderationadmin.ReviewCaseRequest
-	1, // 8: moderationadmin.ModerationAdminService.ListQueue:output_type -> moderationadmin.ListQueueResponse
-	3, // 9: moderationadmin.ModerationAdminService.TakeQueue:output_type -> moderationadmin.Case
-	5, // 10: moderationadmin.ModerationAdminService.ListCases:output_type -> moderationadmin.ListCasesResponse
-	3, // 11: moderationadmin.ModerationAdminService.GetCase:output_type -> moderationadmin.Case
-	3, // 12: moderationadmin.ModerationAdminService.AssignCase:output_type -> moderationadmin.Case
-	3, // 13: moderationadmin.ModerationAdminService.ReviewCase:output_type -> moderationadmin.Case
-	8, // [8:14] is the sub-list for method output_type
-	2, // [2:8] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+var file_case_admin_proto_depIdxs = []int32{
+	3,  // 0: moderationadmin.ListReportReasonsResponse.items:type_name -> moderationadmin.ReportReason
+	8,  // 1: moderationadmin.ListReportsResponse.items:type_name -> moderationadmin.Report
+	10, // 2: moderationadmin.ListVerdictTemplatesResponse.items:type_name -> moderationadmin.VerdictTemplate
+	14, // 3: moderationadmin.ListQueueResponse.items:type_name -> moderationadmin.QueueItem
+	17, // 4: moderationadmin.ListCasesResponse.items:type_name -> moderationadmin.Case
+	18, // 5: moderationadmin.ModerationAdminService.ListQueue:input_type -> moderationadmin.ListCasesRequest
+	16, // 6: moderationadmin.ModerationAdminService.TakeQueue:input_type -> moderationadmin.TakeQueueRequest
+	7,  // 7: moderationadmin.ModerationAdminService.ListReports:input_type -> moderationadmin.ListReportsRequest
+	4,  // 8: moderationadmin.ModerationAdminService.ListReportReasons:input_type -> moderationadmin.ListReportReasonsRequest
+	6,  // 9: moderationadmin.ModerationAdminService.CreateReportReason:input_type -> moderationadmin.CreateReportReasonRequest
+	0,  // 10: moderationadmin.ModerationAdminService.GetReportReason:input_type -> moderationadmin.CatalogItemRequest
+	1,  // 11: moderationadmin.ModerationAdminService.UpdateReportReason:input_type -> moderationadmin.UpdateReportReasonRequest
+	0,  // 12: moderationadmin.ModerationAdminService.DeleteReportReason:input_type -> moderationadmin.CatalogItemRequest
+	11, // 13: moderationadmin.ModerationAdminService.ListVerdictTemplates:input_type -> moderationadmin.ListVerdictTemplatesRequest
+	13, // 14: moderationadmin.ModerationAdminService.CreateVerdictTemplate:input_type -> moderationadmin.CreateVerdictTemplateRequest
+	0,  // 15: moderationadmin.ModerationAdminService.GetVerdictTemplate:input_type -> moderationadmin.CatalogItemRequest
+	2,  // 16: moderationadmin.ModerationAdminService.UpdateVerdictTemplate:input_type -> moderationadmin.UpdateVerdictTemplateRequest
+	0,  // 17: moderationadmin.ModerationAdminService.DeleteVerdictTemplate:input_type -> moderationadmin.CatalogItemRequest
+	18, // 18: moderationadmin.ModerationAdminService.ListCases:input_type -> moderationadmin.ListCasesRequest
+	20, // 19: moderationadmin.ModerationAdminService.GetCase:input_type -> moderationadmin.GetCaseRequest
+	21, // 20: moderationadmin.ModerationAdminService.AssignCase:input_type -> moderationadmin.AssignCaseRequest
+	22, // 21: moderationadmin.ModerationAdminService.ReviewCase:input_type -> moderationadmin.ReviewCaseRequest
+	15, // 22: moderationadmin.ModerationAdminService.ListQueue:output_type -> moderationadmin.ListQueueResponse
+	17, // 23: moderationadmin.ModerationAdminService.TakeQueue:output_type -> moderationadmin.Case
+	9,  // 24: moderationadmin.ModerationAdminService.ListReports:output_type -> moderationadmin.ListReportsResponse
+	5,  // 25: moderationadmin.ModerationAdminService.ListReportReasons:output_type -> moderationadmin.ListReportReasonsResponse
+	3,  // 26: moderationadmin.ModerationAdminService.CreateReportReason:output_type -> moderationadmin.ReportReason
+	3,  // 27: moderationadmin.ModerationAdminService.GetReportReason:output_type -> moderationadmin.ReportReason
+	3,  // 28: moderationadmin.ModerationAdminService.UpdateReportReason:output_type -> moderationadmin.ReportReason
+	23, // 29: moderationadmin.ModerationAdminService.DeleteReportReason:output_type -> google.protobuf.Empty
+	12, // 30: moderationadmin.ModerationAdminService.ListVerdictTemplates:output_type -> moderationadmin.ListVerdictTemplatesResponse
+	10, // 31: moderationadmin.ModerationAdminService.CreateVerdictTemplate:output_type -> moderationadmin.VerdictTemplate
+	10, // 32: moderationadmin.ModerationAdminService.GetVerdictTemplate:output_type -> moderationadmin.VerdictTemplate
+	10, // 33: moderationadmin.ModerationAdminService.UpdateVerdictTemplate:output_type -> moderationadmin.VerdictTemplate
+	23, // 34: moderationadmin.ModerationAdminService.DeleteVerdictTemplate:output_type -> google.protobuf.Empty
+	19, // 35: moderationadmin.ModerationAdminService.ListCases:output_type -> moderationadmin.ListCasesResponse
+	17, // 36: moderationadmin.ModerationAdminService.GetCase:output_type -> moderationadmin.Case
+	17, // 37: moderationadmin.ModerationAdminService.AssignCase:output_type -> moderationadmin.Case
+	17, // 38: moderationadmin.ModerationAdminService.ReviewCase:output_type -> moderationadmin.Case
+	22, // [22:39] is the sub-list for method output_type
+	5,  // [5:22] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
-func init() { file_proto_moderation_case_admin_proto_init() }
-func file_proto_moderation_case_admin_proto_init() {
-	if File_proto_moderation_case_admin_proto != nil {
+func init() { file_case_admin_proto_init() }
+func file_case_admin_proto_init() {
+	if File_case_admin_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_moderation_case_admin_proto_rawDesc), len(file_proto_moderation_case_admin_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_case_admin_proto_rawDesc), len(file_case_admin_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_proto_moderation_case_admin_proto_goTypes,
-		DependencyIndexes: file_proto_moderation_case_admin_proto_depIdxs,
-		MessageInfos:      file_proto_moderation_case_admin_proto_msgTypes,
+		GoTypes:           file_case_admin_proto_goTypes,
+		DependencyIndexes: file_case_admin_proto_depIdxs,
+		MessageInfos:      file_case_admin_proto_msgTypes,
 	}.Build()
-	File_proto_moderation_case_admin_proto = out.File
-	file_proto_moderation_case_admin_proto_goTypes = nil
-	file_proto_moderation_case_admin_proto_depIdxs = nil
+	File_case_admin_proto = out.File
+	file_case_admin_proto_goTypes = nil
+	file_case_admin_proto_depIdxs = nil
 }
