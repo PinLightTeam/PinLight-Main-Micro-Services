@@ -14,22 +14,265 @@
       ]
     },
     {
+      "id": "moderation-report-reasons",
+      "method": "GET",
+      "path": "/api/v2/moderation/report-reasons",
+      "summary": "Доступные причины жалобы",
+      "description": "Публичный справочник активных причин жалоб в порядке id ASC, без авторизации и пагинации. Создание, переименование и удаление выполняются через /api/v2/admin/moderation/report-reasons. Этот маршрут возвращает массив напрямую (в отличие от административного объекта items). Удалённые причины не отображаются и не принимаются в новых жалобах.",
+      "tags": [
+        "Жалобы"
+      ],
+      "auth": false,
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Массив активных причин",
+          "schema": [
+            {
+              "name": "[]",
+              "type": "object[]",
+              "required": false,
+              "description": "Корневой JSON-массив причин",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Идентификатор причины, положительный uint32"
+                },
+                {
+                  "name": "code",
+                  "type": "string",
+                  "required": false,
+                  "description": "Стабильный код; при создании генерируется сервером, при переименовании не меняется"
+                },
+                {
+                  "name": "title",
+                  "type": "string",
+                  "required": false,
+                  "description": "Отображаемое название причины"
+                }
+              ]
+            }
+          ],
+          "example": [
+            {
+              "id": 1,
+              "code": "spam",
+              "title": "Спам или реклама"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "report-moderation-content",
       "method": "POST",
       "path": "/api/v2/moderation/reports",
       "summary": "Пожаловаться на метку или комментарий",
-      "description": "Требует авторизации; забаненным запрещён. Поддерживаются только mark и comment. Сервис проверяет существование активной записи по gRPC у владельца; автора и снимок получает там же, не из тела запроса. Жалобы разных пользователей накапливаются в одной записи moderation_queue. Повтор того же пользователя возвращает тот же 202, но не увеличивает счётчик. Case не создаётся. После confirmed новая жалоба другого пользователя возвращает запись в очередь; прежний заявитель не может переоткрыть её повтором. Скрытые/удалённые записи — 404, сбой gRPC — 503 без сохранения жалобы.",
-      "tags": ["Жалобы"],
-      "auth": true,
-      "requestBody": {"contentType": "json", "schema": [
-        {"name": "entityType", "type": "string", "required": true, "enum": ["mark", "comment"]},
-        {"name": "entityId", "type": "integer", "required": true, "description": "ID записи, 1..4294967295"}
-      ], "example": {"entityType": "mark", "entityId": 42}},
-      "responses": [
-        {"statusCode": 202, "description": "Жалоба принята или уже была подана", "example": {"accepted": true}},
-        {"statusCode": 503, "description": "Сервис-владелец недоступен; запрос можно повторить"}
+      "description": "Доступно анонимно и с токеном; забаненным пользователям запрещено. reasonId — активная причина из GET /api/v2/moderation/report-reasons, описание необязательно. Неизвестная или удалённая причина — 422 validation-error. При подаче сохраняется название причины: переименование и удаление справочника не меняют историю. Сервис проверяет запись у владельца и сохраняет ID пользователя при наличии действительного токена. Повтор с одного IP на тот же тип и ID сущности возвращает 202 без увеличения счётчика; другой IP после confirmed возвращает запись в очередь. Скрытая/удалённая сущность — 404, сбой gRPC — 503.",
+      "tags": [
+        "Жалобы"
       ],
-      "errors": ["validation-error", "unauthorized", "forbidden", "not-found", "conflict"]
+      "auth": false,
+      "requestBody": {
+        "contentType": "json",
+        "schema": [
+          {
+            "name": "entityType",
+            "type": "string",
+            "required": true,
+            "enum": [
+              "mark",
+              "comment"
+            ]
+          },
+          {
+            "name": "entityId",
+            "type": "integer",
+            "required": true,
+            "description": "ID записи, 1..4294967295"
+          },
+          {
+            "name": "reasonId",
+            "type": "integer",
+            "required": true,
+            "description": "ID активной причины из /report-reasons"
+          },
+          {
+            "name": "description",
+            "type": "string",
+            "required": false,
+            "description": "Дополнительное описание, до 2000 символов"
+          }
+        ],
+        "example": {
+          "entityType": "mark",
+          "entityId": 42,
+          "reasonId": 1,
+          "description": "Описание проблемы"
+        }
+      },
+      "responses": [
+        {
+          "statusCode": 202,
+          "description": "Жалоба принята или уже была подана",
+          "example": {
+            "accepted": true
+          }
+        },
+        {
+          "statusCode": 503,
+          "description": "Сервис-владелец недоступен; запрос можно повторить"
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "forbidden",
+        "not-found",
+        "conflict"
+      ]
+    },
+    {
+      "id": "moderation-queue-reports",
+      "method": "GET",
+      "path": "/api/v2/moderation/queue/:id/reports",
+      "summary": "Жалобы на запись очереди",
+      "description": "Только moderator или выше. Общая история жалоб на сущность, сначала новые записи. IP не раскрывается. reasonTitle — снимок названия на момент жалобы, сохраняется после переименования или удаления причины. reporterId=null для анонимного или неизвестного заявителя. legacy=true — старая жалоба без причины и описания.",
+      "tags": [
+        "Модерация"
+      ],
+      "auth": true,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "description": "ID записи очереди",
+          "location": "path"
+        },
+        {
+          "name": "page",
+          "type": "integer",
+          "required": false,
+          "description": "Страница",
+          "location": "query"
+        },
+        {
+          "name": "pageSize",
+          "type": "integer",
+          "required": false,
+          "description": "Размер страницы",
+          "location": "query"
+        }
+      ],
+      "responses": [
+        {
+          "statusCode": 200,
+          "description": "Страница истории жалоб",
+          "schema": [
+            {
+              "name": "items",
+              "type": "object[]",
+              "required": false,
+              "description": "Записи страницы; пустой массив, если записей нет",
+              "children": [
+                {
+                  "name": "id",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Идентификатор жалобы; legacy-записи имеют отдельное пространство идентификаторов"
+                },
+                {
+                  "name": "reporterId",
+                  "type": "integer | null",
+                  "required": false,
+                  "description": "ID заявителя либо null для анонимной или старой жалобы"
+                },
+                {
+                  "name": "reasonId",
+                  "type": "integer",
+                  "required": false,
+                  "description": "Идентификатор причины; 0 у legacy-записей"
+                },
+                {
+                  "name": "reasonTitle",
+                  "type": "string",
+                  "required": false,
+                  "description": "Название на момент подачи жалобы; не меняется при переименовании или удалении причины; пусто у legacy-записей"
+                },
+                {
+                  "name": "description",
+                  "type": "string",
+                  "required": false,
+                  "description": "Описание заявителя, до 2000 символов; может быть пустым"
+                },
+                {
+                  "name": "createdAt",
+                  "type": "string",
+                  "required": false,
+                  "description": "Дата подачи, RFC 3339 UTC"
+                },
+                {
+                  "name": "legacy",
+                  "type": "boolean",
+                  "required": false,
+                  "description": "Старая жалоба без причины и описания"
+                }
+              ]
+            },
+            {
+              "name": "total",
+              "type": "integer",
+              "required": false,
+              "description": "Общее число записей"
+            },
+            {
+              "name": "page",
+              "type": "integer",
+              "required": false,
+              "description": "Номер страницы с 1"
+            },
+            {
+              "name": "pageSize",
+              "type": "integer",
+              "required": false,
+              "description": "Фактический размер страницы"
+            }
+          ],
+          "example": {
+            "items": [
+              {
+                "id": 9,
+                "reporterId": null,
+                "reasonId": 1,
+                "reasonTitle": "Спам или реклама",
+                "description": "Рекламная ссылка в комментарии",
+                "createdAt": "2026-11-24T10:15:00Z",
+                "legacy": false
+              },
+              {
+                "id": 3,
+                "reporterId": null,
+                "reasonId": 0,
+                "reasonTitle": "",
+                "description": "",
+                "createdAt": "2026-11-20T09:00:00Z",
+                "legacy": true
+              }
+            ],
+            "total": 2,
+            "page": 1,
+            "pageSize": 10
+          }
+        }
+      ],
+      "errors": [
+        "validation-error",
+        "unauthorized",
+        "forbidden",
+        "not-found"
+      ]
     },
     {
       "id": "list-moderation-queue",

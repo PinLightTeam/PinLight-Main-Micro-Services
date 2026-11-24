@@ -24,8 +24,95 @@ type Service interface {
 }
 
 type QueueService interface {
+	GetReportReason(context.Context, uint) (*cases.ReportReason, error)
+	UpdateReportReason(context.Context, uint, string) (*cases.ReportReason, error)
+	DeleteReportReason(context.Context, uint) error
+	GetVerdictTemplate(context.Context, uint) (*cases.VerdictTemplate, error)
+	UpdateVerdictTemplate(context.Context, uint, string, string) (*cases.VerdictTemplate, error)
+	DeleteVerdictTemplate(context.Context, uint) error
 	ListQueue(context.Context, cases.GetCasesParams) (pagination.Response[cases.QueueItem], error)
 	Take(context.Context, uint, uint) (*cases.Model, error)
+	ListReports(context.Context, uint, pagination.Params) (pagination.Response[cases.ReportSubmission], error)
+	ListCaseReports(context.Context, uint, pagination.Params) (pagination.Response[cases.ReportSubmission], error)
+	ListReportReasons(context.Context) ([]cases.ReportReason, error)
+	CreateReportReason(context.Context, string) (*cases.ReportReason, error)
+	ListVerdictTemplates(context.Context, pagination.Params) (pagination.Response[cases.VerdictTemplate], error)
+	CreateVerdictTemplate(context.Context, string, string, uint) (*cases.VerdictTemplate, error)
+}
+
+func (h *Handler) ListReportReasons(ctx context.Context, _ *pb.ListReportReasonsRequest) (*pb.ListReportReasonsResponse, error) {
+	reasons, err := h.queue.ListReportReasons(ctx)
+	if err != nil {
+		return nil, h.wrap("ListReportReasons", err)
+	}
+	items := make([]*pb.ReportReason, 0, len(reasons))
+	for _, reason := range reasons {
+		items = append(items, reasonToProto(&reason))
+	}
+	return &pb.ListReportReasonsResponse{Items: items}, nil
+}
+
+func (h *Handler) CreateReportReason(ctx context.Context, req *pb.CreateReportReasonRequest) (*pb.ReportReason, error) {
+	item, err := h.queue.CreateReportReason(ctx, req.GetTitle())
+	if err != nil {
+		return nil, h.wrap("CreateReportReason", err)
+	}
+	return reasonToProto(item), nil
+}
+
+func reasonToProto(item *cases.ReportReason) *pb.ReportReason {
+	return &pb.ReportReason{Id: uint32(item.ID), Code: item.Code, Title: item.Title}
+}
+
+func (h *Handler) ListReports(ctx context.Context, req *pb.ListReportsRequest) (*pb.ListReportsResponse, error) {
+	if (req.GetQueueId() == 0) == (req.GetCaseId() == 0) {
+		return nil, status.Error(codes.InvalidArgument, "exactly one queue_id or case_id is required")
+	}
+	params := pagination.Params{Page: int(req.GetPage()), PageSize: int(req.GetPageSize())}
+	var page pagination.Response[cases.ReportSubmission]
+	var err error
+	if req.GetQueueId() != 0 {
+		page, err = h.queue.ListReports(ctx, uint(req.GetQueueId()), params)
+	} else {
+		page, err = h.queue.ListCaseReports(ctx, uint(req.GetCaseId()), params)
+	}
+	if err != nil {
+		return nil, h.wrap("ListReports", err)
+	}
+	items := make([]*pb.Report, 0, len(page.Items))
+	for _, report := range page.Items {
+		item := &pb.Report{Id: uint32(report.ID), ReasonId: uint32(report.ReasonID), ReasonTitle: report.Reason.Title,
+			Description: report.Description, CreatedAt: formatTime(report.CreatedAt), Legacy: report.Legacy}
+		if report.ReporterID != nil {
+			item.ReporterId = uint32(*report.ReporterID)
+		}
+		items = append(items, item)
+	}
+	return &pb.ListReportsResponse{Items: items, Total: page.Total, Page: uint32(page.Page), PageSize: uint32(page.PageSize)}, nil
+}
+
+func (h *Handler) ListVerdictTemplates(ctx context.Context, req *pb.ListVerdictTemplatesRequest) (*pb.ListVerdictTemplatesResponse, error) {
+	page, err := h.queue.ListVerdictTemplates(ctx, pagination.Params{Page: int(req.GetPage()), PageSize: int(req.GetPageSize())})
+	if err != nil {
+		return nil, h.wrap("ListVerdictTemplates", err)
+	}
+	items := make([]*pb.VerdictTemplate, 0, len(page.Items))
+	for _, item := range page.Items {
+		items = append(items, templateToProto(&item))
+	}
+	return &pb.ListVerdictTemplatesResponse{Items: items, Total: page.Total, Page: uint32(page.Page), PageSize: uint32(page.PageSize)}, nil
+}
+
+func (h *Handler) CreateVerdictTemplate(ctx context.Context, req *pb.CreateVerdictTemplateRequest) (*pb.VerdictTemplate, error) {
+	item, err := h.queue.CreateVerdictTemplate(ctx, req.GetTitle(), req.GetText(), uint(req.GetCreatedBy()))
+	if err != nil {
+		return nil, h.wrap("CreateVerdictTemplate", err)
+	}
+	return templateToProto(item), nil
+}
+
+func templateToProto(item *cases.VerdictTemplate) *pb.VerdictTemplate {
+	return &pb.VerdictTemplate{Id: uint32(item.ID), Title: item.Title, Text: item.Text, CreatedBy: uint32(item.CreatedBy), CreatedAt: formatTime(item.CreatedAt)}
 }
 
 type Handler struct {

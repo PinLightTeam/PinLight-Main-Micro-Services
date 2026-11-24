@@ -1,6 +1,830 @@
 {
   "methods": [
     {
+      "id": "moderation-admin-reasons-get",
+      "service": "moderationadmin.ModerationAdminService",
+      "method": "GetReportReason",
+      "type": "unary",
+      "summary": "Получить активную причину жалобы",
+      "request": {
+        "schema": [
+          {
+            "name": "id",
+            "type": "uint32",
+            "required": true,
+            "description": "Положительный идентификатор записи"
+          }
+        ],
+        "example": {
+          "id": 1
+        }
+      },
+      "response": {
+        "schema": [
+          {
+            "name": "id",
+            "type": "uint32",
+            "required": false,
+            "description": "Идентификатор причины, положительный uint32"
+          },
+          {
+            "name": "code",
+            "type": "string",
+            "required": false,
+            "description": "Стабильный код; при создании генерируется сервером, при переименовании не меняется"
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": false,
+            "description": "Отображаемое название причины"
+          }
+        ],
+        "example": {
+          "id": 1,
+          "code": "spam",
+          "title": "Спам или реклама"
+        }
+      },
+      "statusCodes": [
+        {
+          "code": "OK",
+          "description": "Причина"
+        },
+        {
+          "code": "NOT_FOUND",
+          "description": "Не существует или удалена"
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "description": "Нулевой ID"
+        }
+      ],
+      "supportsGrpcWeb": false
+    },
+    {
+      "id": "moderation-admin-reasons-update",
+      "service": "moderationadmin.ModerationAdminService",
+      "method": "UpdateReportReason",
+      "type": "unary",
+      "summary": "Изменить название причины",
+      "description": "Название 1–120 символов после trim. Code неизменен. Исторические жалобы сохраняют прежнее название причины.",
+      "request": {
+        "schema": [
+          {
+            "name": "id",
+            "type": "uint32",
+            "required": true,
+            "description": "Положительный идентификатор причины"
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": true,
+            "description": "1–120 символов после удаления пробелов по краям"
+          }
+        ],
+        "example": {
+          "id": 1,
+          "title": "Спам и реклама"
+        }
+      },
+      "response": {
+        "schema": [
+          {
+            "name": "id",
+            "type": "uint32",
+            "required": false,
+            "description": "Идентификатор причины, положительный uint32"
+          },
+          {
+            "name": "code",
+            "type": "string",
+            "required": false,
+            "description": "Стабильный код; при создании генерируется сервером, при переименовании не меняется"
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": false,
+            "description": "Отображаемое название причины"
+          }
+        ],
+        "example": {
+          "id": 1,
+          "code": "spam",
+          "title": "Спам или реклама"
+        }
+      },
+      "statusCodes": [
+        {
+          "code": "OK",
+          "description": "Обновлена"
+        },
+        {
+          "code": "NOT_FOUND",
+          "description": "Нет активной причины"
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "description": "Неверные поля"
+        }
+      ],
+      "supportsGrpcWeb": false
+    },
+    {
+      "id": "moderation-admin-reasons-delete",
+      "service": "moderationadmin.ModerationAdminService",
+      "method": "DeleteReportReason",
+      "type": "unary",
+      "summary": "Удалить причину из активного справочника",
+      "description": "Мягкое удаление (active=false), жалобы и исторические подписи сохраняются.",
+      "request": {
+        "schema": [
+          {
+            "name": "id",
+            "type": "uint32",
+            "required": true,
+            "description": "Положительный идентификатор записи"
+          }
+        ],
+        "example": {
+          "id": 1
+        }
+      },
+      "response": {
+        "schema": [],
+        "example": {}
+      },
+      "statusCodes": [
+        {
+          "code": "OK",
+          "description": "google.protobuf.Empty"
+        },
+        {
+          "code": "NOT_FOUND",
+          "description": "Нет активной причины"
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "description": "Нулевой ID"
+        }
+      ],
+      "supportsGrpcWeb": false
+    },
+    {
+      "id": "moderation-admin-templates-get",
+      "service": "moderationadmin.ModerationAdminService",
+      "method": "GetVerdictTemplate",
+      "type": "unary",
+      "summary": "Получить шаблон вердикта",
+      "request": {
+        "schema": [
+          {
+            "name": "id",
+            "type": "uint32",
+            "required": true,
+            "description": "Положительный идентификатор записи"
+          }
+        ],
+        "example": {
+          "id": 5
+        }
+      },
+      "response": {
+        "schema": [
+          {
+            "name": "id",
+            "type": "uint32",
+            "required": false,
+            "description": "Идентификатор шаблона, положительный uint32"
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": false,
+            "description": "Название шаблона"
+          },
+          {
+            "name": "text",
+            "type": "string",
+            "required": false,
+            "description": "Текст для подстановки в verdict"
+          },
+          {
+            "name": "created_by",
+            "type": "uint32",
+            "required": false,
+            "description": "ID пользователя, создавшего шаблон"
+          },
+          {
+            "name": "created_at",
+            "type": "string",
+            "required": false,
+            "description": "Дата создания, RFC 3339 UTC"
+          }
+        ],
+        "example": {
+          "id": 5,
+          "title": "Спам",
+          "text": "Запись содержит спам.",
+          "created_by": 106,
+          "created_at": "2026-11-24T10:00:00Z"
+        }
+      },
+      "statusCodes": [
+        {
+          "code": "OK",
+          "description": "Шаблон"
+        },
+        {
+          "code": "NOT_FOUND",
+          "description": "Нет шаблона"
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "description": "Нулевой ID"
+        }
+      ],
+      "supportsGrpcWeb": false
+    },
+    {
+      "id": "moderation-admin-templates-update",
+      "service": "moderationadmin.ModerationAdminService",
+      "method": "UpdateVerdictTemplate",
+      "type": "unary",
+      "summary": "Изменить шаблон вердикта",
+      "description": "Название 1–120, текст 1–2000 символов после trim. Автор и дата создания сохраняются. Принятые вердикты неизменны.",
+      "request": {
+        "schema": [
+          {
+            "name": "id",
+            "type": "uint32",
+            "required": true,
+            "description": "Положительный идентификатор шаблона"
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": true,
+            "description": "1–120 символов после удаления пробелов по краям"
+          },
+          {
+            "name": "text",
+            "type": "string",
+            "required": true,
+            "description": "1–2000 символов после удаления пробелов по краям"
+          }
+        ],
+        "example": {
+          "id": 5,
+          "title": "Спам",
+          "text": "Запись содержит спам."
+        }
+      },
+      "response": {
+        "schema": [
+          {
+            "name": "id",
+            "type": "uint32",
+            "required": false,
+            "description": "Идентификатор шаблона, положительный uint32"
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": false,
+            "description": "Название шаблона"
+          },
+          {
+            "name": "text",
+            "type": "string",
+            "required": false,
+            "description": "Текст для подстановки в verdict"
+          },
+          {
+            "name": "created_by",
+            "type": "uint32",
+            "required": false,
+            "description": "ID пользователя, создавшего шаблон"
+          },
+          {
+            "name": "created_at",
+            "type": "string",
+            "required": false,
+            "description": "Дата создания, RFC 3339 UTC"
+          }
+        ],
+        "example": {
+          "id": 5,
+          "title": "Спам",
+          "text": "Запись содержит спам.",
+          "created_by": 106,
+          "created_at": "2026-11-24T10:00:00Z"
+        }
+      },
+      "statusCodes": [
+        {
+          "code": "OK",
+          "description": "Обновлён"
+        },
+        {
+          "code": "NOT_FOUND",
+          "description": "Нет шаблона"
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "description": "Неверные поля"
+        }
+      ],
+      "supportsGrpcWeb": false
+    },
+    {
+      "id": "moderation-admin-templates-delete",
+      "service": "moderationadmin.ModerationAdminService",
+      "method": "DeleteVerdictTemplate",
+      "type": "unary",
+      "summary": "Удалить шаблон вердикта",
+      "description": "Принятые вердикты хранят копию текста и не меняются.",
+      "request": {
+        "schema": [
+          {
+            "name": "id",
+            "type": "uint32",
+            "required": true,
+            "description": "Положительный идентификатор записи"
+          }
+        ],
+        "example": {
+          "id": 5
+        }
+      },
+      "response": {
+        "schema": [],
+        "example": {}
+      },
+      "statusCodes": [
+        {
+          "code": "OK",
+          "description": "google.protobuf.Empty"
+        },
+        {
+          "code": "NOT_FOUND",
+          "description": "Нет шаблона"
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "description": "Нулевой ID"
+        }
+      ],
+      "supportsGrpcWeb": false
+    },
+    {
+      "id": "moderation-admin-reasons-list",
+      "service": "moderationadmin.ModerationAdminService",
+      "method": "ListReportReasons",
+      "type": "unary",
+      "summary": "Список активных причин жалоб",
+      "request": {
+        "schema": []
+      },
+      "response": {
+        "schema": [
+          {
+            "name": "items",
+            "type": "ReportReason[]",
+            "required": false,
+            "description": "Активные причины",
+            "children": [
+              {
+                "name": "id",
+                "type": "uint32",
+                "required": false,
+                "description": "Идентификатор причины, положительный uint32"
+              },
+              {
+                "name": "code",
+                "type": "string",
+                "required": false,
+                "description": "Стабильный код; при создании генерируется сервером, при переименовании не меняется"
+              },
+              {
+                "name": "title",
+                "type": "string",
+                "required": false,
+                "description": "Отображаемое название причины"
+              }
+            ]
+          }
+        ],
+        "example": {
+          "items": [
+            {
+              "id": 1,
+              "code": "spam",
+              "title": "Спам или реклама"
+            }
+          ]
+        }
+      },
+      "statusCodes": [
+        {
+          "code": "OK",
+          "description": "Список причин"
+        }
+      ],
+      "supportsGrpcWeb": false,
+      "description": "Внутренний вызов admin-service; RBAC проверяется на HTTP-шлюзе. Только активные причины, id ASC, без пагинации."
+    },
+    {
+      "id": "moderation-admin-reasons-create",
+      "service": "moderationadmin.ModerationAdminService",
+      "method": "CreateReportReason",
+      "type": "unary",
+      "summary": "Создать причину жалобы",
+      "request": {
+        "schema": [
+          {
+            "name": "title",
+            "type": "string",
+            "required": true
+          }
+        ]
+      },
+      "response": {
+        "schema": [
+          {
+            "name": "id",
+            "type": "uint32",
+            "required": false,
+            "description": "Идентификатор причины, положительный uint32"
+          },
+          {
+            "name": "code",
+            "type": "string",
+            "required": false,
+            "description": "Стабильный код; при создании генерируется сервером, при переименовании не меняется"
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": false,
+            "description": "Отображаемое название причины"
+          }
+        ],
+        "example": {
+          "id": 7,
+          "code": "custom_123e4567-e89b-42d3-a456-426614174000",
+          "title": "Спам или реклама"
+        }
+      },
+      "statusCodes": [
+        {
+          "code": "OK",
+          "description": "Причина создана"
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "description": "Неверное название"
+        }
+      ],
+      "supportsGrpcWeb": false,
+      "description": "Название: 1–120 символов после удаления пробелов по краям. Код custom_<UUID> генерируется сервером; передать свой code нельзя."
+    },
+    {
+      "id": "moderation-admin-reports",
+      "service": "moderationadmin.ModerationAdminService",
+      "method": "ListReports",
+      "type": "unary",
+      "summary": "История жалоб на сущность очереди или дела",
+      "description": "Укажите ровно один положительный queue_id или case_id, второй равен 0. История общая для сущности; сначала новые жалобы. IP не возвращается. reason_title — исторический снимок названия причины. legacy=true означает старую жалобу без причины. reporter_id=0 означает анонимного или неизвестного заявителя.",
+      "request": {
+        "schema": [
+          {
+            "name": "queue_id",
+            "type": "uint32",
+            "required": false,
+            "description": "ID записи очереди; несовместим с case_id"
+          },
+          {
+            "name": "case_id",
+            "type": "uint32",
+            "required": false,
+            "description": "ID дела; несовместим с queue_id"
+          },
+          {
+            "name": "page",
+            "type": "uint32",
+            "required": false,
+            "description": "0 заменяется на 1"
+          },
+          {
+            "name": "page_size",
+            "type": "uint32",
+            "required": false,
+            "description": "0 заменяется на 10; значения выше 100 ограничиваются до 100"
+          }
+        ],
+        "example": {
+          "queue_id": 12,
+          "case_id": 0,
+          "page": 1,
+          "page_size": 10
+        }
+      },
+      "response": {
+        "schema": [
+          {
+            "name": "items",
+            "type": "object[]",
+            "required": false,
+            "description": "Записи страницы; пустой массив, если записей нет",
+            "children": [
+              {
+                "name": "id",
+                "type": "uint32",
+                "required": false,
+                "description": "Идентификатор жалобы; legacy-записи имеют отдельное пространство идентификаторов"
+              },
+              {
+                "name": "reporter_id",
+                "type": "uint32",
+                "required": false,
+                "description": "ID заявителя; 0 для анонимной или старой жалобы (в HTTP преобразуется в null)"
+              },
+              {
+                "name": "reason_id",
+                "type": "uint32",
+                "required": false,
+                "description": "Идентификатор причины; 0 у legacy-записей"
+              },
+              {
+                "name": "reason_title",
+                "type": "string",
+                "required": false,
+                "description": "Название на момент подачи жалобы; не меняется при переименовании или удалении причины; пусто у legacy-записей"
+              },
+              {
+                "name": "description",
+                "type": "string",
+                "required": false,
+                "description": "Описание заявителя, до 2000 символов; может быть пустым"
+              },
+              {
+                "name": "created_at",
+                "type": "string",
+                "required": false,
+                "description": "Дата подачи, RFC 3339 UTC"
+              },
+              {
+                "name": "legacy",
+                "type": "boolean",
+                "required": false,
+                "description": "Старая жалоба без причины и описания"
+              }
+            ]
+          },
+          {
+            "name": "total",
+            "type": "int64",
+            "required": false,
+            "description": "Общее число записей"
+          },
+          {
+            "name": "page",
+            "type": "uint32",
+            "required": false,
+            "description": "Номер страницы с 1"
+          },
+          {
+            "name": "page_size",
+            "type": "uint32",
+            "required": false,
+            "description": "Фактический размер страницы"
+          }
+        ],
+        "example": {
+          "items": [
+            {
+              "id": 9,
+              "reporter_id": 0,
+              "reason_id": 1,
+              "reason_title": "Спам или реклама",
+              "description": "Рекламная ссылка в комментарии",
+              "created_at": "2026-11-24T10:15:00Z",
+              "legacy": false
+            }
+          ],
+          "total": 1,
+          "page": 1,
+          "page_size": 10
+        }
+      },
+      "statusCodes": [
+        {
+          "code": "OK",
+          "description": "История"
+        },
+        {
+          "code": "NOT_FOUND",
+          "description": "Нет записи или дела"
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "description": "Некорректный запрос"
+        }
+      ],
+      "supportsGrpcWeb": false
+    },
+    {
+      "id": "moderation-admin-templates-list",
+      "service": "moderationadmin.ModerationAdminService",
+      "method": "ListVerdictTemplates",
+      "type": "unary",
+      "summary": "Список шаблонов вердикта",
+      "request": {
+        "schema": [
+          {
+            "name": "page",
+            "type": "uint32",
+            "required": false,
+            "description": "0 заменяется на 1"
+          },
+          {
+            "name": "page_size",
+            "type": "uint32",
+            "required": false,
+            "description": "0 заменяется на 10; значения выше 100 ограничиваются до 100"
+          }
+        ],
+        "example": {
+          "page": 1,
+          "page_size": 10
+        }
+      },
+      "response": {
+        "schema": [
+          {
+            "name": "items",
+            "type": "object[]",
+            "required": false,
+            "description": "Записи страницы; пустой массив, если записей нет",
+            "children": [
+              {
+                "name": "id",
+                "type": "uint32",
+                "required": false,
+                "description": "Идентификатор шаблона, положительный uint32"
+              },
+              {
+                "name": "title",
+                "type": "string",
+                "required": false,
+                "description": "Название шаблона"
+              },
+              {
+                "name": "text",
+                "type": "string",
+                "required": false,
+                "description": "Текст для подстановки в verdict"
+              },
+              {
+                "name": "created_by",
+                "type": "uint32",
+                "required": false,
+                "description": "ID пользователя, создавшего шаблон"
+              },
+              {
+                "name": "created_at",
+                "type": "string",
+                "required": false,
+                "description": "Дата создания, RFC 3339 UTC"
+              }
+            ]
+          },
+          {
+            "name": "total",
+            "type": "int64",
+            "required": false,
+            "description": "Общее число записей"
+          },
+          {
+            "name": "page",
+            "type": "uint32",
+            "required": false,
+            "description": "Номер страницы с 1"
+          },
+          {
+            "name": "page_size",
+            "type": "uint32",
+            "required": false,
+            "description": "Фактический размер страницы"
+          }
+        ],
+        "example": {
+          "items": [
+            {
+              "id": 5,
+              "title": "Спам",
+              "text": "Запись содержит спам.",
+              "created_by": 106,
+              "created_at": "2026-11-24T10:00:00Z"
+            }
+          ],
+          "total": 1,
+          "page": 1,
+          "page_size": 10
+        }
+      },
+      "statusCodes": [
+        {
+          "code": "OK",
+          "description": "Страница шаблонов"
+        }
+      ],
+      "supportsGrpcWeb": false,
+      "description": "Общие шаблоны, created_at DESC, id DESC. Внутренний gRPC, RBAC проверяется admin-service."
+    },
+    {
+      "id": "moderation-admin-templates-create",
+      "service": "moderationadmin.ModerationAdminService",
+      "method": "CreateVerdictTemplate",
+      "type": "unary",
+      "summary": "Создать шаблон вердикта",
+      "request": {
+        "schema": [
+          {
+            "name": "title",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "text",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "created_by",
+            "type": "uint32",
+            "required": true
+          }
+        ]
+      },
+      "response": {
+        "schema": [
+          {
+            "name": "id",
+            "type": "uint32",
+            "required": false,
+            "description": "Идентификатор шаблона, положительный uint32"
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": false,
+            "description": "Название шаблона"
+          },
+          {
+            "name": "text",
+            "type": "string",
+            "required": false,
+            "description": "Текст для подстановки в verdict"
+          },
+          {
+            "name": "created_by",
+            "type": "uint32",
+            "required": false,
+            "description": "ID пользователя, создавшего шаблон"
+          },
+          {
+            "name": "created_at",
+            "type": "string",
+            "required": false,
+            "description": "Дата создания, RFC 3339 UTC"
+          }
+        ],
+        "example": {
+          "id": 5,
+          "title": "Спам",
+          "text": "Запись содержит спам.",
+          "created_by": 106,
+          "created_at": "2026-11-24T10:00:00Z"
+        }
+      },
+      "statusCodes": [
+        {
+          "code": "OK",
+          "description": "Шаблон создан"
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "description": "Неверные поля"
+        }
+      ],
+      "supportsGrpcWeb": false,
+      "description": "Внутренний вызов admin-service. title: 1–120, text: 1–2000 символов после trim. created_by — положительный ID из доверенного контекста HTTP-шлюза; пользователь не задаёт его в HTTP-теле. Создание шаблона не принимает решение по делу."
+    },
+    {
       "id": "moderation-admin-list-queue", "service": "moderationadmin.ModerationAdminService", "method": "ListQueue", "type": "unary",
       "summary": "Очередь жалоб и новых записей для панели",
       "description": "Порт 50057. ListCasesRequest: используются page, page_size, entity_type; status для очереди не применяется. Порядок: reports_count DESC, created_at ASC, id ASC. Возвращаются только невзятые записи.",
@@ -9,12 +833,798 @@
       "statusCodes": [{"code": "OK", "description": "Страница очереди"}, {"code": "INVALID_ARGUMENT", "description": "Неподдерживаемый entity_type"}], "supportsGrpcWeb": false
     },
     {
-      "id": "moderation-admin-take-queue", "service": "moderationadmin.ModerationAdminService", "method": "TakeQueue", "type": "unary",
+      "id": "moderation-admin-take-queue",
+      "service": "moderationadmin.ModerationAdminService",
+      "method": "TakeQueue",
+      "type": "unary",
       "summary": "Атомарно взять запись и создать case",
       "description": "Роль moderator_id проверяется по auth gRPC. Под блокировкой очереди создаётся pending case, а case_id сохраняется в очереди. Админ-шлюз передаёт ID текущего пользователя, не произвольный ID из тела HTTP.",
-      "request": {"schema": [{"name": "id", "type": "uint32", "required": true}, {"name": "moderator_id", "type": "uint32", "required": true}]},
-      "response": {"schema": [{"name": "id", "type": "uint32", "description": "ID созданного case"}, {"name": "status", "type": "string", "description": "pending"}, {"name": "moderator_id", "type": "uint32"}, {"name": "snapshot", "type": "string"}]},
-      "statusCodes": [{"code": "OK", "description": "Дело создано"}, {"code": "NOT_FOUND", "description": "Нет записи очереди"}, {"code": "FAILED_PRECONDITION", "description": "Уже взята"}, {"code": "PERMISSION_DENIED", "description": "Не модератор"}, {"code": "UNAVAILABLE", "description": "Auth недоступен"}], "supportsGrpcWeb": false
+      "request": {
+        "schema": [
+          {
+            "name": "id",
+            "type": "uint32",
+            "required": true
+          },
+          {
+            "name": "moderator_id",
+            "type": "uint32",
+            "required": true
+          }
+        ]
+      },
+      "response": {
+        "schema": [
+          {
+            "name": "id",
+            "type": "uint32",
+            "required": false,
+            "description": "ID дела, не ID записи очереди"
+          },
+          {
+            "name": "entity_type",
+            "type": "string",
+            "required": false,
+            "description": "Тип сущности",
+            "enum": [
+              "mark",
+              "comment"
+            ]
+          },
+          {
+            "name": "entity_id",
+            "type": "uint32",
+            "required": false,
+            "description": "ID сущности"
+          },
+          {
+            "name": "author_id",
+            "type": "uint32",
+            "required": false,
+            "description": "ID автора"
+          },
+          {
+            "name": "snapshot",
+            "type": "string",
+            "required": false,
+            "description": "Снимок объекта как JSON-строка"
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "required": false,
+            "description": "Статус дела",
+            "enum": [
+              "new",
+              "pending",
+              "confirmed",
+              "rejected"
+            ]
+          },
+          {
+            "name": "type",
+            "type": "string",
+            "required": false,
+            "description": "Источник решения",
+            "enum": [
+              "system",
+              "moderator"
+            ]
+          },
+          {
+            "name": "moderator_id",
+            "type": "uint32",
+            "required": false,
+            "description": "Модератор; 0 означает отсутствие назначения"
+          },
+          {
+            "name": "created_at",
+            "type": "string",
+            "required": false,
+            "description": "RFC 3339 UTC"
+          },
+          {
+            "name": "updated_at",
+            "type": "string",
+            "required": false,
+            "description": "RFC 3339 UTC"
+          },
+          {
+            "name": "verdict",
+            "type": "string",
+            "required": false,
+            "description": "Сохранённый текст решения; может быть пустым"
+          }
+        ],
+        "example": {
+          "id": 21,
+          "entity_type": "comment",
+          "entity_id": 81,
+          "author_id": 7,
+          "snapshot": "{\"content\":\"Текст комментария\"}",
+          "status": "pending",
+          "type": "moderator",
+          "moderator_id": 106,
+          "created_at": "2026-11-24T10:00:00Z",
+          "updated_at": "2026-11-24T10:10:00Z",
+          "verdict": ""
+        }
+      },
+      "statusCodes": [
+        {
+          "code": "OK",
+          "description": "Дело создано"
+        },
+        {
+          "code": "NOT_FOUND",
+          "description": "Нет записи очереди"
+        },
+        {
+          "code": "FAILED_PRECONDITION",
+          "description": "Уже взята"
+        },
+        {
+          "code": "PERMISSION_DENIED",
+          "description": "Не модератор"
+        },
+        {
+          "code": "UNAVAILABLE",
+          "description": "Auth недоступен"
+        }
+      ],
+      "supportsGrpcWeb": false
+    },
+    {
+      "id": "moderation-admin-list-cases",
+      "service": "moderationadmin.ModerationAdminService",
+      "method": "ListCases",
+      "type": "unary",
+      "summary": "Список дел модерации",
+      "description": "Внутренний gRPC на порту 50057. admin-service проверяет admin.moderation.read. Новые поступления находятся в очереди, дела создаются при взятии в работу. Пустые фильтры не ограничивают выборку.",
+      "request": {
+        "schema": [
+          {
+            "name": "page",
+            "type": "uint32",
+            "required": false,
+            "description": "0 заменяется на 1"
+          },
+          {
+            "name": "page_size",
+            "type": "uint32",
+            "required": false,
+            "description": "0 заменяется на 10; значения выше 100 ограничиваются до 100"
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "required": false,
+            "description": "Фильтр статуса; пустая строка означает все",
+            "enum": [
+              "new",
+              "pending",
+              "confirmed",
+              "rejected"
+            ]
+          },
+          {
+            "name": "entity_type",
+            "type": "string",
+            "required": false,
+            "description": "Тип сущности; пустая строка означает все",
+            "enum": [
+              "mark",
+              "comment"
+            ]
+          }
+        ],
+        "example": {
+          "page": 1,
+          "page_size": 10,
+          "status": "pending",
+          "entity_type": "comment"
+        }
+      },
+      "response": {
+        "schema": [
+          {
+            "name": "items",
+            "type": "object[]",
+            "required": false,
+            "description": "Записи страницы; пустой массив, если записей нет",
+            "children": [
+              {
+                "name": "id",
+                "type": "uint32",
+                "required": false,
+                "description": "ID дела, не ID записи очереди"
+              },
+              {
+                "name": "entity_type",
+                "type": "string",
+                "required": false,
+                "description": "Тип сущности",
+                "enum": [
+                  "mark",
+                  "comment"
+                ]
+              },
+              {
+                "name": "entity_id",
+                "type": "uint32",
+                "required": false,
+                "description": "ID сущности"
+              },
+              {
+                "name": "author_id",
+                "type": "uint32",
+                "required": false,
+                "description": "ID автора"
+              },
+              {
+                "name": "snapshot",
+                "type": "string",
+                "required": false,
+                "description": "Снимок объекта как JSON-строка"
+              },
+              {
+                "name": "status",
+                "type": "string",
+                "required": false,
+                "description": "Статус дела",
+                "enum": [
+                  "new",
+                  "pending",
+                  "confirmed",
+                  "rejected"
+                ]
+              },
+              {
+                "name": "type",
+                "type": "string",
+                "required": false,
+                "description": "Источник решения",
+                "enum": [
+                  "system",
+                  "moderator"
+                ]
+              },
+              {
+                "name": "moderator_id",
+                "type": "uint32",
+                "required": false,
+                "description": "Модератор; 0 означает отсутствие назначения"
+              },
+              {
+                "name": "created_at",
+                "type": "string",
+                "required": false,
+                "description": "RFC 3339 UTC"
+              },
+              {
+                "name": "updated_at",
+                "type": "string",
+                "required": false,
+                "description": "RFC 3339 UTC"
+              },
+              {
+                "name": "verdict",
+                "type": "string",
+                "required": false,
+                "description": "Сохранённый текст решения; может быть пустым"
+              }
+            ]
+          },
+          {
+            "name": "total",
+            "type": "int64",
+            "required": false,
+            "description": "Общее число записей"
+          },
+          {
+            "name": "page",
+            "type": "uint32",
+            "required": false,
+            "description": "Номер страницы с 1"
+          },
+          {
+            "name": "page_size",
+            "type": "uint32",
+            "required": false,
+            "description": "Фактический размер страницы"
+          }
+        ],
+        "example": {
+          "items": [
+            {
+              "id": 21,
+              "entity_type": "comment",
+              "entity_id": 81,
+              "author_id": 7,
+              "snapshot": "{\"content\":\"Текст комментария\"}",
+              "status": "pending",
+              "type": "moderator",
+              "moderator_id": 106,
+              "created_at": "2026-11-24T10:00:00Z",
+              "updated_at": "2026-11-24T10:10:00Z",
+              "verdict": ""
+            }
+          ],
+          "total": 1,
+          "page": 1,
+          "page_size": 10
+        }
+      },
+      "statusCodes": [
+        {
+          "code": "OK",
+          "description": "Страница дел"
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "description": "Некорректный статус"
+        }
+      ],
+      "supportsGrpcWeb": false
+    },
+    {
+      "id": "moderation-admin-get-case",
+      "service": "moderationadmin.ModerationAdminService",
+      "method": "GetCase",
+      "type": "unary",
+      "summary": "Получить дело модерации",
+      "description": "admin-service проверяет admin.moderation.read. Возвращает сохранённый снимок сущности и итоговый текст вердикта, если решение уже принято.",
+      "request": {
+        "schema": [
+          {
+            "name": "id",
+            "type": "uint32",
+            "required": true,
+            "description": "ID дела"
+          }
+        ],
+        "example": {
+          "id": 21
+        }
+      },
+      "response": {
+        "schema": [
+          {
+            "name": "id",
+            "type": "uint32",
+            "required": false,
+            "description": "ID дела, не ID записи очереди"
+          },
+          {
+            "name": "entity_type",
+            "type": "string",
+            "required": false,
+            "description": "Тип сущности",
+            "enum": [
+              "mark",
+              "comment"
+            ]
+          },
+          {
+            "name": "entity_id",
+            "type": "uint32",
+            "required": false,
+            "description": "ID сущности"
+          },
+          {
+            "name": "author_id",
+            "type": "uint32",
+            "required": false,
+            "description": "ID автора"
+          },
+          {
+            "name": "snapshot",
+            "type": "string",
+            "required": false,
+            "description": "Снимок объекта как JSON-строка"
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "required": false,
+            "description": "Статус дела",
+            "enum": [
+              "new",
+              "pending",
+              "confirmed",
+              "rejected"
+            ]
+          },
+          {
+            "name": "type",
+            "type": "string",
+            "required": false,
+            "description": "Источник решения",
+            "enum": [
+              "system",
+              "moderator"
+            ]
+          },
+          {
+            "name": "moderator_id",
+            "type": "uint32",
+            "required": false,
+            "description": "Модератор; 0 означает отсутствие назначения"
+          },
+          {
+            "name": "created_at",
+            "type": "string",
+            "required": false,
+            "description": "RFC 3339 UTC"
+          },
+          {
+            "name": "updated_at",
+            "type": "string",
+            "required": false,
+            "description": "RFC 3339 UTC"
+          },
+          {
+            "name": "verdict",
+            "type": "string",
+            "required": false,
+            "description": "Сохранённый текст решения; может быть пустым"
+          }
+        ],
+        "example": {
+          "id": 21,
+          "entity_type": "comment",
+          "entity_id": 81,
+          "author_id": 7,
+          "snapshot": "{\"content\":\"Текст комментария\"}",
+          "status": "pending",
+          "type": "moderator",
+          "moderator_id": 106,
+          "created_at": "2026-11-24T10:00:00Z",
+          "updated_at": "2026-11-24T10:10:00Z",
+          "verdict": ""
+        }
+      },
+      "statusCodes": [
+        {
+          "code": "OK",
+          "description": "Дело"
+        },
+        {
+          "code": "NOT_FOUND",
+          "description": "Дело отсутствует"
+        }
+      ],
+      "supportsGrpcWeb": false
+    },
+    {
+      "id": "moderation-admin-assign-case",
+      "service": "moderationadmin.ModerationAdminService",
+      "method": "AssignCase",
+      "type": "unary",
+      "summary": "Назначить или переназначить модератора",
+      "description": "admin-service проверяет admin.moderation.assign и передаёт assigned_by из доверенного контекста. moderation-service проверяет роль исполнителя через auth gRPC. Для смены текущего исполнителя проверяются право admin.moderation.reassign и более высокий ранг инициатора. Закрытое дело назначить нельзя.",
+      "request": {
+        "schema": [
+          {
+            "name": "id",
+            "type": "uint32",
+            "required": true,
+            "description": "ID дела"
+          },
+          {
+            "name": "moderator_id",
+            "type": "uint32",
+            "required": true,
+            "description": "ID назначаемого модератора"
+          },
+          {
+            "name": "assigned_by",
+            "type": "uint32",
+            "required": true,
+            "description": "ID инициатора из доверенного контекста admin-service"
+          }
+        ],
+        "example": {
+          "id": 21,
+          "moderator_id": 106,
+          "assigned_by": 37
+        }
+      },
+      "response": {
+        "schema": [
+          {
+            "name": "id",
+            "type": "uint32",
+            "required": false,
+            "description": "ID дела, не ID записи очереди"
+          },
+          {
+            "name": "entity_type",
+            "type": "string",
+            "required": false,
+            "description": "Тип сущности",
+            "enum": [
+              "mark",
+              "comment"
+            ]
+          },
+          {
+            "name": "entity_id",
+            "type": "uint32",
+            "required": false,
+            "description": "ID сущности"
+          },
+          {
+            "name": "author_id",
+            "type": "uint32",
+            "required": false,
+            "description": "ID автора"
+          },
+          {
+            "name": "snapshot",
+            "type": "string",
+            "required": false,
+            "description": "Снимок объекта как JSON-строка"
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "required": false,
+            "description": "Статус дела",
+            "enum": [
+              "new",
+              "pending",
+              "confirmed",
+              "rejected"
+            ]
+          },
+          {
+            "name": "type",
+            "type": "string",
+            "required": false,
+            "description": "Источник решения",
+            "enum": [
+              "system",
+              "moderator"
+            ]
+          },
+          {
+            "name": "moderator_id",
+            "type": "uint32",
+            "required": false,
+            "description": "Модератор; 0 означает отсутствие назначения"
+          },
+          {
+            "name": "created_at",
+            "type": "string",
+            "required": false,
+            "description": "RFC 3339 UTC"
+          },
+          {
+            "name": "updated_at",
+            "type": "string",
+            "required": false,
+            "description": "RFC 3339 UTC"
+          },
+          {
+            "name": "verdict",
+            "type": "string",
+            "required": false,
+            "description": "Сохранённый текст решения; может быть пустым"
+          }
+        ],
+        "example": {
+          "id": 21,
+          "entity_type": "comment",
+          "entity_id": 81,
+          "author_id": 7,
+          "snapshot": "{\"content\":\"Текст комментария\"}",
+          "status": "pending",
+          "type": "moderator",
+          "moderator_id": 106,
+          "created_at": "2026-11-24T10:00:00Z",
+          "updated_at": "2026-11-24T10:10:00Z",
+          "verdict": ""
+        }
+      },
+      "statusCodes": [
+        {
+          "code": "OK",
+          "description": "Дело в pending с назначенным модератором"
+        },
+        {
+          "code": "NOT_FOUND",
+          "description": "Дело отсутствует"
+        },
+        {
+          "code": "FAILED_PRECONDITION",
+          "description": "Дело закрыто, занято другим модератором или изменено конкурентно"
+        },
+        {
+          "code": "PERMISSION_DENIED",
+          "description": "Нет необходимой роли или права переназначения"
+        },
+        {
+          "code": "UNAVAILABLE",
+          "description": "Зависимый сервис недоступен"
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "description": "Некорректные параметры"
+        }
+      ],
+      "supportsGrpcWeb": false
+    },
+    {
+      "id": "moderation-admin-review-case",
+      "service": "moderationadmin.ModerationAdminService",
+      "method": "ReviewCase",
+      "type": "unary",
+      "summary": "Взять дело или вынести вердикт",
+      "description": "admin-service проверяет admin.moderation.take для pending либо admin.moderation.review для confirmed/rejected. moderator_id приходит из доверенного контекста шлюза; роль проверяется через auth gRPC. Решение принимает назначенный модератор. В verdict передаётся итоговый текст, в том числе отредактированный text шаблона, а не ID шаблона. При confirmed уведомлений нет. При rejected контент скрывается у владельца по gRPC, затем сохраняется событие для push/email. При сбое владельца дело остаётся открытым.",
+      "request": {
+        "schema": [
+          {
+            "name": "id",
+            "type": "uint32",
+            "required": true,
+            "description": "ID дела"
+          },
+          {
+            "name": "moderator_id",
+            "type": "uint32",
+            "required": true,
+            "description": "ID текущего модератора"
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "required": true,
+            "description": "Действие: pending — взять; confirmed/rejected — завершить",
+            "enum": [
+              "pending",
+              "confirmed",
+              "rejected"
+            ]
+          },
+          {
+            "name": "verdict",
+            "type": "string",
+            "required": false,
+            "description": "Обязателен для rejected: 1–2000 символов после trim; необязателен для confirmed, не используется при pending"
+          }
+        ],
+        "example": {
+          "id": 21,
+          "moderator_id": 106,
+          "status": "rejected",
+          "verdict": "Запись содержит спам."
+        }
+      },
+      "response": {
+        "schema": [
+          {
+            "name": "id",
+            "type": "uint32",
+            "required": false,
+            "description": "ID дела, не ID записи очереди"
+          },
+          {
+            "name": "entity_type",
+            "type": "string",
+            "required": false,
+            "description": "Тип сущности",
+            "enum": [
+              "mark",
+              "comment"
+            ]
+          },
+          {
+            "name": "entity_id",
+            "type": "uint32",
+            "required": false,
+            "description": "ID сущности"
+          },
+          {
+            "name": "author_id",
+            "type": "uint32",
+            "required": false,
+            "description": "ID автора"
+          },
+          {
+            "name": "snapshot",
+            "type": "string",
+            "required": false,
+            "description": "Снимок объекта как JSON-строка"
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "required": false,
+            "description": "Статус дела",
+            "enum": [
+              "new",
+              "pending",
+              "confirmed",
+              "rejected"
+            ]
+          },
+          {
+            "name": "type",
+            "type": "string",
+            "required": false,
+            "description": "Источник решения",
+            "enum": [
+              "system",
+              "moderator"
+            ]
+          },
+          {
+            "name": "moderator_id",
+            "type": "uint32",
+            "required": false,
+            "description": "Модератор; 0 означает отсутствие назначения"
+          },
+          {
+            "name": "created_at",
+            "type": "string",
+            "required": false,
+            "description": "RFC 3339 UTC"
+          },
+          {
+            "name": "updated_at",
+            "type": "string",
+            "required": false,
+            "description": "RFC 3339 UTC"
+          },
+          {
+            "name": "verdict",
+            "type": "string",
+            "required": false,
+            "description": "Сохранённый текст решения; может быть пустым"
+          }
+        ],
+        "example": {
+          "id": 21,
+          "entity_type": "comment",
+          "entity_id": 81,
+          "author_id": 7,
+          "snapshot": "{\"content\":\"Текст комментария\"}",
+          "status": "rejected",
+          "type": "moderator",
+          "moderator_id": 106,
+          "created_at": "2026-11-24T10:00:00Z",
+          "updated_at": "2026-11-24T10:10:00Z",
+          "verdict": "Запись содержит спам."
+        }
+      },
+      "statusCodes": [
+        {
+          "code": "OK",
+          "description": "Обновлённое дело"
+        },
+        {
+          "code": "NOT_FOUND",
+          "description": "Дело отсутствует"
+        },
+        {
+          "code": "FAILED_PRECONDITION",
+          "description": "Дело закрыто, занято другим модератором или изменено конкурентно"
+        },
+        {
+          "code": "PERMISSION_DENIED",
+          "description": "Нет необходимой роли или права переназначения"
+        },
+        {
+          "code": "UNAVAILABLE",
+          "description": "Зависимый сервис недоступен"
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "description": "Некорректные параметры"
+        }
+      ],
+      "supportsGrpcWeb": false
     }
   ]
 }

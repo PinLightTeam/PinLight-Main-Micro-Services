@@ -25,8 +25,22 @@ services:
       - "traefik.http.routers.moderation-reports.entrypoints=websecure"
       - "traefik.http.routers.moderation-reports.priority=110"
       - "traefik.http.routers.moderation-reports.service=moderation"
-      - "traefik.http.routers.moderation-reports.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.moderation-reports.middlewares=cors-headers@file,auth-optional@file"
       - "traefik.http.routers.moderation-reports.tls=true"
+
+      - "traefik.http.routers.moderation-report-reasons.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/moderation/report-reasons`) && Method(`GET`)"
+      - "traefik.http.routers.moderation-report-reasons.entrypoints=websecure"
+      - "traefik.http.routers.moderation-report-reasons.priority=110"
+      - "traefik.http.routers.moderation-report-reasons.service=moderation"
+      - "traefik.http.routers.moderation-report-reasons.middlewares=cors-headers@file"
+      - "traefik.http.routers.moderation-report-reasons.tls=true"
+
+      - "traefik.http.routers.moderation-queue-reports.rule=Host(`${DOMAIN:-realtimemap.ru}`) && PathRegexp(`^/api/v2/moderation/queue/[0-9]+/reports$`) && Method(`GET`)"
+      - "traefik.http.routers.moderation-queue-reports.entrypoints=websecure"
+      - "traefik.http.routers.moderation-queue-reports.priority=110"
+      - "traefik.http.routers.moderation-queue-reports.service=moderation"
+      - "traefik.http.routers.moderation-queue-reports.middlewares=cors-headers@file,auth-check@file"
+      - "traefik.http.routers.moderation-queue-reports.tls=true"
 
       - "traefik.http.routers.moderation-queue.rule=Host(`${DOMAIN:-realtimemap.ru}`) && Path(`/api/v2/moderation/queue`) && Method(`GET`)"
       - "traefik.http.routers.moderation-queue.entrypoints=websecure"
@@ -84,6 +98,7 @@ services:
       DB_USER: ${POSTGRES_USER:-postgres}
       DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
       PORT: 8080
+      TRUSTED_PROXIES: ${MODERATION_TRUSTED_PROXIES:-172.16.0.0/12,10.0.0.0/8,192.168.0.0/16}
       KAFKA_ENABLED: "true"
       KAFKA_BROKERS: kafka:9092
       KAFKA_TOPICS: comment-service.events,mark-service.events,mark_action-service.events

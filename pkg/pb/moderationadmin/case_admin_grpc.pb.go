@@ -2,7 +2,7 @@
 // versions:
 // - protoc-gen-go-grpc v1.6.1
 // - protoc             v7.34.1
-// source: proto/moderation/case_admin.proto
+// source: case_admin.proto
 
 package moderationadmin
 
@@ -11,6 +11,7 @@ import (
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
+	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -19,12 +20,23 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ModerationAdminService_ListQueue_FullMethodName  = "/moderationadmin.ModerationAdminService/ListQueue"
-	ModerationAdminService_TakeQueue_FullMethodName  = "/moderationadmin.ModerationAdminService/TakeQueue"
-	ModerationAdminService_ListCases_FullMethodName  = "/moderationadmin.ModerationAdminService/ListCases"
-	ModerationAdminService_GetCase_FullMethodName    = "/moderationadmin.ModerationAdminService/GetCase"
-	ModerationAdminService_AssignCase_FullMethodName = "/moderationadmin.ModerationAdminService/AssignCase"
-	ModerationAdminService_ReviewCase_FullMethodName = "/moderationadmin.ModerationAdminService/ReviewCase"
+	ModerationAdminService_ListQueue_FullMethodName             = "/moderationadmin.ModerationAdminService/ListQueue"
+	ModerationAdminService_TakeQueue_FullMethodName             = "/moderationadmin.ModerationAdminService/TakeQueue"
+	ModerationAdminService_ListReports_FullMethodName           = "/moderationadmin.ModerationAdminService/ListReports"
+	ModerationAdminService_ListReportReasons_FullMethodName     = "/moderationadmin.ModerationAdminService/ListReportReasons"
+	ModerationAdminService_CreateReportReason_FullMethodName    = "/moderationadmin.ModerationAdminService/CreateReportReason"
+	ModerationAdminService_GetReportReason_FullMethodName       = "/moderationadmin.ModerationAdminService/GetReportReason"
+	ModerationAdminService_UpdateReportReason_FullMethodName    = "/moderationadmin.ModerationAdminService/UpdateReportReason"
+	ModerationAdminService_DeleteReportReason_FullMethodName    = "/moderationadmin.ModerationAdminService/DeleteReportReason"
+	ModerationAdminService_ListVerdictTemplates_FullMethodName  = "/moderationadmin.ModerationAdminService/ListVerdictTemplates"
+	ModerationAdminService_CreateVerdictTemplate_FullMethodName = "/moderationadmin.ModerationAdminService/CreateVerdictTemplate"
+	ModerationAdminService_GetVerdictTemplate_FullMethodName    = "/moderationadmin.ModerationAdminService/GetVerdictTemplate"
+	ModerationAdminService_UpdateVerdictTemplate_FullMethodName = "/moderationadmin.ModerationAdminService/UpdateVerdictTemplate"
+	ModerationAdminService_DeleteVerdictTemplate_FullMethodName = "/moderationadmin.ModerationAdminService/DeleteVerdictTemplate"
+	ModerationAdminService_ListCases_FullMethodName             = "/moderationadmin.ModerationAdminService/ListCases"
+	ModerationAdminService_GetCase_FullMethodName               = "/moderationadmin.ModerationAdminService/GetCase"
+	ModerationAdminService_AssignCase_FullMethodName            = "/moderationadmin.ModerationAdminService/AssignCase"
+	ModerationAdminService_ReviewCase_FullMethodName            = "/moderationadmin.ModerationAdminService/ReviewCase"
 )
 
 // ModerationAdminServiceClient is the client API for ModerationAdminService service.
@@ -36,6 +48,17 @@ const (
 type ModerationAdminServiceClient interface {
 	ListQueue(ctx context.Context, in *ListCasesRequest, opts ...grpc.CallOption) (*ListQueueResponse, error)
 	TakeQueue(ctx context.Context, in *TakeQueueRequest, opts ...grpc.CallOption) (*Case, error)
+	ListReports(ctx context.Context, in *ListReportsRequest, opts ...grpc.CallOption) (*ListReportsResponse, error)
+	ListReportReasons(ctx context.Context, in *ListReportReasonsRequest, opts ...grpc.CallOption) (*ListReportReasonsResponse, error)
+	CreateReportReason(ctx context.Context, in *CreateReportReasonRequest, opts ...grpc.CallOption) (*ReportReason, error)
+	GetReportReason(ctx context.Context, in *CatalogItemRequest, opts ...grpc.CallOption) (*ReportReason, error)
+	UpdateReportReason(ctx context.Context, in *UpdateReportReasonRequest, opts ...grpc.CallOption) (*ReportReason, error)
+	DeleteReportReason(ctx context.Context, in *CatalogItemRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	ListVerdictTemplates(ctx context.Context, in *ListVerdictTemplatesRequest, opts ...grpc.CallOption) (*ListVerdictTemplatesResponse, error)
+	CreateVerdictTemplate(ctx context.Context, in *CreateVerdictTemplateRequest, opts ...grpc.CallOption) (*VerdictTemplate, error)
+	GetVerdictTemplate(ctx context.Context, in *CatalogItemRequest, opts ...grpc.CallOption) (*VerdictTemplate, error)
+	UpdateVerdictTemplate(ctx context.Context, in *UpdateVerdictTemplateRequest, opts ...grpc.CallOption) (*VerdictTemplate, error)
+	DeleteVerdictTemplate(ctx context.Context, in *CatalogItemRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	ListCases(ctx context.Context, in *ListCasesRequest, opts ...grpc.CallOption) (*ListCasesResponse, error)
 	GetCase(ctx context.Context, in *GetCaseRequest, opts ...grpc.CallOption) (*Case, error)
 	// AssignCase назначает тикет модератору: тикет переходит в pending
@@ -67,6 +90,116 @@ func (c *moderationAdminServiceClient) TakeQueue(ctx context.Context, in *TakeQu
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Case)
 	err := c.cc.Invoke(ctx, ModerationAdminService_TakeQueue_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *moderationAdminServiceClient) ListReports(ctx context.Context, in *ListReportsRequest, opts ...grpc.CallOption) (*ListReportsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListReportsResponse)
+	err := c.cc.Invoke(ctx, ModerationAdminService_ListReports_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *moderationAdminServiceClient) ListReportReasons(ctx context.Context, in *ListReportReasonsRequest, opts ...grpc.CallOption) (*ListReportReasonsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListReportReasonsResponse)
+	err := c.cc.Invoke(ctx, ModerationAdminService_ListReportReasons_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *moderationAdminServiceClient) CreateReportReason(ctx context.Context, in *CreateReportReasonRequest, opts ...grpc.CallOption) (*ReportReason, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReportReason)
+	err := c.cc.Invoke(ctx, ModerationAdminService_CreateReportReason_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *moderationAdminServiceClient) GetReportReason(ctx context.Context, in *CatalogItemRequest, opts ...grpc.CallOption) (*ReportReason, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReportReason)
+	err := c.cc.Invoke(ctx, ModerationAdminService_GetReportReason_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *moderationAdminServiceClient) UpdateReportReason(ctx context.Context, in *UpdateReportReasonRequest, opts ...grpc.CallOption) (*ReportReason, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReportReason)
+	err := c.cc.Invoke(ctx, ModerationAdminService_UpdateReportReason_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *moderationAdminServiceClient) DeleteReportReason(ctx context.Context, in *CatalogItemRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, ModerationAdminService_DeleteReportReason_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *moderationAdminServiceClient) ListVerdictTemplates(ctx context.Context, in *ListVerdictTemplatesRequest, opts ...grpc.CallOption) (*ListVerdictTemplatesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListVerdictTemplatesResponse)
+	err := c.cc.Invoke(ctx, ModerationAdminService_ListVerdictTemplates_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *moderationAdminServiceClient) CreateVerdictTemplate(ctx context.Context, in *CreateVerdictTemplateRequest, opts ...grpc.CallOption) (*VerdictTemplate, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(VerdictTemplate)
+	err := c.cc.Invoke(ctx, ModerationAdminService_CreateVerdictTemplate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *moderationAdminServiceClient) GetVerdictTemplate(ctx context.Context, in *CatalogItemRequest, opts ...grpc.CallOption) (*VerdictTemplate, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(VerdictTemplate)
+	err := c.cc.Invoke(ctx, ModerationAdminService_GetVerdictTemplate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *moderationAdminServiceClient) UpdateVerdictTemplate(ctx context.Context, in *UpdateVerdictTemplateRequest, opts ...grpc.CallOption) (*VerdictTemplate, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(VerdictTemplate)
+	err := c.cc.Invoke(ctx, ModerationAdminService_UpdateVerdictTemplate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *moderationAdminServiceClient) DeleteVerdictTemplate(ctx context.Context, in *CatalogItemRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, ModerationAdminService_DeleteVerdictTemplate_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -122,6 +255,17 @@ func (c *moderationAdminServiceClient) ReviewCase(ctx context.Context, in *Revie
 type ModerationAdminServiceServer interface {
 	ListQueue(context.Context, *ListCasesRequest) (*ListQueueResponse, error)
 	TakeQueue(context.Context, *TakeQueueRequest) (*Case, error)
+	ListReports(context.Context, *ListReportsRequest) (*ListReportsResponse, error)
+	ListReportReasons(context.Context, *ListReportReasonsRequest) (*ListReportReasonsResponse, error)
+	CreateReportReason(context.Context, *CreateReportReasonRequest) (*ReportReason, error)
+	GetReportReason(context.Context, *CatalogItemRequest) (*ReportReason, error)
+	UpdateReportReason(context.Context, *UpdateReportReasonRequest) (*ReportReason, error)
+	DeleteReportReason(context.Context, *CatalogItemRequest) (*emptypb.Empty, error)
+	ListVerdictTemplates(context.Context, *ListVerdictTemplatesRequest) (*ListVerdictTemplatesResponse, error)
+	CreateVerdictTemplate(context.Context, *CreateVerdictTemplateRequest) (*VerdictTemplate, error)
+	GetVerdictTemplate(context.Context, *CatalogItemRequest) (*VerdictTemplate, error)
+	UpdateVerdictTemplate(context.Context, *UpdateVerdictTemplateRequest) (*VerdictTemplate, error)
+	DeleteVerdictTemplate(context.Context, *CatalogItemRequest) (*emptypb.Empty, error)
 	ListCases(context.Context, *ListCasesRequest) (*ListCasesResponse, error)
 	GetCase(context.Context, *GetCaseRequest) (*Case, error)
 	// AssignCase назначает тикет модератору: тикет переходит в pending
@@ -144,6 +288,39 @@ func (UnimplementedModerationAdminServiceServer) ListQueue(context.Context, *Lis
 }
 func (UnimplementedModerationAdminServiceServer) TakeQueue(context.Context, *TakeQueueRequest) (*Case, error) {
 	return nil, status.Error(codes.Unimplemented, "method TakeQueue not implemented")
+}
+func (UnimplementedModerationAdminServiceServer) ListReports(context.Context, *ListReportsRequest) (*ListReportsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListReports not implemented")
+}
+func (UnimplementedModerationAdminServiceServer) ListReportReasons(context.Context, *ListReportReasonsRequest) (*ListReportReasonsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListReportReasons not implemented")
+}
+func (UnimplementedModerationAdminServiceServer) CreateReportReason(context.Context, *CreateReportReasonRequest) (*ReportReason, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateReportReason not implemented")
+}
+func (UnimplementedModerationAdminServiceServer) GetReportReason(context.Context, *CatalogItemRequest) (*ReportReason, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetReportReason not implemented")
+}
+func (UnimplementedModerationAdminServiceServer) UpdateReportReason(context.Context, *UpdateReportReasonRequest) (*ReportReason, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateReportReason not implemented")
+}
+func (UnimplementedModerationAdminServiceServer) DeleteReportReason(context.Context, *CatalogItemRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteReportReason not implemented")
+}
+func (UnimplementedModerationAdminServiceServer) ListVerdictTemplates(context.Context, *ListVerdictTemplatesRequest) (*ListVerdictTemplatesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListVerdictTemplates not implemented")
+}
+func (UnimplementedModerationAdminServiceServer) CreateVerdictTemplate(context.Context, *CreateVerdictTemplateRequest) (*VerdictTemplate, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateVerdictTemplate not implemented")
+}
+func (UnimplementedModerationAdminServiceServer) GetVerdictTemplate(context.Context, *CatalogItemRequest) (*VerdictTemplate, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetVerdictTemplate not implemented")
+}
+func (UnimplementedModerationAdminServiceServer) UpdateVerdictTemplate(context.Context, *UpdateVerdictTemplateRequest) (*VerdictTemplate, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateVerdictTemplate not implemented")
+}
+func (UnimplementedModerationAdminServiceServer) DeleteVerdictTemplate(context.Context, *CatalogItemRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteVerdictTemplate not implemented")
 }
 func (UnimplementedModerationAdminServiceServer) ListCases(context.Context, *ListCasesRequest) (*ListCasesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListCases not implemented")
@@ -211,6 +388,204 @@ func _ModerationAdminService_TakeQueue_Handler(srv interface{}, ctx context.Cont
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(ModerationAdminServiceServer).TakeQueue(ctx, req.(*TakeQueueRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ModerationAdminService_ListReports_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListReportsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ModerationAdminServiceServer).ListReports(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ModerationAdminService_ListReports_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ModerationAdminServiceServer).ListReports(ctx, req.(*ListReportsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ModerationAdminService_ListReportReasons_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListReportReasonsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ModerationAdminServiceServer).ListReportReasons(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ModerationAdminService_ListReportReasons_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ModerationAdminServiceServer).ListReportReasons(ctx, req.(*ListReportReasonsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ModerationAdminService_CreateReportReason_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateReportReasonRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ModerationAdminServiceServer).CreateReportReason(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ModerationAdminService_CreateReportReason_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ModerationAdminServiceServer).CreateReportReason(ctx, req.(*CreateReportReasonRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ModerationAdminService_GetReportReason_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CatalogItemRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ModerationAdminServiceServer).GetReportReason(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ModerationAdminService_GetReportReason_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ModerationAdminServiceServer).GetReportReason(ctx, req.(*CatalogItemRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ModerationAdminService_UpdateReportReason_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateReportReasonRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ModerationAdminServiceServer).UpdateReportReason(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ModerationAdminService_UpdateReportReason_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ModerationAdminServiceServer).UpdateReportReason(ctx, req.(*UpdateReportReasonRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ModerationAdminService_DeleteReportReason_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CatalogItemRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ModerationAdminServiceServer).DeleteReportReason(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ModerationAdminService_DeleteReportReason_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ModerationAdminServiceServer).DeleteReportReason(ctx, req.(*CatalogItemRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ModerationAdminService_ListVerdictTemplates_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListVerdictTemplatesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ModerationAdminServiceServer).ListVerdictTemplates(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ModerationAdminService_ListVerdictTemplates_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ModerationAdminServiceServer).ListVerdictTemplates(ctx, req.(*ListVerdictTemplatesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ModerationAdminService_CreateVerdictTemplate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateVerdictTemplateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ModerationAdminServiceServer).CreateVerdictTemplate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ModerationAdminService_CreateVerdictTemplate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ModerationAdminServiceServer).CreateVerdictTemplate(ctx, req.(*CreateVerdictTemplateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ModerationAdminService_GetVerdictTemplate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CatalogItemRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ModerationAdminServiceServer).GetVerdictTemplate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ModerationAdminService_GetVerdictTemplate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ModerationAdminServiceServer).GetVerdictTemplate(ctx, req.(*CatalogItemRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ModerationAdminService_UpdateVerdictTemplate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateVerdictTemplateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ModerationAdminServiceServer).UpdateVerdictTemplate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ModerationAdminService_UpdateVerdictTemplate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ModerationAdminServiceServer).UpdateVerdictTemplate(ctx, req.(*UpdateVerdictTemplateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ModerationAdminService_DeleteVerdictTemplate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CatalogItemRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ModerationAdminServiceServer).DeleteVerdictTemplate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ModerationAdminService_DeleteVerdictTemplate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ModerationAdminServiceServer).DeleteVerdictTemplate(ctx, req.(*CatalogItemRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -303,6 +678,50 @@ var ModerationAdminService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _ModerationAdminService_TakeQueue_Handler,
 		},
 		{
+			MethodName: "ListReports",
+			Handler:    _ModerationAdminService_ListReports_Handler,
+		},
+		{
+			MethodName: "ListReportReasons",
+			Handler:    _ModerationAdminService_ListReportReasons_Handler,
+		},
+		{
+			MethodName: "CreateReportReason",
+			Handler:    _ModerationAdminService_CreateReportReason_Handler,
+		},
+		{
+			MethodName: "GetReportReason",
+			Handler:    _ModerationAdminService_GetReportReason_Handler,
+		},
+		{
+			MethodName: "UpdateReportReason",
+			Handler:    _ModerationAdminService_UpdateReportReason_Handler,
+		},
+		{
+			MethodName: "DeleteReportReason",
+			Handler:    _ModerationAdminService_DeleteReportReason_Handler,
+		},
+		{
+			MethodName: "ListVerdictTemplates",
+			Handler:    _ModerationAdminService_ListVerdictTemplates_Handler,
+		},
+		{
+			MethodName: "CreateVerdictTemplate",
+			Handler:    _ModerationAdminService_CreateVerdictTemplate_Handler,
+		},
+		{
+			MethodName: "GetVerdictTemplate",
+			Handler:    _ModerationAdminService_GetVerdictTemplate_Handler,
+		},
+		{
+			MethodName: "UpdateVerdictTemplate",
+			Handler:    _ModerationAdminService_UpdateVerdictTemplate_Handler,
+		},
+		{
+			MethodName: "DeleteVerdictTemplate",
+			Handler:    _ModerationAdminService_DeleteVerdictTemplate_Handler,
+		},
+		{
 			MethodName: "ListCases",
 			Handler:    _ModerationAdminService_ListCases_Handler,
 		},
@@ -320,5 +739,5 @@ var ModerationAdminService_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "proto/moderation/case_admin.proto",
+	Metadata: "case_admin.proto",
 }
