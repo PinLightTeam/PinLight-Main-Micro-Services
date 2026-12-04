@@ -7,8 +7,31 @@ database:
   db_name: "rtm_comments"
 http:
   port: 8086
+  allow_origins:
+    - "https://real-time-map-frontend.vercel.app"
+    - "https://trip-scheduler.ru"
+    - "https://realtimemap.ru"
+    - "http://localhost:5173"
+    - "http://localhost:1420"
+    - "http://localhost:9003"
+  allow_credentials: true
+  max_age: 12h
 kafka:
-  enable: false
+  # Ключ именно enabled: структура Kafka в internal/config размечена так же.
+  # Опечатка здесь не ломает старт — поле молча остаётся false, и события
+  # уходят в NoOp-публикатор.
+  enabled: true
+  brokers:
+    - "127.0.0.1:9093"
+  producerTopic: "comment-service.events"
+  # Топик auth-сервиса: по user.deleted комментарии обезличиваются.
+  # Называется без суффикса .events исторически.
+  topics:
+    - "user-service"
+  group_id: "comment-service"
+# Сервер для админ-панели: CommentAdminService. Сюда ходит admin-service.
+grpcServer:
+  port: 50054
 profile:
   address: "127.0.0.1:9090"
   timeout: 3s
