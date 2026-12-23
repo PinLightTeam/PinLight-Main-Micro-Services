@@ -4,9 +4,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/date"
-	errorhandler "github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/error"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/validation"
+	pnlerrors "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlerrorhandler "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlutils "github.com/PinLightTeam/pnl-pkg/utils/date"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/app/use_cases/comment_stat"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -31,15 +31,15 @@ func InitStatHandler(g *gin.RouterGroup, deps StatDeps) {
 }
 
 func (h *statHandler) Stat(c *gin.Context) {
-	var req date.Query
+	var req pnlutils.Query
 
 	if err := c.ShouldBind(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlerrors.AbortWithBindingError(c, err)
 		return
 	}
 	period, err := req.Resolve(time.Now(), time.UTC)
 	if err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlerrors.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -48,7 +48,7 @@ func (h *statHandler) Stat(c *gin.Context) {
 		Period: period,
 	})
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{

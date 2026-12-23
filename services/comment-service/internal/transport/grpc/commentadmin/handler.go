@@ -7,18 +7,18 @@ import (
 	"errors"
 	"time"
 
+	pnlerrors "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlpb "github.com/PinLightTeam/pnl-proto/pkg/pb/commentadmin"
 	"go.uber.org/zap"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	pb "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/commentadmin"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/app/use_cases/comment_admin"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/domain/comment"
 )
 
 type Handler struct {
-	pb.UnimplementedCommentAdminServiceServer
+	pnlpb.UnimplementedCommentAdminServiceServer
 
 	useCase *comment_admin.Application
 	logger  *zap.Logger
@@ -28,7 +28,7 @@ func NewHandler(useCase *comment_admin.Application, logger *zap.Logger) *Handler
 	return &Handler{useCase: useCase, logger: logger}
 }
 
-func (h *Handler) ListComments(ctx context.Context, req *pb.ListCommentsRequest) (*pb.ListCommentsResponse, error) {
+func (h *Handler) ListComments(ctx context.Context, req *pnlpb.ListCommentsRequest) (*pnlpb.ListCommentsResponse, error) {
 	res, err := h.useCase.List.Handle(ctx, comment_admin.ListQuery{
 		Page:        int(req.GetPage()),
 		PageSize:    int(req.GetPageSize()),
@@ -41,12 +41,12 @@ func (h *Handler) ListComments(ctx context.Context, req *pb.ListCommentsRequest)
 		return nil, h.wrap("ListComments", err)
 	}
 
-	items := make([]*pb.Comment, 0, len(res.Items))
+	items := make([]*pnlpb.Comment, 0, len(res.Items))
 	for _, item := range res.Items {
 		items = append(items, toProto(item))
 	}
 
-	return &pb.ListCommentsResponse{
+	return &pnlpb.ListCommentsResponse{
 		Items:            items,
 		Total:            res.Total,
 		Page:             uint32(res.Page),
@@ -56,7 +56,7 @@ func (h *Handler) ListComments(ctx context.Context, req *pb.ListCommentsRequest)
 	}, nil
 }
 
-func (h *Handler) GetComment(ctx context.Context, req *pb.GetCommentRequest) (*pb.Comment, error) {
+func (h *Handler) GetComment(ctx context.Context, req *pnlpb.GetCommentRequest) (*pnlpb.Comment, error) {
 	if req.GetId() == 0 {
 		return nil, status.Error(codes.InvalidArgument, "id must be positive")
 	}
@@ -67,7 +67,7 @@ func (h *Handler) GetComment(ctx context.Context, req *pb.GetCommentRequest) (*p
 	return toProto(item), nil
 }
 
-func (h *Handler) RemoveComment(ctx context.Context, req *pb.RemoveCommentRequest) (*pb.Comment, error) {
+func (h *Handler) RemoveComment(ctx context.Context, req *pnlpb.RemoveCommentRequest) (*pnlpb.Comment, error) {
 	item, err := h.useCase.Remove.Handle(ctx, uint(req.GetModeratorId()), uint(req.GetId()))
 	if err != nil {
 		return nil, h.wrap("RemoveComment", err)
@@ -75,7 +75,7 @@ func (h *Handler) RemoveComment(ctx context.Context, req *pb.RemoveCommentReques
 	return toProto(item), nil
 }
 
-func (h *Handler) RestoreComment(ctx context.Context, req *pb.RestoreCommentRequest) (*pb.Comment, error) {
+func (h *Handler) RestoreComment(ctx context.Context, req *pnlpb.RestoreCommentRequest) (*pnlpb.Comment, error) {
 	item, err := h.useCase.Restore.Handle(ctx, uint(req.GetId()))
 	if err != nil {
 		return nil, h.wrap("RestoreComment", err)
@@ -83,13 +83,13 @@ func (h *Handler) RestoreComment(ctx context.Context, req *pb.RestoreCommentRequ
 	return toProto(item), nil
 }
 
-func toProto(c comment_admin.CommentResult) *pb.Comment {
-	res := &pb.Comment{
+func toProto(c comment_admin.CommentResult) *pnlpb.Comment {
+	res := &pnlpb.Comment{
 		EntityType: c.EntityType,
 		EntityId:   uint32(c.EntityID),
 		Id:         uint32(c.ID),
 		Content:    c.Content,
-		Author: &pb.Author{
+		Author: &pnlpb.Author{
 			Id:       uint32(c.Author.ID),
 			Username: c.Author.Username,
 			Tag:      c.Author.Tag,
@@ -138,7 +138,7 @@ func formatTime(value time.Time) string {
 func (h *Handler) wrap(op string, err error) error {
 	h.logger.Error(op+" error", zap.Error(err))
 
-	var notFound *apperror.NotFoundError
+	var notFound *pnlerrors.NotFoundError
 	if errors.As(err, &notFound) {
 		return status.Error(codes.NotFound, err.Error())
 	}
@@ -146,12 +146,12 @@ func (h *Handler) wrap(op string, err error) error {
 	// Конфликт отдельно от валидации: «уже удалён» и «нечего
 	// восстанавливать» — это состояние, а не плохой запрос, и панель
 	// показывает по ним разное.
-	var conflict *apperror.ConflictError
+	var conflict *pnlerrors.ConflictError
 	if errors.As(err, &conflict) {
 		return status.Error(codes.FailedPrecondition, err.Error())
 	}
 
-	var validation apperror.DomainError
+	var validation pnlerrors.DomainError
 	if errors.As(err, &validation) {
 		return status.Error(codes.InvalidArgument, err.Error())
 	}

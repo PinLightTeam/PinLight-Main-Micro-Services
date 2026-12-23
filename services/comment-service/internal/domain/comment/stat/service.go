@@ -3,7 +3,7 @@ package stat
 import (
 	"context"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/date"
+	pnlutils "github.com/PinLightTeam/pnl-pkg/utils/date"
 	"go.uber.org/zap"
 )
 
@@ -20,7 +20,7 @@ func NewService(statRepo Repository, logger *zap.Logger) *Service {
 	}
 }
 
-func (s *Service) GetStat(ctx context.Context, userID uint, params date.Resolved) (int64, int64, error) {
+func (s *Service) GetStat(ctx context.Context, userID uint, params pnlutils.Resolved) (int64, int64, error) {
 	c1, c2, err := s.statRepo.GetCountsByPeriod(ctx, userID, params)
 	if err != nil {
 		s.logger.Error("GetStat err", zap.Error(err))

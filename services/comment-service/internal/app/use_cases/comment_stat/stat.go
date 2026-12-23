@@ -3,17 +3,17 @@ package comment_stat
 import (
 	"context"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/date"
+	pnlutils "github.com/PinLightTeam/pnl-pkg/utils/date"
 	"go.uber.org/zap"
 )
 
 type StatGetter interface {
-	GetStat(ctx context.Context, userID uint, params date.Resolved) (int64, int64, error)
+	GetStat(ctx context.Context, userID uint, params pnlutils.Resolved) (int64, int64, error)
 }
 
 type GetStatCommand struct {
 	UserID uint
-	Period date.Resolved
+	Period pnlutils.Resolved
 }
 
 type GetStatHandler struct {

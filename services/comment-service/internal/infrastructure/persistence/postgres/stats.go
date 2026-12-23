@@ -3,7 +3,7 @@ package postgres
 import (
 	"context"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/date"
+	pnlutils "github.com/PinLightTeam/pnl-pkg/utils/date"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/domain/comment"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/domain/comment/stat"
 	"go.uber.org/zap"
@@ -23,7 +23,7 @@ func NewPgStatisticRepositoryRepository(db *gorm.DB, logger *zap.Logger) stat.Re
 	}
 }
 
-func (r *PgStatisticRepositoryRepository) GetCountsByPeriod(ctx context.Context, userID uint, params date.Resolved) (int64, int64, error) {
+func (r *PgStatisticRepositoryRepository) GetCountsByPeriod(ctx context.Context, userID uint, params pnlutils.Resolved) (int64, int64, error) {
 	r.logger.Info("PgStatisticRepositoryRepository.GetCountsByPeriod start", zap.Uint("user_id", userID))
 
 	// AllTime — период без границ: считаем все комментарии пользователя,
@@ -39,7 +39,7 @@ func (r *PgStatisticRepositoryRepository) GetCountsByPeriod(ctx context.Context,
 	currentStart, currentEnd := params.Current()
 	prevStart, prevEnd := params.Previous()
 	if currentStart == nil || currentEnd == nil || prevStart == nil || prevEnd == nil {
-		return 0, 0, date.ErrInvalidPeriod
+		return 0, 0, pnlutils.ErrInvalidPeriod
 	}
 
 	var row struct {

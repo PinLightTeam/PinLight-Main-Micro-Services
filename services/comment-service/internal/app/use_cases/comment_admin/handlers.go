@@ -3,10 +3,9 @@ package comment_admin
 import (
 	"context"
 
-	"go.uber.org/zap"
-
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/domain/comment"
+	"go.uber.org/zap"
 )
 
 // Reader — чтение комментариев для панели.
@@ -29,7 +28,7 @@ type ProfileProvider interface {
 
 // adminPageConfig — границы страницы для панели. Шире публичных: под
 // меткой бывают десятки комментариев, и листать их по десять неудобно.
-var adminPageConfig = pagination.NewConfig(50, 1, 200)
+var adminPageConfig = pnlpagination.NewConfig(50, 1, 200)
 
 // ListQuery — что именно показать. Пустые поля не фильтруют.
 type ListQuery struct {
@@ -57,7 +56,7 @@ func NewListHandler(reader Reader, provider ProfileProvider, logger *zap.Logger)
 func (h *ListHandler) Handle(ctx context.Context, query ListQuery) (ListResult, error) {
 	// Страница приводится к допустимым границам здесь, а не в транспорте:
 	// иначе каждый новый вход в сценарий пришлось бы чинить отдельно.
-	params := pagination.Params{Page: query.Page, PageSize: query.PageSize}
+	params := pnlpagination.Params{Page: query.Page, PageSize: query.PageSize}
 	params.ApplyDefaults(adminPageConfig)
 
 	filter := comment.AdminFilter{

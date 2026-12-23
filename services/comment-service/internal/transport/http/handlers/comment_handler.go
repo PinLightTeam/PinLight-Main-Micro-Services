@@ -4,11 +4,10 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	ctxhelper "github.com/RealTimeMap/RealTimeMap-backend/pkg/helpers/context"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	errorhandler "github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/error"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/validation"
+	pnlerrors "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlerrorhandler "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlmiddleware "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
+	pnlrequest "github.com/PinLightTeam/pnl-pkg/transport/http/requestctx"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/app/use_cases/comment_action"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/transport/http/dto"
 	"github.com/gin-gonic/gin"
@@ -29,31 +28,31 @@ func InitCommentHandler(g *gin.RouterGroup, deps CommentDeps) {
 	h := &commentHandler{useCases: deps.UseCases, logger: deps.Logger}
 	r := g.Group("")
 	{
-		r.POST("/comments", auth.AuthRequired(), h.CreateComment)
+		r.POST("/comments", pnlmiddleware.AuthRequired(), h.CreateComment)
 
 		// AuthOptional: гость проходит дальше, у авторизованного в контекст
 		// попадает userID — от него зависят флаги meta.isLiked/meta.canLike.
-		r.GET("/:id/comments", auth.AuthOptional(), h.GetComments)
+		r.GET("/:id/comments", pnlmiddleware.AuthOptional(), h.GetComments)
 
-		r.GET("/:id/comments/:parentID/replies", auth.AuthOptional(), h.GetReplies)
+		r.GET("/:id/comments/:parentID/replies", pnlmiddleware.AuthOptional(), h.GetReplies)
 
-		r.DELETE("/:id/comments", auth.AuthRequired(), h.DeleteComment)
+		r.DELETE("/:id/comments", pnlmiddleware.AuthRequired(), h.DeleteComment)
 
-		r.PATCH("/:id/comments", auth.AuthRequired(), h.UpdateComment)
+		r.PATCH("/:id/comments", pnlmiddleware.AuthRequired(), h.UpdateComment)
 	}
 }
 
 func (h *commentHandler) CreateComment(c *gin.Context) {
 	var req dto.CommentRequest
 
-	userData, err := ctxhelper.GetUserInfo(c)
+	userData, err := pnlrequest.GetUserInfo(c)
 	if err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlerrors.AbortWithBindingError(c, err)
 		return
 	}
 
 	if err := c.ShouldBindJSON(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlerrors.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -66,7 +65,7 @@ func (h *commentHandler) CreateComment(c *gin.Context) {
 		Username:   userData.UserName,
 	})
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusCreated, dto.NewCommentResponse(res))
@@ -77,18 +76,18 @@ func (h *commentHandler) GetComments(c *gin.Context) {
 
 	entityID, err := h.parseIDParam(c, "id")
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	if err = c.ShouldBind(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlerrors.AbortWithBindingError(c, err)
 		return
 	}
 
 	page, err := h.useCases.GetComments.Handle(c.Request.Context(), req.ToFilterFor(entityID, nil, viewerID(c)))
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, dto.NewCursorPaginateResponse(page))
@@ -97,7 +96,7 @@ func (h *commentHandler) GetComments(c *gin.Context) {
 // viewerID возвращает id читателя, проставленный auth.AuthOptional,
 // или nil для гостя.
 func viewerID(c *gin.Context) *uint {
-	id, err := ctxhelper.GetUserID(c)
+	id, err := pnlrequest.GetUserID(c)
 	if err != nil || id == 0 {
 		return nil
 	}
@@ -110,24 +109,24 @@ func (h *commentHandler) GetReplies(c *gin.Context) {
 
 	entityID, err := h.parseIDParam(c, "id")
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	parentID, err := h.parseIDParam(c, "parentID")
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	if err = c.ShouldBind(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlerrors.AbortWithBindingError(c, err)
 		return
 	}
 
 	page, err := h.useCases.GetComments.Handle(c.Request.Context(), req.ToFilterFor(entityID, &parentID, viewerID(c)))
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, dto.NewCursorPaginateResponse(page))
@@ -136,12 +135,12 @@ func (h *commentHandler) GetReplies(c *gin.Context) {
 func (h *commentHandler) DeleteComment(c *gin.Context) {
 	commentID, err := h.parseIDParam(c, "id")
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
-	userID, err := ctxhelper.GetUserID(c)
+	userID, err := pnlrequest.GetUserID(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -150,7 +149,7 @@ func (h *commentHandler) DeleteComment(c *gin.Context) {
 		CommentID: commentID,
 	})
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	c.Status(http.StatusNoContent)
@@ -159,19 +158,19 @@ func (h *commentHandler) DeleteComment(c *gin.Context) {
 func (h *commentHandler) UpdateComment(c *gin.Context) {
 	commentID, err := h.parseIDParam(c, "id")
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
-	userID, err := ctxhelper.GetUserID(c)
+	userID, err := pnlrequest.GetUserID(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	var req dto.CommentUpdateRequest
 	if err := c.ShouldBind(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlerrors.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -181,7 +180,7 @@ func (h *commentHandler) UpdateComment(c *gin.Context) {
 		CommentID: commentID,
 	})
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, dto.NewCommentResponse(res))
@@ -190,7 +189,7 @@ func (h *commentHandler) UpdateComment(c *gin.Context) {
 func (h *commentHandler) parseIDParam(c *gin.Context, param string) (uint, error) {
 	id, err := strconv.ParseUint(c.Param(param), 10, 64)
 	if err != nil {
-		return 0, apperror.NewFieldValidationError("id", "id must be a number", "value_error", c.Param(param))
+		return 0, pnlerrors.NewFieldValidationError("id", "id must be a number", "value_error", c.Param(param))
 	}
 	return uint(id), nil
 }

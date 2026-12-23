@@ -4,38 +4,36 @@ import (
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/logger"
-	commentadminpb "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/commentadmin"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/runner"
-	grpcserver "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/grpc"
-	httpserver "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/consumer"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/userdeleted"
+	pnlcomment "github.com/PinLightTeam/pnl-proto/pkg/pb/commentadmin"
+
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/app"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/config"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/domain/comment"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/domain/comment/reaction"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/infrastructure/persistence/postgres"
 	httptransport "github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/transport/http"
+
+	pnldb "github.com/PinLightTeam/pnl-pkg/infrastructure/database"
+	pnllog "github.com/PinLightTeam/pnl-pkg/logger"
+
+	pnlhttp "github.com/PinLightTeam/pnl-pkg/transport/http"
+	pnlconsumer "github.com/PinLightTeam/pnl-pkg/transport/kafka/consumer"
+	pnlkafkauser "github.com/PinLightTeam/pnl-pkg/transport/kafka/userdeleted"
+
+	pnlrunner "github.com/PinLightTeam/pnl-pkg/runner"
+	pnlgrpc "github.com/PinLightTeam/pnl-pkg/transport/grpc"
 )
 
 func main() {
 	cfg := config.MustLoad()
-	log := logger.MustNewByEnv(cfg.Env, "comment-service")
+	log := pnllog.MustNewByEnv(cfg.Env, "comment-service")
 	defer log.Sync()
 
 	log.Info("Starting Comment Service", zap.String("env", cfg.Env))
 
 	// Database
-	db := database.MustNew(database.Config{
-		Host:     cfg.Database.Host,
-		Port:     cfg.Database.Port,
-		User:     cfg.Database.User,
-		Password: cfg.Database.Password,
-		DBName:   cfg.Database.DBName,
-	}, log)
-	defer database.Close(db)
+	db := pnldb.MustNew(cfg.Database, log)
+	defer pnldb.Close(db)
 	db.AutoMigrate(&comment.Comment{}, &reaction.Reaction{})
 
 	// Дизлайки удалены: убираем устаревшую колонку, AutoMigrate её сам не дропает
@@ -48,16 +46,16 @@ func main() {
 	container := app.MustContainer(cfg, db, log)
 	defer container.Close()
 
-	httpServer := httpserver.NewServer(cfg.HTTP, log)
+	httpServer := pnlhttp.NewServer(cfg.HTTP, log)
 	httptransport.RegisterRoutes(httpServer.Router(), container)
 
-	servers := []runner.Server{httpServer}
+	servers := []pnlrunner.Server{httpServer}
 
 	// gRPC поднимается только с заданным портом: без него сервис
 	// остаётся чисто HTTP-шным, как и был, а не падает на нулевом порту.
 	if cfg.GrpcServer.Port != 0 {
-		grpcServer, err := grpcserver.NewServer(cfg.GrpcServer, log, func(s *grpc.Server) {
-			commentadminpb.RegisterCommentAdminServiceServer(s, container.CommentAdminSrv)
+		grpcServer, err := pnlgrpc.NewServer(cfg.GrpcServer, log, func(s *grpc.Server) {
+			pnlcomment.RegisterCommentAdminServiceServer(s, container.CommentAdminSrv)
 		})
 		if err != nil {
 			log.Fatal("Failed to start Comment Service gRPC", zap.Error(err))
@@ -67,12 +65,12 @@ func main() {
 		log.Warn("gRPC server disabled: admin panel will not see comments")
 	}
 	if cfg.Kafka.Enabled && len(cfg.Kafka.Brokers) > 0 && len(cfg.Kafka.Topics) > 0 {
-		servers = append(servers, consumer.New(
-			consumer.DefaultConfig().
+		servers = append(servers, pnlconsumer.New(
+			pnlconsumer.DefaultConfig().
 				WithBrokers(cfg.Kafka.Brokers...).
 				WithTopics(cfg.Kafka.Topics...).
 				WithGroupID(cfg.Kafka.GroupID),
-			userdeleted.Handler(postgres.NewPgAccountRepository(db), log),
+			pnlkafkauser.Handler(postgres.NewPgAccountRepository(db), log),
 			log,
 		))
 	} else {
@@ -80,7 +78,7 @@ func main() {
 		log.Warn("Kafka consumer disabled: user.deleted will not be processed")
 	}
 
-	if err := runner.Run(log, servers...); err != nil {
+	if err := pnlrunner.Run(log, servers...); err != nil {
 		log.Fatal("Comment Service error", zap.Error(err))
 	}
 
