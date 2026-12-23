@@ -30,6 +30,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./traefik/traefik.yml:/etc/traefik/traefik.yml:ro
       - ./traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro
+      - /var/lib/traefik/acme:/letsencrypt
       - /etc/letsencrypt/live/${CERT_NAME:-${DOMAIN:-realtimemap.ru}}:/etc/letsencrypt/live/${CERT_NAME:-${DOMAIN:-realtimemap.ru}}:ro
       - /etc/letsencrypt/archive/${CERT_NAME:-${DOMAIN:-realtimemap.ru}}:/etc/letsencrypt/archive/${CERT_NAME:-${DOMAIN:-realtimemap.ru}}:ro
     logging:
