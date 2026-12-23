@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 	"go.uber.org/zap"
 )
 
@@ -38,7 +38,7 @@ type CreateBugParams struct {
 }
 
 type GetBugParams struct {
-	Pagination pagination.Params
+	Pagination pnlpagination.Params
 	Tag        *string
 	Status     *string
 

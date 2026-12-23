@@ -7,19 +7,19 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/producer"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
+	pnlproducer "github.com/PinLightTeam/pnl-pkg/transport/kafka/producer"
 	bugcases "github.com/RealTimeMap/RealTimeMap-backend/services/feedback-service/internal/app/use_cases/bug"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/feedback-service/internal/domain/bug"
 	"go.uber.org/zap"
 )
 
 type BugPublisher struct {
-	producer *producer.Producer
+	producer *pnlproducer.Producer
 	logger   *zap.Logger
 }
 
-func NewBugPublisher(p *producer.Producer, logger *zap.Logger) bugcases.EventPublisher {
+func NewBugPublisher(p *pnlproducer.Producer, logger *zap.Logger) bugcases.EventPublisher {
 	return &BugPublisher{producer: p, logger: logger}
 }
 
@@ -32,21 +32,21 @@ func (p *BugPublisher) PublishBugConfirmed(ctx context.Context, b *bug.Model) er
 		return errors.New("bug has no author to credit")
 	}
 
-	payload := events.BugPayload{
+	payload := pnlevents.BugPayload{
 		BugID:  b.ID,
 		UserID: *b.UserID,
 		Tag:    string(b.Tag),
 	}
-	meta := producer.EventMeta{
-		EventType: events.BugConfirmed,
+	meta := pnlproducer.EventMeta{
+		EventType: pnlevents.BugConfirmed,
 		UserID:    strconv.FormatUint(uint64(*b.UserID), 10),
 		SourceID:  strconv.FormatUint(uint64(b.ID), 10),
 		Timestamp: time.Now().Format(time.RFC3339),
 	}
 
-	if err := p.producer.PublishWithMeta(ctx, meta, events.NewBugConfirmed(payload)); err != nil {
+	if err := p.producer.PublishWithMeta(ctx, meta, pnlevents.NewBugConfirmed(payload)); err != nil {
 		p.logger.Error("failed to publish bug event",
-			zap.String("event_type", events.BugConfirmed),
+			zap.String("event_type", pnlevents.BugConfirmed),
 			zap.Uint("bug_id", b.ID),
 			zap.Error(err),
 		)
@@ -54,7 +54,7 @@ func (p *BugPublisher) PublishBugConfirmed(ctx context.Context, b *bug.Model) er
 	}
 
 	p.logger.Debug("published bug event",
-		zap.String("event_type", events.BugConfirmed),
+		zap.String("event_type", pnlevents.BugConfirmed),
 		zap.Uint("bug_id", b.ID),
 	)
 	return nil
@@ -63,7 +63,7 @@ func (p *BugPublisher) PublishBugConfirmed(ctx context.Context, b *bug.Model) er
 // PublishBugCreated сообщает о новом отчёте. Анонимный отчёт тоже
 // публикуется: разработчикам он нужен независимо от автора.
 func (p *BugPublisher) PublishBugCreated(ctx context.Context, b *bug.Model) error {
-	payload := events.BugCreatedPayload{
+	payload := pnlevents.BugCreatedPayload{
 		BugID:      b.ID,
 		UserID:     b.UserID,
 		Title:      b.Title,
@@ -75,15 +75,15 @@ func (p *BugPublisher) PublishBugCreated(ctx context.Context, b *bug.Model) erro
 		Build:      b.App.Build,
 		CreatedAt:  b.CreatedAt,
 	}
-	meta := producer.EventMeta{
-		EventType: events.BugCreated,
+	meta := pnlproducer.EventMeta{
+		EventType: pnlevents.BugCreated,
 		SourceID:  strconv.FormatUint(uint64(b.ID), 10),
 		Timestamp: time.Now().Format(time.RFC3339),
 	}
 
-	if err := p.producer.PublishWithMeta(ctx, meta, events.NewBugCreated(payload)); err != nil {
+	if err := p.producer.PublishWithMeta(ctx, meta, pnlevents.NewBugCreated(payload)); err != nil {
 		p.logger.Error("failed to publish bug event",
-			zap.String("event_type", events.BugCreated),
+			zap.String("event_type", pnlevents.BugCreated),
 			zap.Uint("bug_id", b.ID),
 			zap.Error(err),
 		)

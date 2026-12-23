@@ -6,10 +6,9 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http/middleware"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/validation"
+	pnlerrors "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
+	pnlerrorhandler "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/feedback-service/internal/app/use_cases/bug"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -68,7 +67,7 @@ func NewServiceBugHandler(g *gin.RouterGroup, deps ServiceBugHandlerDeps) {
 // задаче. Явный status заменяет набор открытых: status=new отдаёт
 // очередь отчётов, ждущих проверки.
 type ServiceBugListParams struct {
-	pagination.Params
+	pnlpagination.Params
 	Tag    *string `form:"tag" binding:"omitempty"`
 	Status *string `form:"status" binding:"omitempty"`
 
@@ -79,7 +78,7 @@ type ServiceBugListParams struct {
 func (h *ServiceBugHandler) ListOpen(c *gin.Context) {
 	var req ServiceBugListParams
 	if err := c.ShouldBindQuery(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlerrors.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -91,7 +90,7 @@ func (h *ServiceBugHandler) ListOpen(c *gin.Context) {
 		OnlyUnlinked: !req.IncludeLinked,
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -102,13 +101,13 @@ func (h *ServiceBugHandler) ListOpen(c *gin.Context) {
 func (h *ServiceBugHandler) Get(c *gin.Context) {
 	id, err := parseUintParam(c, "id")
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	res, err := h.useCase.Get.Handle(c.Request.Context(), bug.GetBugCommand{BugID: id})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -122,13 +121,13 @@ type LinkBugRequest struct {
 func (h *ServiceBugHandler) Link(c *gin.Context) {
 	id, err := parseUintParam(c, "id")
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	var req LinkBugRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlerrors.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -137,7 +136,7 @@ func (h *ServiceBugHandler) Link(c *gin.Context) {
 		TaskID: req.TaskID,
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -151,7 +150,7 @@ func (h *ServiceBugHandler) Link(c *gin.Context) {
 func (h *ServiceBugHandler) UnlinkBug(c *gin.Context) {
 	id, err := parseUintParam(c, "id")
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -159,7 +158,7 @@ func (h *ServiceBugHandler) UnlinkBug(c *gin.Context) {
 		BugID: id,
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	if !changed {
@@ -173,7 +172,7 @@ func (h *ServiceBugHandler) UnlinkBug(c *gin.Context) {
 func (h *ServiceBugHandler) Unlink(c *gin.Context) {
 	taskID, err := parseUintParam(c, "taskId")
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -181,7 +180,7 @@ func (h *ServiceBugHandler) Unlink(c *gin.Context) {
 		TaskID: taskID,
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -207,13 +206,13 @@ type SyncBugStatusRequest struct {
 func (h *ServiceBugHandler) SyncStatus(c *gin.Context) {
 	taskID, err := parseUintParam(c, "taskId")
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	var req SyncBugStatusRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlerrors.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -222,7 +221,7 @@ func (h *ServiceBugHandler) SyncStatus(c *gin.Context) {
 		Status: req.Status,
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -244,13 +243,13 @@ type ConfirmBugRequest struct {
 func (h *ServiceBugHandler) Confirm(c *gin.Context) {
 	id, err := parseUintParam(c, "id")
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	var req ConfirmBugRequest
 	if err := bindOptionalJSON(c, &req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlerrors.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -259,7 +258,7 @@ func (h *ServiceBugHandler) Confirm(c *gin.Context) {
 		Comment: req.Comment,
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -279,13 +278,13 @@ type RejectBugRequest struct {
 func (h *ServiceBugHandler) Reject(c *gin.Context) {
 	id, err := parseUintParam(c, "id")
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	var req RejectBugRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlerrors.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -295,7 +294,7 @@ func (h *ServiceBugHandler) Reject(c *gin.Context) {
 		Comment: req.Comment,
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -306,13 +305,13 @@ func (h *ServiceBugHandler) Reject(c *gin.Context) {
 func (h *ServiceBugHandler) Reopen(c *gin.Context) {
 	id, err := parseUintParam(c, "id")
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	res, err := h.useCase.Review.Reopen(c.Request.Context(), bug.ReopenBugCommand{BugID: id})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -333,7 +332,7 @@ func parseUintParam(c *gin.Context, name string) (uint, error) {
 	raw := c.Param(name)
 	value, err := strconv.ParseUint(raw, 10, 64)
 	if err != nil || value == 0 {
-		return 0, apperror.NewFieldValidationError(
+		return 0, pnlerrors.NewFieldValidationError(
 			name, "must be a positive integer", "value_error", raw,
 		)
 	}

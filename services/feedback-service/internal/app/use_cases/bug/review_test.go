@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/utils"
+	pnlutils "github.com/PinLightTeam/pnl-pkg/utils"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/feedback-service/internal/domain/bug"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -63,7 +63,7 @@ func TestConfirmPublishesEvent(t *testing.T) {
 
 	t.Run("первое подтверждение бага с автором уходит в шину", func(t *testing.T) {
 		pub := newFakePublisher()
-		h := NewReviewBugHandler(&fakeReviewer{confirmed: confirmedBug(utils.Ptr(uint(42))), first: true}, pub, zap.NewNop())
+		h := NewReviewBugHandler(&fakeReviewer{confirmed: confirmedBug(pnlutils.Ptr(uint(42))), first: true}, pub, zap.NewNop())
 
 		_, err := h.Confirm(ctx, ConfirmBugCommand{BugID: 5})
 		require.NoError(t, err)
@@ -94,7 +94,7 @@ func TestConfirmPublishesEvent(t *testing.T) {
 
 	t.Run("повторное подтверждение события не шлёт", func(t *testing.T) {
 		pub := newFakePublisher()
-		h := NewReviewBugHandler(&fakeReviewer{confirmed: confirmedBug(utils.Ptr(uint(42))), first: false}, pub, zap.NewNop())
+		h := NewReviewBugHandler(&fakeReviewer{confirmed: confirmedBug(pnlutils.Ptr(uint(42))), first: false}, pub, zap.NewNop())
 
 		_, err := h.Confirm(ctx, ConfirmBugCommand{BugID: 5})
 		require.NoError(t, err)
@@ -107,7 +107,7 @@ func TestConfirmPublishesEvent(t *testing.T) {
 	})
 
 	t.Run("без publisher обработчик работает на заглушке", func(t *testing.T) {
-		h := NewReviewBugHandler(&fakeReviewer{confirmed: confirmedBug(utils.Ptr(uint(42))), first: true}, nil, zap.NewNop())
+		h := NewReviewBugHandler(&fakeReviewer{confirmed: confirmedBug(pnlutils.Ptr(uint(42))), first: true}, nil, zap.NewNop())
 
 		_, err := h.Confirm(ctx, ConfirmBugCommand{BugID: 5})
 		require.NoError(t, err)

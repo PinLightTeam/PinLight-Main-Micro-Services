@@ -1,17 +1,17 @@
 package http
 
 import (
+	pnlhealth "github.com/PinLightTeam/pnl-pkg/transport/http/handlers"
+	pnlmiddleware "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
 	"github.com/gin-gonic/gin"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/feedback-service/internal/app"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/feedback-service/internal/transport/http/handlers"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/feedback-service/internal/transport/http/middleware"
 )
 
 func RegisterRoutes(g *gin.Engine, di *app.Container) {
-	api := g.Group("/api/v2", auth.NotBanned())
+	api := g.Group("/api/v2", pnlmiddleware.NotBanned())
 
 	handlers.NewBugHandler(api, handlers.BugHandlerDeps{
 		Logger:  di.Logger,
@@ -28,6 +28,6 @@ func RegisterRoutes(g *gin.Engine, di *app.Container) {
 		UseCase: di.BugCases,
 	})
 
-	health := http.HealthHandler("feedback-service", di.DB)
+	health := pnlhealth.HealthHandler("feedback-service", di.DB)
 	g.GET("/feedback/health", health)
 }
