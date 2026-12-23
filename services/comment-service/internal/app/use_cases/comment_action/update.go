@@ -3,7 +3,7 @@ package comment_action
 import (
 	"context"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/domain/comment"
 	"go.uber.org/zap"
 )
@@ -43,7 +43,7 @@ func (h *UpdateCommentHandler) Handle(ctx context.Context, cmd UpdateCommentComm
 		return CommentResult{}, err
 	}
 
-	publishAsync(h.logger, events.CommentUpdated, func(ctx context.Context) error {
+	publishAsync(h.logger, pnlevents.CommentUpdated, func(ctx context.Context) error {
 		return h.publisher.PublishCommentUpdated(ctx, updated)
 	})
 

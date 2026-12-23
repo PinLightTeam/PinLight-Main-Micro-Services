@@ -4,16 +4,16 @@ import (
 	"context"
 	"errors"
 
-	pkgprofile "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/profile"
+	plnprofile "github.com/PinLightTeam/pnl-pkg/grpcclients/profile"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/domain/comment"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/domain/domainerrors"
 )
 
 type Adapter struct {
-	client *pkgprofile.Client
+	client *plnprofile.Client
 }
 
-func NewAdapter(client *pkgprofile.Client) *Adapter {
+func NewAdapter(client *plnprofile.Client) *Adapter {
 	return &Adapter{
 		client: client,
 	}
@@ -40,13 +40,13 @@ func (a *Adapter) GetUserProfileByIDs(ctx context.Context, ids []uint) ([]*comme
 }
 
 func mapError(err error) error {
-	if errors.Is(err, pkgprofile.ErrUnavailable) {
+	if errors.Is(err, plnprofile.ErrUnavailable) {
 		return domainerrors.ProfileUnavailable(err)
 	}
 	return err
 }
 
-func toProfile(p *pkgprofile.UserProfile) *comment.UserProfile {
+func toProfile(p *plnprofile.UserProfile) *comment.UserProfile {
 	return &comment.UserProfile{
 		ID:       p.ID,
 		Username: p.Username,

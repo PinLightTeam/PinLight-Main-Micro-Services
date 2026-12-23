@@ -1,8 +1,8 @@
 package app
 
 import (
-	pkgprofile "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/profile"
-	producer2 "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/producer"
+	pnlprofile "github.com/PinLightTeam/pnl-pkg/grpcclients/profile"
+	pnlproducer "github.com/PinLightTeam/pnl-pkg/transport/kafka/producer"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/app/use_cases/comment_action"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/app/use_cases/comment_admin"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/app/use_cases/comment_interaction"
@@ -27,7 +27,7 @@ type Container struct {
 	CommentAdminSrv *grpccommentadmin.Handler
 
 	publisher      comment_action.EventPublisher
-	profileClient  *pkgprofile.Client
+	profileClient  *pnlprofile.Client
 	profileAdapter *profilegrpc.Adapter
 
 	Logger *zap.Logger
@@ -54,11 +54,11 @@ func MustContainer(cfg *config.Config, db *gorm.DB, logger *zap.Logger) *Contain
 		publisher = comment_action.NoOpEventPublisher{}
 		logger.Error("Kafka enabled but no brokers configured, falling back to NoOp publisher")
 	default:
-		p := producer2.New(
-			producer2.DefaultConfig().
+		p := pnlproducer.New(
+			pnlproducer.DefaultConfig().
 				WithBrokers(cfg.Kafka.Brokers...).
 				WithTopic(cfg.Kafka.ProducerTopic),
-			producer2.WithLogger(logger),
+			pnlproducer.WithLogger(logger),
 		)
 		publisher = kafka.NewCommentPublisher(p, logger)
 		logger.Info("Kafka event publisher initialized",
@@ -68,7 +68,7 @@ func MustContainer(cfg *config.Config, db *gorm.DB, logger *zap.Logger) *Contain
 	}
 
 	// Profile gRPC client + адаптер
-	profileClient, err := pkgprofile.NewClient(&pkgprofile.Config{
+	profileClient, err := pnlprofile.NewClient(&pnlprofile.Config{
 		Address: cfg.Profile.Address,
 		Timeout: cfg.Profile.Timeout,
 	})

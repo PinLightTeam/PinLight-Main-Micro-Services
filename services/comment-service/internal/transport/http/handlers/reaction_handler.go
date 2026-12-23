@@ -4,10 +4,10 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	ctxhelper "github.com/RealTimeMap/RealTimeMap-backend/pkg/helpers/context"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	errorhandler "github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/error"
+	pnlerrors "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlerrorhandler "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlmiddleware "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
+	pnlrequest "github.com/PinLightTeam/pnl-pkg/transport/http/requestctx"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/app/use_cases/comment_interaction"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/transport/http/dto"
 	"github.com/gin-gonic/gin"
@@ -28,21 +28,21 @@ func InitReactionHandler(g *gin.RouterGroup, deps ReactionDeps) {
 	h := &reactionHandler{useCases: deps.UseCases, logger: deps.Logger}
 	r := g.Group("")
 	{
-		r.POST("/:id/comments/reaction", auth.AuthRequired(), h.Like)
+		r.POST("/:id/comments/reaction", pnlmiddleware.AuthRequired(), h.Like)
 
-		r.DELETE("/:id/comments/reaction", auth.AuthRequired(), h.Unlike)
+		r.DELETE("/:id/comments/reaction", pnlmiddleware.AuthRequired(), h.Unlike)
 	}
 }
 
 func (h *reactionHandler) Like(c *gin.Context) {
 	commentID, err := h.parseIDParam(c, "id")
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
-	userID, err := ctxhelper.GetUserID(c)
+	userID, err := pnlrequest.GetUserID(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -51,7 +51,7 @@ func (h *reactionHandler) Like(c *gin.Context) {
 		UserID:    uint(userID),
 	})
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, dto.NewReactionResponse(res))
@@ -60,12 +60,12 @@ func (h *reactionHandler) Like(c *gin.Context) {
 func (h *reactionHandler) Unlike(c *gin.Context) {
 	commentID, err := h.parseIDParam(c, "id")
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
-	userID, err := ctxhelper.GetUserID(c)
+	userID, err := pnlrequest.GetUserID(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -74,7 +74,7 @@ func (h *reactionHandler) Unlike(c *gin.Context) {
 		UserID:    uint(userID),
 	})
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, dto.NewReactionResponse(res))
@@ -83,7 +83,7 @@ func (h *reactionHandler) Unlike(c *gin.Context) {
 func (h *reactionHandler) parseIDParam(c *gin.Context, param string) (uint, error) {
 	id, err := strconv.ParseUint(c.Param(param), 10, 64)
 	if err != nil {
-		return 0, apperror.NewFieldValidationError("id", "id must be a number", "value_error", c.Param(param))
+		return 0, pnlerrors.NewFieldValidationError("id", "id must be a number", "value_error", c.Param(param))
 	}
 	return uint(id), nil
 }

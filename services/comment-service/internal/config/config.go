@@ -3,9 +3,10 @@ package config
 import (
 	"time"
 
-	pkgconfig "github.com/RealTimeMap/RealTimeMap-backend/pkg/config"
-	servergrpc "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/grpc"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
+	pnlcfg "github.com/PinLightTeam/pnl-pkg/config"
+	pnldb "github.com/PinLightTeam/pnl-pkg/infrastructure/database"
+	pnlgrpc "github.com/PinLightTeam/pnl-pkg/transport/grpc"
+	pnlhttp "github.com/PinLightTeam/pnl-pkg/transport/http"
 )
 
 type Database struct {
@@ -34,19 +35,19 @@ type ProfileGRPC struct {
 }
 
 type Config struct {
-	Env      string      `yaml:"env" env:"APP_ENV"`
-	Database Database    `yaml:"database"`
-	HTTP     http.Config `yaml:"http"`
-	Kafka    Kafka       `yaml:"kafka"`
-	Profile  ProfileGRPC `yaml:"profile"`
+	Env      string         `yaml:"env" env:"APP_ENV"`
+	Database pnldb.Config   `yaml:"database"`
+	HTTP     pnlhttp.Config `yaml:"http"`
+	Kafka    Kafka          `yaml:"kafka"`
+	Profile  ProfileGRPC    `yaml:"profile"`
 	// GrpcServer — сервер для админ-панели: CommentAdminService.
 	// Нулевой порт выключает его, и сервис остаётся чисто HTTP-шным.
-	GrpcServer servergrpc.Config `yaml:"grpcServer"`
+	GrpcServer pnlgrpc.Config `yaml:"grpcServer"`
 }
 
 func MustLoad() *Config {
-	return pkgconfig.MustLoad[Config](
-		pkgconfig.WithPaths(
+	return pnlcfg.MustLoad[Config](
+		pnlcfg.WithPaths(
 			"./config/config.yaml",
 		),
 	)

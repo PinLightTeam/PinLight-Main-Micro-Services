@@ -3,7 +3,7 @@ package comment_action
 import (
 	"context"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/utils"
+	pnlutils "github.com/PinLightTeam/pnl-pkg/utils/slice"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/comment-service/internal/domain/comment"
 	"go.uber.org/zap"
 )
@@ -46,7 +46,7 @@ func uniqueUserIDs(comments []*comment.Comment) []uint {
 	for i, c := range comments {
 		ids[i] = c.UserID
 	}
-	return utils.UniqueValues(ids)
+	return pnlutils.UniqueValues(ids)
 }
 
 func localFallback(c *comment.Comment) *comment.UserProfile {
