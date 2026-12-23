@@ -3,7 +3,7 @@ package model
 import (
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/utils"
+	pnlnumber "github.com/PinLightTeam/pnl-pkg/utils/numbers"
 )
 
 // Level представляет уровень в системе геймификации.
@@ -17,7 +17,7 @@ type Level struct {
 
 // Percent вычисляет процент прогресса достяжения до достяжения нового уровня
 func (l *Level) Percent(xp float64) float64 {
-	p := utils.Percent(int64(xp), int64(l.XPRequired))
+	p := pnlnumber.Percent(int64(xp), int64(l.XPRequired))
 	if p > 100 {
 		p = 100
 	}

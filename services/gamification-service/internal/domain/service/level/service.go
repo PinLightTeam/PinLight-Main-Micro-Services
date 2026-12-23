@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+	pnlerror "github.com/PinLightTeam/pnl-pkg/errors"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/model"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/repository"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/service/level/generator"
@@ -30,7 +30,7 @@ func (s *Service) GetOrCreate(ctx context.Context, level uint) (*model.Level, er
 	if err == nil {
 		return existLevel, nil
 	}
-	var notFoundErr *apperror.NotFoundError
+	var notFoundErr *pnlerror.NotFoundError
 	if !errors.As(err, &notFoundErr) {
 		return nil, err
 	}

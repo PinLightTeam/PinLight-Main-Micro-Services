@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	pb "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/gamification"
+	pnlerror "github.com/PinLightTeam/pnl-pkg/errors"
+	pb "github.com/PinLightTeam/pnl-proto/pkg/pb/gamification"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/model"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/repository"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/service/level"
@@ -42,7 +42,7 @@ func (h *Handler) GetUserProgress(ctx context.Context, req *pb.GetUserProgressRe
 	// Получаем прогресс из бд
 	progress, err := h.progressRepo.GetOrCreate(ctx, uint(req.GetUserId()))
 	if err != nil {
-		var notFoundErr *apperror.NotFoundError
+		var notFoundErr *pnlerror.NotFoundError
 		if errors.As(err, &notFoundErr) { // Если не найдено
 			return nil, status.Errorf(codes.NotFound, "user progress not found for user_id: %d", req.GetUserId())
 		}

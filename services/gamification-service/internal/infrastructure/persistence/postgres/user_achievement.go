@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/domainerrors"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/model"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/repository"
@@ -43,7 +43,7 @@ func (r *PgUserAchievementRepository) Create(ctx context.Context, userID, achID 
 	return nil
 }
 
-func (r *PgUserAchievementRepository) GetUserAchievements(ctx context.Context, userID uint, params pagination.Params) ([]*model.UserAchievement, int64, error) {
+func (r *PgUserAchievementRepository) GetUserAchievements(ctx context.Context, userID uint, params pnlpagination.Params) ([]*model.UserAchievement, int64, error) {
 	r.logger.Info("GetUserAchievements", zap.Uint("userId", userID))
 	var results []*model.UserAchievement
 	var total int64

@@ -14,7 +14,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/model"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
@@ -107,8 +107,8 @@ func Run(ctx context.Context, db *gorm.DB, logger *zap.Logger) error {
 	}
 
 	if err := ensureEventRule(ctx, db, logger, model.EventRule{
-		EventType:      events.CommentCreated,
-		KafkaEventType: events.CommentCreated,
+		EventType:      pnlevents.CommentCreated,
+		KafkaEventType: pnlevents.CommentCreated,
 		Description:    strPtr("Опыт за написание комментария"),
 		RewardID:       rewards["comment_created"],
 		IsActive:       true,
@@ -118,7 +118,7 @@ func Run(ctx context.Context, db *gorm.DB, logger *zap.Logger) error {
 		return fmt.Errorf("seed event rule: %w", err)
 	}
 
-	if err := ensureAchievementChain(ctx, db, logger, events.CommentCreated, commentAchievements, rewards); err != nil {
+	if err := ensureAchievementChain(ctx, db, logger, pnlevents.CommentCreated, commentAchievements, rewards); err != nil {
 		return fmt.Errorf("seed achievements: %w", err)
 	}
 

@@ -3,10 +3,11 @@ package handlers
 import (
 	"net/http"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http/middleware"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/validation"
+	pnlerror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
+	pnlerrorhandler "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlmiddleware "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
+	pnlhttputils "github.com/PinLightTeam/pnl-pkg/transport/http/utils"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/service/achievement"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -31,7 +32,7 @@ func InitAchievementHandler(g *gin.RouterGroup, deps AchievementDeps) {
 	}
 	r := g.Group("/achievement")
 	{
-		r.POST("/create", auth.AdminOnly(), h.CreateAchievement)
+		r.POST("/create", pnlmiddleware.AdminOnly(), h.CreateAchievement)
 		r.GET("/:achID", h.GetAchievmentInfo)
 		r.GET("/all", h.GetAllAchievents)
 		u := r.Group("/user/:userID")
@@ -58,7 +59,7 @@ type AchievementRequest struct {
 func (h *handler) CreateAchievement(c *gin.Context) {
 	var req AchievementRequest
 	if err := c.ShouldBind(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlerror.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -73,7 +74,7 @@ func (h *handler) CreateAchievement(c *gin.Context) {
 		Icon:         req.Icon,
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{
@@ -85,36 +86,36 @@ func (h *handler) GetAchievements(c *gin.Context) {
 }
 
 func (h *handler) GetUserAchievements(c *gin.Context) {
-	var params pagination.Params
+	var params pnlpagination.Params
 	if err := c.ShouldBind(&params); err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
-	userID, err := middleware.ParsePathParams(c, "userID")
+	userID, err := pnlhttputils.ParsePathParams(c, "userID")
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	achs, total, err := h.service.GetAchievements(c.Request.Context(), userID, params)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	res := ToUserAchievementResponseList(achs)
-	c.JSON(http.StatusOK, pagination.NewResponse(res, params, total))
+	c.JSON(http.StatusOK, pnlpagination.NewResponse(res, params, total))
 }
 
 func (h *handler) GetUserNearlyAchievements(c *gin.Context) {
-	userID, err := middleware.ParsePathParams(c, "userID")
+	userID, err := pnlhttputils.ParsePathParams(c, "userID")
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	items, err := h.service.GetNearestAchievements(c.Request.Context(), userID)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -124,15 +125,15 @@ func (h *handler) GetUserNearlyAchievements(c *gin.Context) {
 }
 
 func (h *handler) GetAchievmentInfo(c *gin.Context) {
-	achID, err := middleware.ParsePathParams(c, "achID")
+	achID, err := pnlhttputils.ParsePathParams(c, "achID")
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	res, err := h.service.GetAchievent(c.Request.Context(), achID)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -140,15 +141,15 @@ func (h *handler) GetAchievmentInfo(c *gin.Context) {
 }
 
 func (h *handler) GetAllAchievents(c *gin.Context) {
-	var req pagination.Params
+	var req pnlpagination.Params
 	if err := c.ShouldBind(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlerror.AbortWithBindingError(c, err)
 		return
 	}
 
 	achs, err := h.service.GetAllAchievements(c.Request.Context(), req)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 

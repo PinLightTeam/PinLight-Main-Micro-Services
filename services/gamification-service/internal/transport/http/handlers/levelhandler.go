@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"time"
 
-	errorhandler "github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/error"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http/middleware/cache"
+	pnlerrorhandler "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlcache "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/cache"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/app/dto"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/service/level"
 	"github.com/gin-gonic/gin"
@@ -19,7 +19,7 @@ type Handler struct {
 }
 type LevelDeps struct {
 	Service *level.Service
-	Cache   cache.Cache
+	Cache   pnlcache.Cache
 	Logger  *zap.Logger
 }
 
@@ -27,7 +27,7 @@ func RegisterLevelHandler(g *gin.RouterGroup, deps LevelDeps) {
 	h := &Handler{service: deps.Service, logger: deps.Logger}
 	r := g.Group("/level")
 	{
-		r.GET("/", cache.Middleware(deps.Cache, cache.Options{Prefix: "levels", TTL: 15 * time.Minute}), h.GetLevels)
+		r.GET("/", pnlcache.Middleware(deps.Cache, pnlcache.Options{Prefix: "levels", TTL: 15 * time.Minute}), h.GetLevels)
 	}
 }
 
@@ -35,7 +35,7 @@ func (h *Handler) GetLevels(c *gin.Context) {
 
 	levels, err := h.service.GetLevels(c.Request.Context())
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 

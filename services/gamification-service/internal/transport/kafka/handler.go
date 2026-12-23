@@ -8,13 +8,13 @@ import (
 	"errors"
 	"strconv"
 
+	pnlerror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlkafka "github.com/PinLightTeam/pnl-pkg/transport/kafka"
+	pnlconsumer "github.com/PinLightTeam/pnl-pkg/transport/kafka/consumer"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
 	"github.com/segmentio/kafka-go"
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	pkgkafka "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/consumer"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/repository"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/service/achievement"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/service/event"
@@ -64,7 +64,7 @@ func (h *Handler) HandleMessage(ctx context.Context, msg kafka.Message) error {
 	meta, err := extractMeta(msg)
 	if err != nil {
 		h.logger.Warn("cannot extract event meta", zap.Error(err))
-		return consumer.Skip(err)
+		return pnlconsumer.Skip(err)
 	}
 
 	log := h.logger.With(
@@ -75,13 +75,13 @@ func (h *Handler) HandleMessage(ctx context.Context, msg kafka.Message) error {
 
 	// Регистрация заводит прогресс и на этом заканчивается: правила начисления
 	// за неё нет, а достижения считаются по действиям пользователя.
-	if meta.EventType == events.UserRegistered {
+	if meta.EventType == pnlevents.UserRegistered {
 		return h.createProgress(ctx, meta.UserID, log)
 	}
 
 	// Удаление обрабатывается до начисления: иначе счётчик достижений
 	// завёл бы строку удалённому пользователю уже после стирания.
-	if meta.EventType == events.UserDeleted {
+	if meta.EventType == pnlevents.UserDeleted {
 		return h.eraseUser(ctx, meta.UserID, log)
 	}
 
@@ -107,7 +107,7 @@ func (h *Handler) createProgress(ctx context.Context, userID uint, log *zap.Logg
 		// Недоступность БД — сообщение перечитается: без прогресса
 		// пользователь не получит ни уровня, ни начислений.
 		log.Error("failed to create user progress, will retry", zap.Error(err))
-		return consumer.Retryable(err)
+		return pnlconsumer.Retryable(err)
 	}
 
 	log.Info("user progress created")
@@ -119,7 +119,7 @@ func (h *Handler) createProgress(ctx context.Context, userID uint, log *zap.Logg
 func (h *Handler) eraseUser(ctx context.Context, userID uint, log *zap.Logger) error {
 	if err := h.accountRepo.EraseUser(ctx, userID); err != nil {
 		log.Error("failed to erase user data, will retry", zap.Error(err))
-		return consumer.Retryable(err)
+		return pnlconsumer.Retryable(err)
 	}
 
 	log.Info("user data erased")
@@ -133,7 +133,7 @@ func (h *Handler) eraseUser(ctx context.Context, userID uint, log *zap.Logger) e
 // лога: ни то ни другое не должно останавливать партицию, но отсутствие
 // правила не должно выглядеть аварией — иначе реальные сбои утонут в шуме.
 func isExpected(err error) bool {
-	var domainErr apperror.DomainError
+	var domainErr pnlerror.DomainError
 	return errors.As(err, &domainErr) && domainErr.HTTPStatus() < 500
 }
 
@@ -144,7 +144,7 @@ func isExpected(err error) bool {
 // нужных полей.
 func extractMeta(msg kafka.Message) (eventMeta, error) {
 	body := parseBody(msg.Value)
-	headers := pkgkafka.ExtractMeta(msg)
+	headers := pnlkafka.ExtractMeta(msg)
 
 	meta := eventMeta{
 		EventType: firstNonEmpty(body.EventType, headers.EventType),

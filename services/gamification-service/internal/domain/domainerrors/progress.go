@@ -1,9 +1,9 @@
 package domainerrors
 
-import "github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+import pnlerror "github.com/PinLightTeam/pnl-pkg/errors"
 
 var (
 	ErrProgressNotFount = func(userID uint) error {
-		return apperror.NewNotFoundError("user_progress", "user_id", userID)
+		return pnlerror.NewNotFoundError("user_progress", "user_id", userID)
 	}
 )

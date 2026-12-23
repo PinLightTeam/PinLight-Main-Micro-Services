@@ -3,7 +3,7 @@ package achievement
 import (
 	"context"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/model"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/repository"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/service/xp"
@@ -15,10 +15,10 @@ const NearestAchievementsLimit = 5
 type Service interface {
 	CreateAchievement(ctx context.Context, input Input) (*model.Achievement, error)
 	OnEvent(ctx context.Context, userID uint, eventType string)
-	GetAchievements(ctx context.Context, userID uint, params pagination.Params) ([]*model.UserAchievement, int64, error)
+	GetAchievements(ctx context.Context, userID uint, params pnlpagination.Params) ([]*model.UserAchievement, int64, error)
 	GetNearestAchievements(ctx context.Context, userID uint) ([]repository.NearestAchievement, error)
 	GetAchievent(ctx context.Context, achID uint) (*model.Achievement, error)
-	GetAllAchievements(ctx context.Context, params pagination.Params) ([]*model.Achievement, error)
+	GetAllAchievements(ctx context.Context, params pnlpagination.Params) ([]*model.Achievement, error)
 }
 
 type Input struct {
@@ -135,7 +135,7 @@ func (s *service) CreateAchievement(ctx context.Context, input Input) (*model.Ac
 }
 
 // GetAchievements получение ачивок с пагинацией
-func (s *service) GetAchievements(ctx context.Context, userID uint, params pagination.Params) ([]*model.UserAchievement, int64, error) {
+func (s *service) GetAchievements(ctx context.Context, userID uint, params pnlpagination.Params) ([]*model.UserAchievement, int64, error) {
 	params.Defaults()
 	achs, count, err := s.userAchievementRepo.GetUserAchievements(ctx, userID, params)
 	if err != nil {
@@ -161,7 +161,7 @@ func (s *service) GetAchievent(ctx context.Context, achID uint) (*model.Achievem
 	return ach, nil
 }
 
-func (s *service) GetAllAchievements(ctx context.Context, params pagination.Params) ([]*model.Achievement, error) {
+func (s *service) GetAllAchievements(ctx context.Context, params pnlpagination.Params) ([]*model.Achievement, error) {
 	params.Defaults()
 	return s.achievementRepo.List(ctx, params)
 }
