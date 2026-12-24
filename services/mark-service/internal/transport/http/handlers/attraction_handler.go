@@ -4,17 +4,15 @@ import (
 	"net/http"
 	"time"
 
+	pnlerror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlerrorhandler "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlmiddleware "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/paulmach/orb"
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	errorhandler "github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/error"
-	httputils "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/validation"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app/use_cases/attraction"
 )
 
@@ -35,11 +33,11 @@ func InitAttractionHandler(g *gin.RouterGroup, deps AttractionDeps) {
 	}
 	r := g.Group("/attraction")
 	{
-		r.POST("/create", auth.AdminOnly(), h.Create)
+		r.POST("/create", pnlmiddleware.AdminOnly(), h.Create)
 		r.GET("/list", h.ListByCity)
 		r.GET("/:attractionID", h.Get)
-		r.PATCH("/:attractionID", auth.AdminOnly(), h.Update)
-		r.DELETE("/:attractionID", auth.AdminOnly(), h.Delete)
+		r.PATCH("/:attractionID", pnlmiddleware.AdminOnly(), h.Update)
+		r.DELETE("/:attractionID", pnlmiddleware.AdminOnly(), h.Delete)
 	}
 }
 
@@ -73,7 +71,7 @@ func parseAttractionID(c *gin.Context) (uuid.UUID, error) {
 
 	id, err := uuid.Parse(raw)
 	if err != nil {
-		return uuid.Nil, apperror.NewFieldValidationError(
+		return uuid.Nil, pnlerror.NewFieldValidationError(
 			"attractionID",
 			"attractionID must be a uuid",
 			"value_error.uuid",
@@ -86,29 +84,33 @@ func parseAttractionID(c *gin.Context) (uuid.UUID, error) {
 func (h *attractionHandler) ListByCity(c *gin.Context) {
 	var req ListAttractionRequest
 	if err := c.ShouldBindQuery(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlerror.AbortWithBindingError(c, err)
 		return
 	}
 
 	objs, err := h.useCases.ListByCity.Handle(c.Request.Context(), attraction.ListByCityQuery{City: req.City})
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
-	c.JSON(http.StatusOK, httputils.Map(objs, ToAttractionShortResponse))
+	res := make([]AttractionShortResponse, len(objs))
+	for i, obj := range objs {
+		res[i] = ToAttractionShortResponse(obj)
+	}
+	c.JSON(http.StatusOK, res)
 }
 
 func (h *attractionHandler) Get(c *gin.Context) {
 	id, err := parseAttractionID(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	obj, err := h.useCases.Get.Handle(c.Request.Context(), attraction.GetAttractionQuery{ID: id})
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -176,15 +178,23 @@ func toSlideBlockResponse(b attraction.SlideBlockResult) SlideBlockResponse {
 }
 
 func toSlideResponse(s attraction.SlideResult) SlideResponse {
+	blocks := make([]SlideBlockResponse, len(s.Blocks))
+	for i, block := range s.Blocks {
+		blocks[i] = toSlideBlockResponse(block)
+	}
 	return SlideResponse{
 		ID:       s.ID,
 		Position: s.Position,
 		Duration: s.Duration,
-		Blocks:   httputils.Map(s.Blocks, toSlideBlockResponse),
+		Blocks:   blocks,
 	}
 }
 
 func ToAttractionResponse(obj attraction.AttractionResult) AttractionResponse {
+	slides := make([]SlideResponse, len(obj.Slides))
+	for i, slide := range obj.Slides {
+		slides[i] = toSlideResponse(slide)
+	}
 	return AttractionResponse{
 		ID:        obj.ID,
 		Slug:      obj.Slug,
@@ -194,7 +204,7 @@ func ToAttractionResponse(obj attraction.AttractionResult) AttractionResponse {
 		Status:    obj.Status,
 		Longitude: obj.Geom.Lon(),
 		Latitude:  obj.Geom.Lat(),
-		Slides:    httputils.Map(obj.Slides, toSlideResponse),
+		Slides:    slides,
 		CreatedAt: obj.CreatedAt,
 		UpdatedAt: obj.UpdatedAt,
 	}
@@ -203,7 +213,7 @@ func ToAttractionResponse(obj attraction.AttractionResult) AttractionResponse {
 func (h *attractionHandler) Create(c *gin.Context) {
 	var req CreateAttractionRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlerror.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -213,11 +223,11 @@ func (h *attractionHandler) Create(c *gin.Context) {
 		City:     req.City,
 		Category: req.Category,
 		Publish:  req.Publish,
-		Geom:     types.Point{Point: orb.Point{*req.Lon, *req.Lat}},
+		Geom:     pnltypes.Point{Point: orb.Point{*req.Lon, *req.Lat}},
 		Slides:   toSlideCommands(req.Slides),
 	})
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -257,7 +267,7 @@ type UpdateAttractionRequest struct {
 	Slides   *[]CreateSlideRequest `json:"slides" binding:"omitempty,dive"`
 }
 
-var ErrCoordsPairRequired = apperror.NewFieldValidationError(
+var ErrCoordsPairRequired = pnlerror.NewFieldValidationError(
 	"longitude",
 	"longitude and latitude must be passed together",
 	"value_error.missing",
@@ -267,13 +277,13 @@ var ErrCoordsPairRequired = apperror.NewFieldValidationError(
 func (h *attractionHandler) Update(c *gin.Context) {
 	id, err := parseAttractionID(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	var req UpdateAttractionRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlerror.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -286,11 +296,11 @@ func (h *attractionHandler) Update(c *gin.Context) {
 		Status:   req.Status,
 	}
 	if (req.Lon == nil) != (req.Lat == nil) {
-		errorhandler.HandleError(c, ErrCoordsPairRequired, h.logger)
+		pnlerrorhandler.HandleError(c, ErrCoordsPairRequired, h.logger)
 		return
 	}
 	if req.Lon != nil {
-		cmd.Geom = &types.Point{Point: orb.Point{*req.Lon, *req.Lat}}
+		cmd.Geom = &pnltypes.Point{Point: orb.Point{*req.Lon, *req.Lat}}
 	}
 	if req.Slides != nil {
 		slides := toSlideCommands(*req.Slides)
@@ -299,7 +309,7 @@ func (h *attractionHandler) Update(c *gin.Context) {
 
 	obj, err := h.useCases.Update.Handle(c.Request.Context(), cmd)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -309,12 +319,12 @@ func (h *attractionHandler) Update(c *gin.Context) {
 func (h *attractionHandler) Delete(c *gin.Context) {
 	id, err := parseAttractionID(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	if err := h.useCases.Delete.Handle(c.Request.Context(), attraction.DeleteAttractionCommand{ID: id}); err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 

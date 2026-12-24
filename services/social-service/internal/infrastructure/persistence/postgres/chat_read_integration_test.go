@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/txmanager"
+	pnltxmanager "github.com/PinLightTeam/pnl-pkg/infrastructure/database/txmanager"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/chat"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/chat/message"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/chat/services"
@@ -59,7 +59,7 @@ func TestIntegrationMessageInsertJoinsTransaction(t *testing.T) {
 	c, err := e.chats.OpenDirectChat(ctx, services.ChatCreateParams{UserID: u[0], PeerID: u[1]})
 	require.NoError(t, err)
 
-	txm := txmanager.NewTxManager(e.db)
+	txm := pnltxmanager.NewTxManager(e.db)
 	repo := NewMessageRepository(e.db, zap.NewNop())
 	errRollback := errors.New("rollback")
 

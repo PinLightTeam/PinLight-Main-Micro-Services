@@ -5,9 +5,9 @@ import (
 	"math/rand/v2"
 	"testing"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/dbtest"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/txmanager"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnldbtest "github.com/PinLightTeam/pnl-pkg/infrastructure/database"
+	pnltxmanager "github.com/PinLightTeam/pnl-pkg/infrastructure/database/txmanager"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/chat"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/chat/message"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/chat/services"
@@ -32,11 +32,11 @@ type chatEnv struct {
 
 func newChatEnv(t *testing.T) *chatEnv {
 	t.Helper()
-	db := dbtest.Open(t, "rtm_social")
+	db := pnldbtest.Open(t, "rtm_social")
 	require.NoError(t, db.AutoMigrate(&model.BlockedUser{}, &chat.Chat{}, &chat.ChatParticipant{}, &message.Message{}))
 
 	log := zap.NewNop()
-	txm := txmanager.NewTxManager(db)
+	txm := pnltxmanager.NewTxManager(db)
 	chatRepo := NewChatRepository(db, log)
 	partRepo := NewChatParticipantRepository(db, log)
 	blocked := NewPgBlockedUserRepository(db, log)
@@ -218,12 +218,12 @@ func TestIntegrationDeleteGroup(t *testing.T) {
 func TestIntegrationDeleteMissingChat(t *testing.T) {
 	e := newChatEnv(t)
 	_, err := e.chats.Delete(context.Background(), 4_000_000_000, 1, false)
-	var notFound *apperror.NotFoundError
+	var notFound *pnlapperror.NotFoundError
 	assert.ErrorAs(t, err, &notFound)
 }
 
 func assertForbidden(t *testing.T, err error, msg string) {
 	t.Helper()
-	var forbidden *apperror.ForbiddenError
+	var forbidden *pnlapperror.ForbiddenError
 	assert.ErrorAs(t, err, &forbidden, msg)
 }

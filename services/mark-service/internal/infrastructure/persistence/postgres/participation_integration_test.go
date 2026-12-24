@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	pnldb "github.com/PinLightTeam/pnl-pkg/infrastructure/database"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/paulmach/orb"
@@ -12,15 +14,13 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/dbtest"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark/category"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/participation"
 )
 
 func TestIntegrationParticipationSchema(t *testing.T) {
-	db := dbtest.Open(t, "rtm_marks")
+	db := pnldb.Open(t, "rtm_marks")
 	require.NoError(t, db.AutoMigrate(&mark.Mark{}, &category.Category{},
 		&participation.Participation{}, &participation.Participant{}))
 
@@ -37,7 +37,7 @@ func TestIntegrationParticipationSchema(t *testing.T) {
 		m := &mark.Mark{
 			MarkName: "participation schema test", UserID: owner, UserName: "test",
 			CategoryID: cat.ID, Kind: kind, StartAt: now, EndAt: now.Add(time.Hour),
-			Geom: types.Point{Point: orb.Point{37.6, 55.7}}, Geohash: "ucfv0",
+			Geom: pnltypes.Point{Point: orb.Point{37.6, 55.7}}, Geohash: "ucfv0",
 		}
 		require.NoError(t, tx.Create(m).Error)
 		return m

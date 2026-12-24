@@ -6,8 +6,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
+	pnlauth "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
+	pnlmiddleware "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/system"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/app"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/transport/http/handlers"
 )
@@ -21,9 +21,9 @@ import (
 const queueStallThreshold = 15 * time.Minute
 
 func RegisterRoutes(g *gin.Engine, di *app.Container) {
-	g.Use(middleware.TraceMiddleware())
+	g.Use(pnlmiddleware.TraceMiddleware())
 
-	api := g.Group("/api/v2", auth.NotBanned())
+	api := g.Group("/api/v2", pnlauth.NotBanned())
 
 	handlers.NewEmailHandler(api, handlers.EmailHandlerDeps{
 		Emails:  di.Emails,

@@ -4,11 +4,11 @@ import (
 	"context"
 	"time"
 
+	pnls3 "github.com/PinLightTeam/pnl-pkg/media/s3"
+	pnlimagevalidator "github.com/PinLightTeam/pnl-pkg/media/validator"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/mediavalidator"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/storage"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/domainerrors"
 )
 
@@ -52,16 +52,16 @@ func (s *Service) validateLimit(ctx context.Context, userID int) error {
 // создавалась с частичным набором фото и отвечала 200 OK. Валидация файлов
 // отработала выше, поэтому ошибка здесь — сбой инфраструктуры, а не проблема
 // конкретного файла.
-func (s *Service) uploadPhotos(ctx context.Context, photos []mediavalidator.PhotoInput) (types.Photos, error) {
+func (s *Service) uploadPhotos(ctx context.Context, photos []pnlimagevalidator.PhotoInput) (pnltypes.Photos, error) {
 	// Подготовка файлов для загрузки
-	fileUploads := make([]storage.FileUpload, 0, len(photos))
+	fileUploads := make([]pnls3.FileUpload, 0, len(photos))
 
 	for _, photo := range photos {
-		fileUploads = append(fileUploads, storage.FileUpload{
+		fileUploads = append(fileUploads, pnls3.FileUpload{
 			Data: photo.Data,
-			Options: storage.UploadOptions{
+			Options: pnls3.UploadOptions{
 				FileName: photo.FileName,
-				Category: storage.CategoryMarkPhoto,
+				Category: pnls3.CategoryMarkPhoto,
 				MaxSize:  5 * 1024 * 1024, // 5MB
 				Optimize: false,           // Отключаем оптимизацию для ускорения
 			},

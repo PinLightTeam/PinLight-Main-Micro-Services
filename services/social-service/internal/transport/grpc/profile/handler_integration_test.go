@@ -5,8 +5,8 @@ import (
 	"math/rand/v2"
 	"testing"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/dbtest"
-	pb "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/profile"
+	pnldbtest "github.com/PinLightTeam/pnl-pkg/infrastructure/database"
+	pnlpb "github.com/PinLightTeam/pnl-proto/pkg/pb/profile"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/model"
 	domain "github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/service/profile"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/infrastructure/persistence/postgres"
@@ -25,7 +25,7 @@ func (p *profilePublisher) PublishProfileUpdated(context.Context, *model.Profile
 }
 
 func TestIntegrationUpdateUserProfile(t *testing.T) {
-	db := dbtest.Open(t, "rtm_social")
+	db := pnldbtest.Open(t, "rtm_social")
 	tx := db.Begin()
 	require.NoError(t, tx.Error)
 	t.Cleanup(func() { require.NoError(t, tx.Rollback().Error) })
@@ -35,7 +35,7 @@ func TestIntegrationUpdateUserProfile(t *testing.T) {
 	publisher := &profilePublisher{}
 	svc := domain.NewProfileService(postgres.NewPgProfileRepository(tx, zap.NewNop()), nil, nil, nil, publisher, zap.NewNop())
 	handler := NewHandler(svc, zap.NewNop())
-	req := &pb.AdminUpdateProfileRequest{Id: uint64(id), Username: "after", Tag: tag}
+	req := &pnlpb.AdminUpdateProfileRequest{Id: uint64(id), Username: "after", Tag: tag}
 	resp, err := handler.UpdateUserProfile(context.Background(), req)
 	require.NoError(t, err)
 	require.Equal(t, "after", resp.GetUsername())

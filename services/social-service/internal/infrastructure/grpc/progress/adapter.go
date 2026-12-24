@@ -4,16 +4,16 @@ import (
 	"context"
 	"errors"
 
-	pkgprogress "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/progress"
+	pnlpkgprogress "github.com/PinLightTeam/pnl-pkg/grpcclients/progress"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/domainerrors"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/model"
 )
 
 type Adapter struct {
-	client *pkgprogress.Client
+	client *pnlpkgprogress.Client
 }
 
-func NewAdapter(client *pkgprogress.Client) *Adapter {
+func NewAdapter(client *pnlpkgprogress.Client) *Adapter {
 	return &Adapter{
 		client: client,
 	}
@@ -28,13 +28,13 @@ func (a *Adapter) GetUserProgress(ctx context.Context, userID uint) (*model.Prog
 }
 
 func mapError(err error) error {
-	if errors.Is(err, pkgprogress.ErrUnavailable) {
+	if errors.Is(err, pnlpkgprogress.ErrUnavailable) {
 		return domainerrors.ProgressServiceUnavailable(err)
 	}
 	return err
 }
 
-func toProgress(p *pkgprogress.UserExpProgress) *model.Progress {
+func toProgress(p *pnlpkgprogress.UserExpProgress) *model.Progress {
 	return &model.Progress{
 		CurrentLevel:     p.CurrentLevel,
 		CurrentLevelName: p.CurrentLevelName,

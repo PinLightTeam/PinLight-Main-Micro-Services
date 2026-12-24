@@ -6,8 +6,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	pb "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/profile"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlpb "github.com/PinLightTeam/pnl-proto/pkg/pb/profile"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/model"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/service/profile"
 	"go.uber.org/zap"
@@ -16,7 +16,7 @@ import (
 )
 
 type Handler struct {
-	pb.UnimplementedProfileServiceServer
+	pnlpb.UnimplementedProfileServiceServer
 
 	service *profile.Service
 	logger  *zap.Logger
@@ -29,10 +29,10 @@ func NewHandler(service *profile.Service, logger *zap.Logger) *Handler {
 	}
 }
 
-func (h *Handler) GetUserProfileByID(ctx context.Context, req *pb.ProfileRequest) (*pb.ProfileResponse, error) {
+func (h *Handler) GetUserProfileByID(ctx context.Context, req *pnlpb.ProfileRequest) (*pnlpb.ProfileResponse, error) {
 	p, err := h.service.GetProfile(ctx, uint(req.GetId()))
 	if err != nil {
-		var notFound *apperror.NotFoundError
+		var notFound *pnlapperror.NotFoundError
 		if errors.As(err, &notFound) {
 			return nil, status.Errorf(codes.NotFound, "profile %d not found", req.GetId())
 		}
@@ -42,7 +42,7 @@ func (h *Handler) GetUserProfileByID(ctx context.Context, req *pb.ProfileRequest
 	return toResponse(p), nil
 }
 
-func (h *Handler) GetUserProfileByIDs(ctx context.Context, req *pb.MultipleProfileRequest) (*pb.MultipleProfileResponse, error) {
+func (h *Handler) GetUserProfileByIDs(ctx context.Context, req *pnlpb.MultipleProfileRequest) (*pnlpb.MultipleProfileResponse, error) {
 	ids := make([]uint, 0, len(req.GetIds()))
 	for _, r := range req.GetIds() {
 		ids = append(ids, uint(r.GetId()))
@@ -54,29 +54,29 @@ func (h *Handler) GetUserProfileByIDs(ctx context.Context, req *pb.MultipleProfi
 		return nil, status.Error(codes.Internal, "internal error")
 	}
 
-	out := make([]*pb.ProfileResponse, 0, len(profiles))
+	out := make([]*pnlpb.ProfileResponse, 0, len(profiles))
 	for _, p := range profiles {
 		out = append(out, toResponse(p))
 	}
-	return &pb.MultipleProfileResponse{Profiles: out}, nil
+	return &pnlpb.MultipleProfileResponse{Profiles: out}, nil
 }
 
-func (h *Handler) UpdateUserProfile(ctx context.Context, req *pb.AdminUpdateProfileRequest) (*pb.ProfileResponse, error) {
+func (h *Handler) UpdateUserProfile(ctx context.Context, req *pnlpb.AdminUpdateProfileRequest) (*pnlpb.ProfileResponse, error) {
 	name, tag := strings.TrimSpace(req.GetUsername()), strings.TrimSpace(req.GetTag())
 	if req.GetId() == 0 || name == "" || utf8.RuneCountInString(name) > 64 || tag == "" || utf8.RuneCountInString(tag) > 64 {
 		return nil, status.Error(codes.InvalidArgument, "invalid profile data")
 	}
 	p, err := h.service.UpdateProfile(ctx, profile.UpdateProfileInput{UserID: uint(req.GetId()), Username: &name, Tag: &tag})
 	if err != nil {
-		var notFound *apperror.NotFoundError
+		var notFound *pnlapperror.NotFoundError
 		if errors.As(err, &notFound) {
 			return nil, status.Error(codes.NotFound, err.Error())
 		}
-		var conflict *apperror.ConflictError
+		var conflict *pnlapperror.ConflictError
 		if errors.As(err, &conflict) {
 			return nil, status.Error(codes.AlreadyExists, err.Error())
 		}
-		var domainErr apperror.DomainError
+		var domainErr pnlapperror.DomainError
 		if errors.As(err, &domainErr) && domainErr.HTTPStatus() == 422 {
 			return nil, status.Error(codes.InvalidArgument, err.Error())
 		}
@@ -86,8 +86,8 @@ func (h *Handler) UpdateUserProfile(ctx context.Context, req *pb.AdminUpdateProf
 	return toResponse(p), nil
 }
 
-func toResponse(p *model.Profile) *pb.ProfileResponse {
-	return &pb.ProfileResponse{
+func toResponse(p *model.Profile) *pnlpb.ProfileResponse {
+	return &pnlpb.ProfileResponse{
 		Id:       uint64(p.UserID),
 		Username: p.Username,
 		Tag:      p.Tag,

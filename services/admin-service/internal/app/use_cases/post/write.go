@@ -7,7 +7,7 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/post"
 )
 
@@ -77,7 +77,7 @@ func (h *CreateHandler) Handle(ctx context.Context, params post.CreateParams) (*
 		if err := h.repo.Create(ctx, p); err != nil {
 			return err
 		}
-		return h.events.Enqueue(ctx, events.PostCreated, p)
+		return h.events.Enqueue(ctx, pnlevents.PostCreated, p)
 	})
 	if err != nil {
 		return nil, err
@@ -143,7 +143,7 @@ func (h *UpdateHandler) Handle(ctx context.Context, params post.UpdateParams) (*
 			return err
 		}
 		result = p
-		return h.events.Enqueue(ctx, events.PostUpdated, p)
+		return h.events.Enqueue(ctx, pnlevents.PostUpdated, p)
 	})
 	if err != nil {
 		return nil, err
@@ -245,11 +245,11 @@ func (h *PublishHandler) Handle(ctx context.Context, params post.PublishParams) 
 		}
 
 		now := time.Now().UTC()
-		eventType := events.PostPublished
+		eventType := pnlevents.PostPublished
 		if params.ScheduledAt != nil {
 			// Расписание — правка поста, а не публикация: боту знать о нём
 			// незачем, post.published придёт, когда подойдёт время.
-			eventType = events.PostUpdated
+			eventType = pnlevents.PostUpdated
 			err = p.Schedule(params.By, params.ScheduledAt.UTC(), now)
 		} else {
 			err = p.Publish(params.By, now)
@@ -306,7 +306,7 @@ func (h *UnscheduleHandler) Handle(ctx context.Context, params post.VersionedPar
 			return err
 		}
 		result = p
-		return h.events.Enqueue(ctx, events.PostUpdated, p)
+		return h.events.Enqueue(ctx, pnlevents.PostUpdated, p)
 	})
 	if err != nil {
 		return nil, err
@@ -346,7 +346,7 @@ func (h *DeleteHandler) Handle(ctx context.Context, params post.VersionedParams)
 		// по версии последней правке, если события придут не по порядку.
 		p.Version++
 		p.UpdatedAt = time.Now().UTC()
-		return h.events.Enqueue(ctx, events.PostDeleted, p)
+		return h.events.Enqueue(ctx, pnlevents.PostDeleted, p)
 	})
 }
 
@@ -385,14 +385,14 @@ func (h *PublishDueHandler) Handle(ctx context.Context) (int, error) {
 				by = *p.ScheduledBy
 			}
 
-			eventType := events.PostPublished
+			eventType := pnlevents.PostPublished
 			if err := p.Publish(by, now); err != nil {
 				h.logger.Warn("scheduled post rejected, back to drafts",
 					zap.Uint("post_id", p.ID), zap.Error(err))
 				if err := p.Unschedule(); err != nil {
 					return err
 				}
-				eventType = events.PostUpdated
+				eventType = pnlevents.PostUpdated
 			}
 
 			p.UpdatedAt = now

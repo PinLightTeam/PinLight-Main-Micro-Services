@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
 )
 
 // KindTelegram — ключ записи бота в таблице интеграций.
@@ -61,22 +61,22 @@ func Apply(current *Telegram, p TelegramParams, by Actor, now time.Time) (*Teleg
 		}
 	}
 
-	var errs []apperror.DomainError
+	var errs []pnlapperror.DomainError
 	switch {
 	case next.Token == "":
-		errs = append(errs, apperror.NewRequiredError("token"))
+		errs = append(errs, pnlapperror.NewRequiredError("token"))
 	case !tokenPattern.MatchString(next.Token):
 		// Значение в ошибку не попадает: это секрет.
-		errs = append(errs, apperror.NewInvalidFormatError("token", "<bot id>:<secret> from @BotFather", nil))
+		errs = append(errs, pnlapperror.NewInvalidFormatError("token", "<bot id>:<secret> from @BotFather", nil))
 	}
 	switch {
 	case next.ChannelID == "":
-		errs = append(errs, apperror.NewRequiredError("channelId"))
+		errs = append(errs, pnlapperror.NewRequiredError("channelId"))
 	case !channelIDPattern.MatchString(next.ChannelID) && !channelUsernamePattern.MatchString(next.ChannelID):
-		errs = append(errs, apperror.NewInvalidFormatError("channelId", "-100<digits> or @channel", next.ChannelID))
+		errs = append(errs, pnlapperror.NewInvalidFormatError("channelId", "-100<digits> or @channel", next.ChannelID))
 	}
 	if len(errs) > 0 {
-		return nil, apperror.NewMultipleErrors(errs...)
+		return nil, pnlapperror.NewMultipleErrors(errs...)
 	}
 
 	next.UpdatedAt = now
@@ -102,11 +102,11 @@ func (t Telegram) BotID() string {
 
 var (
 	ErrNotConfigured = func() error {
-		return apperror.NewNotFoundError("integration", "kind", KindTelegram)
+		return pnlapperror.NewNotFoundError("integration", "kind", KindTelegram)
 	}
 	// ErrEncryptionUnavailable — ключ шифрования не задан: сохранить
 	// токен открытым текстом сервис не станет.
 	ErrEncryptionUnavailable = func(cause error) error {
-		return apperror.NewServiceUnavailableError("integration encryption", cause)
+		return pnlapperror.NewServiceUnavailableError("integration encryption", cause)
 	}
 )

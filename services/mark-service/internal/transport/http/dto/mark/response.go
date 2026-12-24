@@ -3,7 +3,7 @@ package mark
 import (
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app/use_cases/mark_action"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/transport/http/dto/category"
 )
@@ -15,7 +15,7 @@ type Coordinates struct {
 	Coordinates [2]float64 `json:"coordinates"`
 }
 
-func NewFromPoint(data types.Point) *Coordinates {
+func NewFromPoint(data pnltypes.Point) *Coordinates {
 	return &Coordinates{
 		Type: data.GeoJSONType(),
 		Coordinates: [2]float64{

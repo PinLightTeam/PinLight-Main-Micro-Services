@@ -6,7 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
+	pnlauth "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/permission"
 )
 
@@ -38,7 +38,7 @@ type PermissionsResponse struct {
 // listPermissions отдаёт коды в порядке permission.All: он сгруппирован
 // по разделам, и панель показывает их в том же порядке.
 func listPermissions(c *gin.Context) {
-	granted := auth.GetPermissions(c)
+	granted := pnlauth.GetPermissions(c)
 	_, wildcard := granted["*"]
 
 	items := make([]PermissionResponse, 0, len(permission.All))

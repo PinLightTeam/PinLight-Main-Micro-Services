@@ -1,19 +1,18 @@
 package personal
 
 import (
+	pnldbtx "github.com/PinLightTeam/pnl-pkg/infrastructure/database/txmanager"
 	"go.uber.org/zap"
-
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/txmanager"
 )
 
 type GroupService struct {
 	repo         GroupRepository
 	revisionRepo RevisionRepository
-	tx           txmanager.TxManager
+	tx           pnldbtx.TxManager
 	logger       *zap.Logger
 }
 
-func NewGroupService(repo GroupRepository, revisionRepo RevisionRepository, tx txmanager.TxManager, logger *zap.Logger) *GroupService {
+func NewGroupService(repo GroupRepository, revisionRepo RevisionRepository, tx pnldbtx.TxManager, logger *zap.Logger) *GroupService {
 	return &GroupService{
 		repo:         repo,
 		revisionRepo: revisionRepo,

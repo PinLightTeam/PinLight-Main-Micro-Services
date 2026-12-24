@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/mediavalidator"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/storage"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
+	pnls3 "github.com/PinLightTeam/pnl-pkg/media/s3"
+	pnlimagevalidator "github.com/PinLightTeam/pnl-pkg/media/validator"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -20,12 +20,12 @@ import (
 //   - удаление фото из метки больше НЕ трогает байты в хранилище
 //   - опции загрузки соответствуют горячему пути (Optimize отключён)
 
-func newTestService(store storage.Storage) *Service {
+func newTestService(store pnls3.Storage) *Service {
 	return newServiceWith(nil, nil, store)
 }
 
-func photoInput(name string) mediavalidator.PhotoInput {
-	return mediavalidator.PhotoInput{
+func photoInput(name string) pnlimagevalidator.PhotoInput {
+	return pnlimagevalidator.PhotoInput{
 		Data:     []byte("байты " + name),
 		FileName: name,
 	}
@@ -38,7 +38,7 @@ func TestUploadPhotos(t *testing.T) {
 		store := &fakeStorage{}
 		s := newTestService(store)
 
-		input := []mediavalidator.PhotoInput{photoInput("a.jpg"), photoInput("b.png")}
+		input := []pnlimagevalidator.PhotoInput{photoInput("a.jpg"), photoInput("b.png")}
 
 		photos, err := s.uploadPhotos(ctx, input)
 		require.NoError(t, err)
@@ -51,7 +51,7 @@ func TestUploadPhotos(t *testing.T) {
 		for i, want := range input {
 			assert.Equal(t, want.Data, files[i].Data, "позиция %d: байты переданы как есть", i)
 			assert.Equal(t, want.FileName, files[i].Options.FileName)
-			assert.Equal(t, storage.CategoryMarkPhoto, files[i].Options.Category)
+			assert.Equal(t, pnls3.CategoryMarkPhoto, files[i].Options.Category)
 			assert.Equal(t, int64(5*1024*1024), files[i].Options.MaxSize)
 			assert.False(t, files[i].Options.Optimize,
 				"горячий путь: оптимизация отключена намеренно, до 10 фото за запрос")
@@ -62,7 +62,7 @@ func TestUploadPhotos(t *testing.T) {
 		store := &fakeStorage{}
 		s := newTestService(store)
 
-		photos, err := s.uploadPhotos(ctx, []mediavalidator.PhotoInput{
+		photos, err := s.uploadPhotos(ctx, []pnlimagevalidator.PhotoInput{
 			photoInput("первая.jpg"),
 			photoInput("вторая.jpg"),
 			photoInput("третья.jpg"),
@@ -82,7 +82,7 @@ func TestUploadPhotos(t *testing.T) {
 		store := &fakeStorage{err: wantErr}
 		s := newTestService(store)
 
-		photos, err := s.uploadPhotos(ctx, []mediavalidator.PhotoInput{photoInput("a.jpg")})
+		photos, err := s.uploadPhotos(ctx, []pnlimagevalidator.PhotoInput{photoInput("a.jpg")})
 		require.Error(t, err)
 		assert.Nil(t, photos, "частичный результат отдавать нельзя")
 		assert.ErrorIs(t, err, wantErr)
@@ -101,7 +101,7 @@ func TestUploadPhotos(t *testing.T) {
 func TestUpdatePhotos(t *testing.T) {
 	ctx := context.Background()
 
-	existing := types.Photos{
+	existing := pnltypes.Photos{
 		{URL: "https://example.test/files/v1/aa/bb/one.jpg", StorageKey: "v1/aa/bb/one.jpg"},
 		{URL: "https://example.test/files/v1/cc/dd/two.jpg", StorageKey: "v1/cc/dd/two.jpg"},
 		{URL: "https://example.test/files/v1/ee/ff/three.jpg", StorageKey: "v1/ee/ff/three.jpg"},
@@ -155,7 +155,7 @@ func TestUpdatePhotos(t *testing.T) {
 		s := newTestService(store)
 
 		result, err := s.updatePhotos(ctx, existing,
-			[]mediavalidator.PhotoInput{photoInput("новая.jpg")},
+			[]pnlimagevalidator.PhotoInput{photoInput("новая.jpg")},
 			[]string{existing[0].URL},
 			maxPhotosPerMark,
 		)
@@ -171,7 +171,7 @@ func TestUpdatePhotos(t *testing.T) {
 		store := &fakeStorage{}
 		s := newTestService(store)
 
-		newOnes := make([]mediavalidator.PhotoInput, 3)
+		newOnes := make([]pnlimagevalidator.PhotoInput, 3)
 		for i := range newOnes {
 			newOnes[i] = photoInput("новая.jpg")
 		}
@@ -187,7 +187,7 @@ func TestUpdatePhotos(t *testing.T) {
 		s := newTestService(store)
 
 		result, err := s.updatePhotos(ctx, existing,
-			[]mediavalidator.PhotoInput{photoInput("новая.jpg")}, nil, 0)
+			[]pnlimagevalidator.PhotoInput{photoInput("новая.jpg")}, nil, 0)
 		require.NoError(t, err)
 		assert.Len(t, result, 4)
 	})
@@ -198,7 +198,7 @@ func TestUpdatePhotos(t *testing.T) {
 		s := newTestService(store)
 
 		result, err := s.updatePhotos(ctx, existing,
-			[]mediavalidator.PhotoInput{photoInput("новая.jpg")}, nil, maxPhotosPerMark)
+			[]pnlimagevalidator.PhotoInput{photoInput("новая.jpg")}, nil, maxPhotosPerMark)
 		require.Error(t, err)
 		assert.Nil(t, result)
 		assert.ErrorIs(t, err, wantErr, "исходная причина должна сохраниться в цепочке")

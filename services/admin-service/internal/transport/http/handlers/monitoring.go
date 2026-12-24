@@ -12,7 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
+	pnlauth "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/permission"
 )
 
@@ -52,7 +52,7 @@ func NewMonitoringHandler(g *gin.RouterGroup, deps MonitoringHandlerDeps) {
 		logger:     deps.Logger,
 	}
 
-	r := g.Group("/monitoring", auth.RequirePermission(permission.MonitoringRead))
+	r := g.Group("/monitoring", pnlauth.RequirePermission(permission.MonitoringRead))
 
 	if h.prometheus != "" {
 		p := r.Group("/prometheus/api/v1")

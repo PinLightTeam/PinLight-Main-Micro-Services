@@ -3,11 +3,11 @@ package attraction_admin
 import (
 	"context"
 
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"github.com/google/uuid"
 	"github.com/paulmach/orb"
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/attraction"
 )
 
@@ -160,8 +160,8 @@ func (h *DeleteHandler) Handle(ctx context.Context, id uuid.UUID) error {
 // point собирает точку из широты и долготы. Порядок внутри — [долгота,
 // широта], по соглашению GeoJSON и PostGIS; перепутать его здесь значит
 // отправить объект в другую часть света.
-func point(lat, lon float64) types.Point {
-	return types.Point{Point: orb.Point{lon, lat}}
+func point(lat, lon float64) pnltypes.Point {
+	return pnltypes.Point{Point: orb.Point{lon, lat}}
 }
 
 func toSlideParams(inputs []SlideInput) []attraction.CreateSlideParams {

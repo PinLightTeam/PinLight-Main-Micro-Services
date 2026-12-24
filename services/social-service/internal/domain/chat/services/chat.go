@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/txmanager"
+	pnltxmanager "github.com/PinLightTeam/pnl-pkg/infrastructure/database/txmanager"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/chat"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/repository"
 	"go.uber.org/zap"
@@ -14,7 +14,7 @@ type ChatService struct {
 	chatRepo    chat.Repository
 	partRepo    chat.ParticipantRepository
 	blockedRepo repository.BlockedUserRepository
-	txm         *txmanager.TxManager
+	txm         *pnltxmanager.TxManager
 	logger      *zap.Logger
 }
 
@@ -39,7 +39,7 @@ func (g *GroupChatCreateParams) getTitle() string {
 // minGroupMembers — минимальное итоговое число участников группы (owner + peers).
 const minGroupMembers = 3
 
-func NewChatService(chatRepo chat.Repository, partRepo chat.ParticipantRepository, blockedRepo repository.BlockedUserRepository, txm *txmanager.TxManager, logger *zap.Logger) *ChatService {
+func NewChatService(chatRepo chat.Repository, partRepo chat.ParticipantRepository, blockedRepo repository.BlockedUserRepository, txm *pnltxmanager.TxManager, logger *zap.Logger) *ChatService {
 	return &ChatService{
 		chatRepo:    chatRepo,
 		partRepo:    partRepo,

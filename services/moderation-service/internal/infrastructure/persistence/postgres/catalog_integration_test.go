@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/moderation-service/internal/domain/cases"
 	"github.com/stretchr/testify/require"
 )
@@ -43,7 +43,7 @@ func TestIntegrationReasonCRUDPreservesHistory(t *testing.T) {
 	require.Error(t, r.Report(ctx, queueItem(42), cases.ReportInput{ClientIP: "192.0.2.3", ReasonID: reason.ID}))
 	var item cases.QueueItem
 	require.NoError(t, db.Where("entity_id = ?", 42).First(&item).Error)
-	history, err := r.ListReports(ctx, item.ID, pagination.Params{Page: 1, PageSize: 20})
+	history, err := r.ListReports(ctx, item.ID, pnlpagination.Params{Page: 1, PageSize: 20})
 	require.NoError(t, err)
 	require.Equal(t, int64(2), history.Total)
 	require.Equal(t, "Новое название", history.Items[0].Reason.Title)
@@ -73,7 +73,7 @@ func TestIntegrationTemplateCRUDDoesNotChangeDecisions(t *testing.T) {
 	_, err = r.UpdateVerdictTemplate(ctx, item.ID, "Нет", "Нет")
 	assertCatalogNotFound(t, err)
 	assertCatalogNotFound(t, r.DeleteVerdictTemplate(ctx, item.ID))
-	page, err := r.ListVerdictTemplates(ctx, pagination.Params{Page: 1, PageSize: 20})
+	page, err := r.ListVerdictTemplates(ctx, pnlpagination.Params{Page: 1, PageSize: 20})
 	require.NoError(t, err)
 	require.Zero(t, page.Total)
 	require.Empty(t, page.Items)
@@ -83,7 +83,7 @@ func TestIntegrationTemplateCRUDDoesNotChangeDecisions(t *testing.T) {
 
 func assertCatalogNotFound(t *testing.T, err error) {
 	t.Helper()
-	var domain apperror.DomainError
+	var domain pnlapperror.DomainError
 	require.ErrorAs(t, err, &domain)
 	require.Equal(t, 404, domain.HTTPStatus())
 }

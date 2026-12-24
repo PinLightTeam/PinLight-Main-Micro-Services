@@ -3,18 +3,18 @@ package mark_action
 import (
 	"context"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark"
 	"go.uber.org/zap"
 )
 
 type UserMarkGetter interface {
-	GetUserMarks(ctx context.Context, userID uint, params pagination.Params) ([]*mark.Mark, int64, error)
+	GetUserMarks(ctx context.Context, userID uint, params pnlpagination.Params) ([]*mark.Mark, int64, error)
 }
 
 type UserMarkGetterCommand struct {
 	UserID uint
-	Params pagination.Params
+	Params pnlpagination.Params
 }
 
 func (c *UserMarkGetterCommand) Validate() error {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/txmanager"
+	pnltxmanager "github.com/PinLightTeam/pnl-pkg/infrastructure/database/txmanager"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/chat/message"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
@@ -28,7 +28,7 @@ func NewMessageRepository(db *gorm.DB, log *zap.Logger) message.Repository {
 
 // dbCtx возвращает транзакцию из контекста либо собственный пул.
 func (r *MessageRepository) dbCtx(ctx context.Context) *gorm.DB {
-	return txmanager.DBFromCtx(ctx, r.db)
+	return pnltxmanager.DBFromCtx(ctx, r.db)
 }
 
 func (r *MessageRepository) Create(ctx context.Context, obj *message.Message) error {

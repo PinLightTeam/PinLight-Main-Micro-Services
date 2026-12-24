@@ -8,11 +8,11 @@ package handlers
 import (
 	nethttp "net/http"
 
-	helper "github.com/RealTimeMap/RealTimeMap-backend/pkg/helpers/context"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http/middleware"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/validation"
+	pnlvalidation "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
+	pnlhttperror "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlauth "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
+	pnlhelper "github.com/PinLightTeam/pnl-pkg/transport/http/requestctx"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/domain/email"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/domain/key"
 	smtpmiddleware "github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/transport/http/middleware"
@@ -47,7 +47,7 @@ func NewEmailHandler(g *gin.RouterGroup, deps EmailHandlerDeps) {
 		logger:  deps.Logger,
 	}
 
-	a := g.Group("/emails/admin", auth.AdminOnly())
+	a := g.Group("/emails/admin", pnlauth.AdminOnly())
 	{
 		a.POST("", h.Send)
 		a.GET("", h.List)
@@ -69,7 +69,7 @@ func NewEmailHandler(g *gin.RouterGroup, deps EmailHandlerDeps) {
 func (h *EmailHandler) Send(c *gin.Context) {
 	var req SendEmailRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -81,10 +81,10 @@ func (h *EmailHandler) Send(c *gin.Context) {
 		Priority:        req.Priority,
 		ScheduledAt:     req.ScheduledAt,
 		IdempotencyKey:  req.IdempotencyKey,
-		TraceID:         helper.GetTraceID(c),
+		TraceID:         pnlhelper.GetTraceID(c),
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -105,7 +105,7 @@ func (h *EmailHandler) Get(c *gin.Context) {
 
 	found, err := h.emails.GetByID(c.Request.Context(), id)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -116,10 +116,10 @@ func (h *EmailHandler) Get(c *gin.Context) {
 func (h *EmailHandler) List(c *gin.Context) {
 	var req ListEmailsRequest
 	if err := c.ShouldBindQuery(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
-	req.Params.ApplyDefaults(pagination.DefaultConfig)
+	req.Params.ApplyDefaults(pnlpagination.DefaultConfig)
 
 	filter := email.Filter{
 		From:   req.From,
@@ -137,7 +137,7 @@ func (h *EmailHandler) List(c *gin.Context) {
 
 	items, total, err := h.emails.List(c.Request.Context(), filter)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -158,7 +158,7 @@ func (h *EmailHandler) Events(c *gin.Context) {
 
 	list, err := h.events.ListByEmailID(c.Request.Context(), id)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 

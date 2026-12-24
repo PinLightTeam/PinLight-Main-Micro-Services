@@ -3,9 +3,9 @@ package handlers
 import (
 	"net/http"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http/middleware"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/validation"
+	pnlvalidation "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlhttperror "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlauth "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/domain/key"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -30,14 +30,14 @@ func NewApiKeyHandler(g *gin.RouterGroup, deps ApiKeyDeps) {
 
 	r := g.Group("/keys")
 	{
-		r.POST("/create", auth.AdminOnly(), h.Create)
+		r.POST("/create", pnlauth.AdminOnly(), h.Create)
 	}
 }
 
 func (h *ApiKeyHandler) Create(c *gin.Context) {
 	var req ApiKeyCreateRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 	token, err := h.service.CreateToken(c.Request.Context(), key.CreateKeyParams{
@@ -45,7 +45,7 @@ func (h *ApiKeyHandler) Create(c *gin.Context) {
 		ExpiresAt: req.ExpiresAt,
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, ApiKeyResponse{ApiKey: token})

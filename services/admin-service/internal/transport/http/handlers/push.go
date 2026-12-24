@@ -6,10 +6,10 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
-	ctxhelper "github.com/RealTimeMap/RealTimeMap-backend/pkg/helpers/context"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http/middleware"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/validation"
+	pnlvalidation "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlhttperror "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlauth "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
+	pnlctxhelper "github.com/PinLightTeam/pnl-pkg/transport/http/requestctx"
 	pushcases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/push"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/push"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/permission"
@@ -34,7 +34,7 @@ type PushHandler struct {
 func NewPushHandler(g *gin.RouterGroup, deps PushHandlerDeps) {
 	h := &PushHandler{useCase: deps.UseCase, logger: deps.Logger}
 
-	r := g.Group("/notifications", auth.RequirePermission(permission.NotificationSend))
+	r := g.Group("/notifications", pnlauth.RequirePermission(permission.NotificationSend))
 	{
 		r.POST("/users/:id", h.SendToUser)
 		r.POST("/broadcast", h.Broadcast)
@@ -73,26 +73,26 @@ type BroadcastResponse struct {
 func (h *PushHandler) SendToUser(c *gin.Context) {
 	var uri pushUserURI
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
 	var req pushRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
 	// Отправителя берём из токена: в журнале должно быть видно, кто писал.
-	senderID, err := ctxhelper.GetUserID(c)
+	senderID, err := pnlctxhelper.GetUserID(c)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 
 	res, err := h.useCase.SendToUser.Handle(c.Request.Context(), uint(senderID), uri.ID, req.toDomain())
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -107,19 +107,19 @@ func (h *PushHandler) SendToUser(c *gin.Context) {
 func (h *PushHandler) Broadcast(c *gin.Context) {
 	var req pushRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
-	senderID, err := ctxhelper.GetUserID(c)
+	senderID, err := pnlctxhelper.GetUserID(c)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 
 	devices, err := h.useCase.Broadcast.Handle(c.Request.Context(), uint(senderID), req.toDomain())
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 

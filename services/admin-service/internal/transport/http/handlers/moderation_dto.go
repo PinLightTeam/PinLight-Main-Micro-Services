@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	transport "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/moderation"
 )
 
@@ -60,5 +59,9 @@ func mapModerationCase(c moderation.Case) ModerationCaseResponse {
 }
 
 func mapModerationCases(items []moderation.Case) []ModerationCaseResponse {
-	return transport.Map(items, mapModerationCase)
+	out := make([]ModerationCaseResponse, len(items))
+	for i, item := range items {
+		out[i] = mapModerationCase(item)
+	}
+	return out
 }

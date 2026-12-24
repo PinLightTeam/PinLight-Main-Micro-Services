@@ -1,21 +1,21 @@
 package token
 
-import "github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+import pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
 
 var (
 	ErrAlreadyExist = func(val string) error {
-		return apperror.NewAlreadyExistsError("token", val)
+		return pnlapperror.NewAlreadyExistsError("token", val)
 	}
 	ErrNotFoundUserToken = func(userID uint) error {
-		return apperror.NewNotFoundError("user_devices", "user_id", userID)
+		return pnlapperror.NewNotFoundError("user_devices", "user_id", userID)
 	}
 	ErrNotFoundDevice = func(deviceID string) error {
-		return apperror.NewNotFoundError("user_devices", "device_id", deviceID)
+		return pnlapperror.NewNotFoundError("user_devices", "device_id", deviceID)
 	}
 	ErrInvalidPlatform = func(val string) error {
-		return apperror.NewInvalidFormatError("platform", "android|ios|web", val)
+		return pnlapperror.NewInvalidFormatError("platform", "android|ios|web", val)
 	}
 	ErrUnknownKind = func(val string) error {
-		return apperror.NewInvalidFormatError("kind", "chat|comment|subscriber", val)
+		return pnlapperror.NewInvalidFormatError("kind", "chat|comment|subscriber", val)
 	}
 )

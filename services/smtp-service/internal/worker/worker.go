@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/utils"
+	pnlstrings "github.com/PinLightTeam/pnl-pkg/utils/strings"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/domain/email"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -339,7 +339,7 @@ func (p *Pool) rateLimitDelay(address string) time.Duration {
 		return 0
 	}
 
-	domain, err := utils.ExtractEmailDomain(address)
+	domain, err := pnlstrings.ExtractEmailDomain(address)
 	if err != nil {
 		// Адрес проверен при постановке в очередь; сюда попасть не должны.
 		return 0

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
@@ -143,7 +143,7 @@ func TestUpdateCaseRejectsNil(t *testing.T) {
 	service := NewServices(&memoryRepository{}, noopContent{}, zap.NewNop())
 
 	_, err := service.UpdateCase(context.Background(), nil)
-	var domainErr apperror.DomainError
+	var domainErr pnlapperror.DomainError
 	require.ErrorAs(t, err, &domainErr)
 	require.Equal(t, 422, domainErr.HTTPStatus())
 	require.Equal(t, "case", domainErr.ToValidation()[0].Loc[1])
@@ -161,7 +161,7 @@ func TestCaseErrorsAreDomainErrors(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var domainErr apperror.DomainError
+			var domainErr pnlapperror.DomainError
 			require.ErrorAs(t, tt.err, &domainErr)
 			require.Equal(t, tt.httpStatus, domainErr.HTTPStatus())
 		})
@@ -184,7 +184,7 @@ func TestReviewCaseTracksModeratorAndRejectsSecondDecision(t *testing.T) {
 	require.Equal(t, "Допустимо", reviewed.Verdict)
 
 	_, err = service.ReviewCase(context.Background(), 1, Rejected, 9, "Причина")
-	var domainErr apperror.DomainError
+	var domainErr pnlapperror.DomainError
 	require.ErrorAs(t, err, &domainErr)
 	require.Equal(t, 409, domainErr.HTTPStatus())
 }
@@ -230,7 +230,7 @@ func TestReviewCaseRejectKeepsCaseOpenWhenContentUnavailable(t *testing.T) {
 	service := NewServices(repo, content, zap.NewNop())
 
 	_, err := service.ReviewCase(context.Background(), 1, Rejected, 7, "Нарушение")
-	var domainErr apperror.DomainError
+	var domainErr pnlapperror.DomainError
 	require.ErrorAs(t, err, &domainErr)
 	require.Equal(t, 503, domainErr.HTTPStatus())
 	require.Equal(t, New, repo.record.Status)
@@ -247,7 +247,7 @@ func TestDecisionValidatesVerdict(t *testing.T) {
 			content := &fakeContent{}
 			service := NewServices(repo, content, zap.NewNop())
 			_, err := service.ReviewCase(context.Background(), 1, status, 7, verdict)
-			var domainErr apperror.DomainError
+			var domainErr pnlapperror.DomainError
 			require.ErrorAs(t, err, &domainErr)
 			require.Equal(t, 422, domainErr.HTTPStatus())
 			require.Equal(t, New, repo.record.Status)
@@ -291,7 +291,7 @@ func TestReviewCaseOnlyAssigneeCanDecide(t *testing.T) {
 
 	for _, status := range []Status{Confirmed, Rejected} {
 		_, err := service.ReviewCase(context.Background(), 1, status, 9, "Решение")
-		var domainErr apperror.DomainError
+		var domainErr pnlapperror.DomainError
 		require.ErrorAs(t, err, &domainErr)
 		require.Equal(t, 409, domainErr.HTTPStatus())
 	}
@@ -320,7 +320,7 @@ func TestReviewAdminCaseRequiresModerator(t *testing.T) {
 		moderators: map[uint]bool{7: true},
 	}))
 	_, err := svc.ReviewAdminCase(context.Background(), 1, Pending, 8, "")
-	var domainErr apperror.DomainError
+	var domainErr pnlapperror.DomainError
 	require.ErrorAs(t, err, &domainErr)
 	require.Equal(t, 403, domainErr.HTTPStatus())
 	require.Equal(t, New, repo.record.Status)
@@ -338,7 +338,7 @@ func TestAssignCase(t *testing.T) {
 		return NewServices(repo, noopContent{}, zap.NewNop(), WithAccess(access)), repo
 	}
 	statusOf := func(err error) int {
-		var domainErr apperror.DomainError
+		var domainErr pnlapperror.DomainError
 		require.ErrorAs(t, err, &domainErr)
 		return domainErr.HTTPStatus()
 	}

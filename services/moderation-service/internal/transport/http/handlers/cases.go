@@ -10,17 +10,17 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	ctxhelper "github.com/RealTimeMap/RealTimeMap-backend/pkg/helpers/context"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
-	httpmiddleware "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http/middleware"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/validation"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
+	pnlhttperror "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlauth "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
+	pnlctxhelper "github.com/PinLightTeam/pnl-pkg/transport/http/requestctx"
+
 	"github.com/RealTimeMap/RealTimeMap-backend/services/moderation-service/internal/domain/cases"
 )
 
 type CasesService interface {
-	GetCases(ctx context.Context, params cases.GetCasesParams) (pagination.Response[cases.Model], error)
+	GetCases(ctx context.Context, params cases.GetCasesParams) (pnlpagination.Response[cases.Model], error)
 	GetCase(ctx context.Context, id uint) (*cases.Model, error)
 	ReviewCase(ctx context.Context, id uint, status cases.Status, moderatorID uint, verdict string) (*cases.Model, error)
 }
@@ -37,7 +37,7 @@ type CasesHandler struct {
 
 func NewCasesHandler(group *gin.RouterGroup, deps CasesHandlerDeps) {
 	handler := &CasesHandler{service: deps.Service, logger: deps.Logger}
-	routes := group.Group("/cases", auth.RequireModerator())
+	routes := group.Group("/cases", pnlauth.RequireModerator())
 	routes.GET("", handler.List)
 	routes.GET("/:id", handler.Get)
 	routes.PATCH("/:id/status", handler.Review)
@@ -47,7 +47,7 @@ func NewCasesHandler(group *gin.RouterGroup, deps CasesHandlerDeps) {
 }
 
 type listCasesRequest struct {
-	pagination.Params
+	pnlpagination.Params
 	Status     *string `form:"status"`
 	EntityType *string `form:"entityType"`
 }
@@ -55,7 +55,7 @@ type listCasesRequest struct {
 func (h *CasesHandler) List(c *gin.Context) {
 	var request listCasesRequest
 	if err := c.ShouldBindQuery(&request); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlapperror.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -63,7 +63,7 @@ func (h *CasesHandler) List(c *gin.Context) {
 	if request.Status != nil {
 		parsed := cases.Status(*request.Status)
 		if !parsed.IsValid() {
-			httpmiddleware.HandleError(c, cases.ErrCaseStatusUnavailable(*request.Status), h.logger)
+			pnlhttperror.HandleError(c, cases.ErrCaseStatusUnavailable(*request.Status), h.logger)
 			return
 		}
 		status = &parsed
@@ -75,7 +75,7 @@ func (h *CasesHandler) List(c *gin.Context) {
 		EntityType: request.EntityType,
 	})
 	if err != nil {
-		httpmiddleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, response)
@@ -84,12 +84,12 @@ func (h *CasesHandler) List(c *gin.Context) {
 func (h *CasesHandler) Get(c *gin.Context) {
 	id, err := parseID(c.Param("id"))
 	if err != nil {
-		httpmiddleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	record, err := h.service.GetCase(c.Request.Context(), id)
 	if err != nil {
-		httpmiddleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, record)
@@ -103,7 +103,7 @@ type reviewCaseRequest struct {
 func (h *CasesHandler) Review(c *gin.Context) {
 	var request reviewCaseRequest
 	if err := c.ShouldBindJSON(&request); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlapperror.AbortWithBindingError(c, err)
 		return
 	}
 	h.review(c, request.Status, request.Verdict)
@@ -117,7 +117,7 @@ func (h *CasesHandler) decide(status cases.Status) gin.HandlerFunc {
 		}
 		if status != cases.Pending {
 			if err := c.ShouldBindJSON(&request); err != nil && !(status == cases.Confirmed && errors.Is(err, io.EOF)) {
-				validation.AbortWithBindingError(c, err)
+				pnlapperror.AbortWithBindingError(c, err)
 				return
 			}
 		}
@@ -128,18 +128,18 @@ func (h *CasesHandler) decide(status cases.Status) gin.HandlerFunc {
 func (h *CasesHandler) review(c *gin.Context, status cases.Status, verdict string) {
 	id, err := parseID(c.Param("id"))
 	if err != nil {
-		httpmiddleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 
-	moderatorID, err := ctxhelper.GetUserID(c)
+	moderatorID, err := pnlctxhelper.GetUserID(c)
 	if err != nil {
-		httpmiddleware.HandleError(c, apperror.NewForbiddenError("moderator identity is unavailable"), h.logger)
+		pnlhttperror.HandleError(c, pnlapperror.NewForbiddenError("moderator identity is unavailable"), h.logger)
 		return
 	}
 	record, err := h.service.ReviewCase(c.Request.Context(), id, status, uint(moderatorID), verdict)
 	if err != nil {
-		httpmiddleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, record)
@@ -148,7 +148,7 @@ func (h *CasesHandler) review(c *gin.Context, status cases.Status, verdict strin
 func parseID(raw string) (uint, error) {
 	id, err := strconv.ParseUint(raw, 10, 64)
 	if err != nil || id == 0 {
-		return 0, apperror.NewFieldValidationError("id", "must be a positive integer", "value_error", raw)
+		return 0, pnlapperror.NewFieldValidationError("id", "must be a positive integer", "value_error", raw)
 	}
 	return uint(id), nil
 }

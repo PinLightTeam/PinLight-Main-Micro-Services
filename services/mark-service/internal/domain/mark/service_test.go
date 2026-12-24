@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	ctxHelper "github.com/RealTimeMap/RealTimeMap-backend/pkg/helpers/context"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/mediavalidator"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
+	pnlimagevalidator "github.com/PinLightTeam/pnl-pkg/media/validator"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
+	pnlrequest "github.com/PinLightTeam/pnl-pkg/transport/http/requestctx"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark/category"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -18,8 +18,8 @@ import (
 // Тесты остальных методов сервисного слоя. Репозитории и хранилище —
 // фейки из fakes_test.go, БД и хранилище не нужны.
 
-func testUser() ctxHelper.UserInput {
-	return ctxHelper.UserInput{UserID: 42, UserName: "tester"}
+func testUser() pnlrequest.UserInput {
+	return pnlrequest.UserInput{UserID: 42, UserName: "tester"}
 }
 
 func validCreateParams() CreateMarkParams {
@@ -97,7 +97,7 @@ func TestCreate(t *testing.T) {
 		s := newServiceWith(markRepo, &fakeCategoryRepo{getByIDResult: activeCategory()}, store)
 
 		input := validCreateParams()
-		input.Photos = []mediavalidator.PhotoInput{photoInput("a.jpg"), photoInput("b.jpg")}
+		input.Photos = []pnlimagevalidator.PhotoInput{photoInput("a.jpg"), photoInput("b.jpg")}
 
 		_, err := s.Create(ctx, testUser(), input)
 		require.NoError(t, err)
@@ -127,7 +127,7 @@ func TestCreate(t *testing.T) {
 			&fakeStorage{err: wantErr})
 
 		input := validCreateParams()
-		input.Photos = []mediavalidator.PhotoInput{photoInput("a.jpg")}
+		input.Photos = []pnlimagevalidator.PhotoInput{photoInput("a.jpg")}
 
 		mark, err := s.Create(ctx, testUser(), input)
 		require.Error(t, err)
@@ -144,7 +144,7 @@ func TestCreate(t *testing.T) {
 		}, store)
 
 		input := validCreateParams()
-		input.Photos = []mediavalidator.PhotoInput{photoInput("a.jpg")}
+		input.Photos = []pnlimagevalidator.PhotoInput{photoInput("a.jpg")}
 
 		mark, err := s.Create(ctx, testUser(), input)
 		require.Error(t, err)
@@ -265,7 +265,7 @@ func TestUpdateMark(t *testing.T) {
 			MarkName:       "старое имя",
 			AdditionalInfo: &info,
 			UserID:         ownerID,
-			Photos: types.Photos{
+			Photos: pnltypes.Photos{
 				{URL: "https://example.test/files/v1/aa/bb/one.jpg", StorageKey: "v1/aa/bb/one.jpg"},
 			},
 		}
@@ -312,7 +312,7 @@ func TestUpdateMark(t *testing.T) {
 		s := newServiceWith(markRepo, nil, &fakeStorage{})
 
 		_, err := s.UpdateMark(ctx, UpdateMarkParams{
-			Photos: []mediavalidator.PhotoInput{photoInput("новая.jpg")},
+			Photos: []pnlimagevalidator.PhotoInput{photoInput("новая.jpg")},
 		}, ownerID, markID)
 		require.NoError(t, err)
 
@@ -353,7 +353,7 @@ func TestUpdateMark(t *testing.T) {
 		s := newServiceWith(markRepo, nil, &fakeStorage{err: wantErr})
 
 		mark, err := s.UpdateMark(ctx, UpdateMarkParams{
-			Photos: []mediavalidator.PhotoInput{photoInput("новая.jpg")},
+			Photos: []pnlimagevalidator.PhotoInput{photoInput("новая.jpg")},
 		}, ownerID, markID)
 		require.Error(t, err)
 		assert.Nil(t, mark)
@@ -491,7 +491,7 @@ func TestGetUserMarks(t *testing.T) {
 		markRepo := &fakeMarkRepo{userMarks: want, userMarksCount: 17}
 		s := newServiceWith(markRepo, nil, nil)
 
-		got, count, err := s.GetUserMarks(ctx, 42, pagination.Params{Page: 2, PageSize: 10})
+		got, count, err := s.GetUserMarks(ctx, 42, pnlpagination.Params{Page: 2, PageSize: 10})
 		require.NoError(t, err)
 		assert.Equal(t, want, got)
 		assert.Equal(t, int64(17), count)
@@ -502,7 +502,7 @@ func TestGetUserMarks(t *testing.T) {
 		markRepo := &fakeMarkRepo{}
 		s := newServiceWith(markRepo, nil, nil)
 
-		_, _, err := s.GetUserMarks(ctx, 42, pagination.Params{})
+		_, _, err := s.GetUserMarks(ctx, 42, pnlpagination.Params{})
 		require.NoError(t, err)
 
 		assert.NotZero(t, markRepo.gotPagination.PageSize,
@@ -514,7 +514,7 @@ func TestGetUserMarks(t *testing.T) {
 		wantErr := errors.New("БД недоступна")
 		s := newServiceWith(&fakeMarkRepo{userMarksErr: wantErr}, nil, nil)
 
-		got, count, err := s.GetUserMarks(ctx, 42, pagination.Params{})
+		got, count, err := s.GetUserMarks(ctx, 42, pnlpagination.Params{})
 		require.ErrorIs(t, err, wantErr)
 		assert.Nil(t, got)
 		assert.Zero(t, count)

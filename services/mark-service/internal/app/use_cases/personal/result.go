@@ -3,9 +3,9 @@ package personal
 import (
 	"time"
 
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"github.com/google/uuid"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
 	srv "github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/personal"
 )
 
@@ -20,7 +20,7 @@ type SyncMarkDTO struct {
 	ID       uint `json:"id"`
 	Revision uint `json:"revision"`
 
-	Geom types.Point `json:"geom"`
+	Geom pnltypes.Point `json:"geom"`
 
 	Title       string  `json:"title"`
 	Description *string `json:"description,omitempty"`
@@ -93,7 +93,7 @@ type PersonalMarkDetailResult struct {
 	UserID   uint `json:"userId"`
 	Revision uint `json:"revision"`
 
-	Geom types.Point `json:"geom"`
+	Geom pnltypes.Point `json:"geom"`
 
 	Title       string  `json:"title"`
 	Description *string `json:"description,omitempty"`

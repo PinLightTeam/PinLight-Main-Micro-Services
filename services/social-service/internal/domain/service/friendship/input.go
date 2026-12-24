@@ -1,7 +1,7 @@
 package friendship
 
-import "github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+import pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 
 type FriendsSearchParams struct {
-	Pagination pagination.Params
+	Pagination pnlpagination.Params
 }

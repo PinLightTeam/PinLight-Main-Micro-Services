@@ -4,23 +4,23 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
 )
 
 // Типы событий, на которые сервис отправляет письма.
 const (
-	EventUserRegistered = events.UserRegistered
-	EventCommentCreated = events.CommentCreated
+	EventUserRegistered = pnlevents.UserRegistered
+	EventCommentCreated = pnlevents.CommentCreated
 
 	// Письма аккаунта. Адрес и токены приходят в событии: токены подписаны
 	// секретом auth-сервиса, а спрашивать адрес по gRPC на каждое такое
 	// письмо незачем — auth его уже знает в момент публикации.
-	EventUserVerifyRequested   = events.UserVerifyRequested
-	EventUserPasswordForgotten = events.UserPasswordForgotten
-	EventUserPasswordChanged   = events.UserPasswordChanged
-	EventUserLoggedIn          = events.UserLoggedIn
+	EventUserVerifyRequested   = pnlevents.UserVerifyRequested
+	EventUserPasswordForgotten = pnlevents.UserPasswordForgotten
+	EventUserPasswordChanged   = pnlevents.UserPasswordChanged
+	EventUserLoggedIn          = pnlevents.UserLoggedIn
 
-	EventBugCreated = events.BugCreated
+	EventBugCreated = pnlevents.BugCreated
 )
 
 // decodePayload разбирает payload события известного типа.
@@ -52,7 +52,7 @@ func decodePayload[T any](body []byte) (T, error) {
 //
 // Тип объявлен здесь, а не взят из pkg/events напрямую, потому что несёт
 // разбор двух форматов сразу (см. decodeUserRegistered).
-type UserRegistered = events.UserRegisteredPayload
+type UserRegistered = pnlevents.UserRegisteredPayload
 
 // decodeUserRegistered достаёт payload регистрации из тела сообщения.
 //
@@ -84,10 +84,10 @@ func decodeUserRegistered(body []byte) (UserRegistered, error) {
 
 // decodeComment достаёт payload комментария. Формат только конвертный:
 // comment-service с самого начала публикует в нём.
-func decodeComment(body []byte) (events.CommentPayload, error) {
-	var event events.CommentEvent
+func decodeComment(body []byte) (pnlevents.CommentPayload, error) {
+	var event pnlevents.CommentEvent
 	if err := json.Unmarshal(body, &event); err != nil {
-		return events.CommentPayload{}, fmt.Errorf("unmarshal comment event: %w", err)
+		return pnlevents.CommentPayload{}, fmt.Errorf("unmarshal comment event: %w", err)
 	}
 	return event.Payload, nil
 }

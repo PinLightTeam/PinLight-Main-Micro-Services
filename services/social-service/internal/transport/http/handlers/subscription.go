@@ -4,11 +4,11 @@ import (
 	"context"
 	"net/http"
 
-	helper "github.com/RealTimeMap/RealTimeMap-backend/pkg/helpers/context"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	errorhandler "github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/error"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http/middleware"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
+	pnlerrorhandler "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlauth "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
+	pnlhelper "github.com/PinLightTeam/pnl-pkg/transport/http/requestctx"
+	pnlmiddleware "github.com/PinLightTeam/pnl-pkg/transport/http/utils"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/model"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/service/subscription"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/transport/http/dto"
@@ -35,19 +35,19 @@ func RegisterSubscriptionHandler(g *gin.RouterGroup, deps SubscriptionDeps) {
 
 	group := g.Group("/subscriptions")
 	{
-		group.POST("/subscribe", auth.AuthRequired(), h.SubscribeHandle)
-		group.POST("/unsubscribe", auth.AuthRequired(), h.UnsubscribeHandle)
+		group.POST("/subscribe", pnlauth.AuthRequired(), h.SubscribeHandle)
+		group.POST("/unsubscribe", pnlauth.AuthRequired(), h.UnsubscribeHandle)
 
 		// Исходящие подписки текущего пользователя
-		group.GET("", auth.AuthRequired(), h.GetMySubscriptionsHandle)
-		group.GET("/", auth.AuthRequired(), h.GetMySubscriptionsHandle)
+		group.GET("", pnlauth.AuthRequired(), h.GetMySubscriptionsHandle)
+		group.GET("/", pnlauth.AuthRequired(), h.GetMySubscriptionsHandle)
 
 		// Подписчики текущего пользователя
-		group.GET("/subscribers", auth.AuthRequired(), h.GetMySubscribersHandle)
-		group.GET("/subscribers/", auth.AuthRequired(), h.GetMySubscribersHandle)
+		group.GET("/subscribers", pnlauth.AuthRequired(), h.GetMySubscribersHandle)
+		group.GET("/subscribers/", pnlauth.AuthRequired(), h.GetMySubscribersHandle)
 
 		// Состояние подписки текущего пользователя на чужой профиль
-		group.GET("/status/:profileID", auth.AuthRequired(), h.GetStatusHandle)
+		group.GET("/status/:profileID", pnlauth.AuthRequired(), h.GetStatusHandle)
 	}
 }
 
@@ -57,7 +57,7 @@ func (h *SubscriptionHandler) SubscribeHandle(c *gin.Context) {
 		return
 	}
 	if err := h.service.Subscribe(c.Request.Context(), subscriberID, targetID); err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	c.Status(http.StatusNoContent)
@@ -69,7 +69,7 @@ func (h *SubscriptionHandler) UnsubscribeHandle(c *gin.Context) {
 		return
 	}
 	if err := h.service.Unsubscribe(c.Request.Context(), subscriberID, targetID); err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	c.Status(http.StatusNoContent)
@@ -84,21 +84,21 @@ func (h *SubscriptionHandler) GetMySubscribersHandle(c *gin.Context) {
 }
 
 func (h *SubscriptionHandler) GetStatusHandle(c *gin.Context) {
-	uData, err := helper.GetUserInfo(c)
+	uData, err := pnlhelper.GetUserInfo(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
-	targetID, err := middleware.ParsePathParams(c, "profileID")
+	targetID, err := pnlmiddleware.ParsePathParams(c, "profileID")
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	subscribed, err := h.service.IsSubscribed(c.Request.Context(), uint(uData.UserID), targetID)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -107,15 +107,15 @@ func (h *SubscriptionHandler) GetStatusHandle(c *gin.Context) {
 
 // bindMutation достаёт id текущего пользователя и id цели из тела запроса.
 func (h *SubscriptionHandler) bindMutation(c *gin.Context) (uint, uint, bool) {
-	uData, err := helper.GetUserInfo(c)
+	uData, err := pnlhelper.GetUserInfo(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return 0, 0, false
 	}
 
 	var req dto.SubscriptionRequest
 	if err := c.ShouldBind(&req); err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return 0, 0, false
 	}
 
@@ -127,29 +127,29 @@ func (h *SubscriptionHandler) listProfiles(
 	c *gin.Context,
 	load func(ctx context.Context, userID uint, params *subscription.SubscriptionSearchParams) ([]*model.Profile, int64, error),
 ) {
-	uData, err := helper.GetUserInfo(c)
+	uData, err := pnlhelper.GetUserInfo(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	var req dto.SubscriptionSearchParams
 	if err := c.ShouldBind(&req); err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
-	params := &subscription.SubscriptionSearchParams{Pagination: pagination.Params{
+	params := &subscription.SubscriptionSearchParams{Pagination: pnlpagination.Params{
 		Page:     req.Page,
 		PageSize: req.PageSize,
 	}}
 
 	profiles, count, err := load(c.Request.Context(), uint(uData.UserID), params)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	items := dto.NewSearchProfileItems(profiles)
-	c.JSON(http.StatusOK, pagination.NewResponse(items, params.Pagination, count))
+	c.JSON(http.StatusOK, pnlpagination.NewResponse(items, params.Pagination, count))
 }

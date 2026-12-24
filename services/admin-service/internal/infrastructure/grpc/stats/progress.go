@@ -3,16 +3,16 @@ package stats
 import (
 	"context"
 
-	progressclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/progress"
+	pnlprogressclient "github.com/PinLightTeam/pnl-pkg/grpcclients/progress"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/user"
 )
 
 // Progress адаптирует клиент ProgressService к порту use case.
 type Progress struct {
-	client *progressclient.Client
+	client *pnlprogressclient.Client
 }
 
-func NewProgress(client *progressclient.Client) *Progress {
+func NewProgress(client *pnlprogressclient.Client) *Progress {
 	return &Progress{client: client}
 }
 

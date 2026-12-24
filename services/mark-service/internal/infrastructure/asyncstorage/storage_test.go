@@ -11,15 +11,14 @@ import (
 	"testing"
 	"time"
 
+	pnls3 "github.com/PinLightTeam/pnl-pkg/media/s3"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
-
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/storage"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
 )
 
-// fakeStorage имитирует S3Storage: ключ считает через storage.Resolve,
+// fakeStorage имитирует S3Storage: ключ считает через pnls3.Resolve,
 // как настоящий Upload.
 type fakeStorage struct {
 	mu       sync.Mutex
@@ -31,7 +30,7 @@ type fakeStorage struct {
 
 func newFake() *fakeStorage { return &fakeStorage{uploaded: map[string]bool{}} }
 
-func (f *fakeStorage) Upload(_ context.Context, data []byte, opts storage.UploadOptions) (*types.Photo, error) {
+func (f *fakeStorage) Upload(_ context.Context, data []byte, opts pnls3.UploadOptions) (*pnltypes.Photo, error) {
 	if f.block != nil {
 		<-f.block
 	}
@@ -39,17 +38,17 @@ func (f *fakeStorage) Upload(_ context.Context, data []byte, opts storage.Upload
 	if f.failures.Add(-1) >= 0 {
 		return nil, errors.New("s3 unavailable")
 	}
-	obj, err := storage.Resolve(data, opts)
+	obj, err := pnls3.Resolve(data, opts)
 	if err != nil {
 		return nil, err
 	}
 	f.mu.Lock()
 	f.uploaded[obj.Key] = true
 	f.mu.Unlock()
-	return &types.Photo{URL: f.GetURL(obj.Key), StorageKey: obj.Key}, nil
+	return &pnltypes.Photo{URL: f.GetURL(obj.Key), StorageKey: obj.Key}, nil
 }
 
-func (f *fakeStorage) UploadMultiple(context.Context, []storage.FileUpload) (types.Photos, error) {
+func (f *fakeStorage) UploadMultiple(context.Context, []pnls3.FileUpload) (pnltypes.Photos, error) {
 	panic("not used")
 }
 func (f *fakeStorage) GetURL(key string) string { return "https://cdn.test/" + key }
@@ -68,10 +67,10 @@ func pngBytes(t *testing.T, seed uint8) []byte {
 	return buf.Bytes()
 }
 
-func file(t *testing.T, seed uint8) storage.FileUpload {
-	return storage.FileUpload{
+func file(t *testing.T, seed uint8) pnls3.FileUpload {
+	return pnls3.FileUpload{
 		Data:    pngBytes(t, seed),
-		Options: storage.UploadOptions{FileName: "a.png", Category: storage.CategoryMarkPhoto},
+		Options: pnls3.UploadOptions{FileName: "a.png", Category: pnls3.CategoryMarkPhoto},
 	}
 }
 
@@ -79,7 +78,7 @@ func TestUploadMultiple_ReturnsFinalURLsAndUploadsInBackground(t *testing.T) {
 	inner := newFake()
 	s := New(inner, Config{Backoff: time.Millisecond}, zap.NewNop())
 
-	photos, err := s.UploadMultiple(context.Background(), []storage.FileUpload{file(t, 1), file(t, 2)})
+	photos, err := s.UploadMultiple(context.Background(), []pnls3.FileUpload{file(t, 1), file(t, 2)})
 	require.NoError(t, err)
 	require.Len(t, photos, 2)
 	assert.Equal(t, 4, photos[0].Width)
@@ -98,9 +97,9 @@ func TestUploadMultiple_InvalidFileEnqueuesNothing(t *testing.T) {
 	inner := newFake()
 	s := New(inner, Config{}, zap.NewNop())
 
-	bad := storage.FileUpload{Data: []byte("not an image"), Options: storage.UploadOptions{Category: storage.CategoryMarkPhoto}}
-	_, err := s.UploadMultiple(context.Background(), []storage.FileUpload{file(t, 1), bad})
-	require.ErrorIs(t, err, storage.ErrInvalidMimeType)
+	bad := pnls3.FileUpload{Data: []byte("not an image"), Options: pnls3.UploadOptions{Category: pnls3.CategoryMarkPhoto}}
+	_, err := s.UploadMultiple(context.Background(), []pnls3.FileUpload{file(t, 1), bad})
+	require.ErrorIs(t, err, pnls3.ErrInvalidMimeType)
 
 	require.NoError(t, s.Shutdown(context.Background()))
 	assert.Zero(t, inner.calls.Load())

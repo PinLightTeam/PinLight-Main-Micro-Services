@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	pb "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/useradmin"
+	pnlpb "github.com/PinLightTeam/pnl-proto/pkg/pb/useradmin"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/user"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -24,7 +24,7 @@ type Config struct {
 // Client держит одно HTTP/2-соединение: параллельные вызовы мультиплексируются в нём.
 type Client struct {
 	conn    *grpc.ClientConn
-	api     pb.UserAdminServiceClient
+	api     pnlpb.UserAdminServiceClient
 	timeout time.Duration
 }
 
@@ -37,7 +37,7 @@ func NewClient(cfg Config) (*Client, error) {
 	conn.Connect()
 	return &Client{
 		conn:    conn,
-		api:     pb.NewUserAdminServiceClient(conn),
+		api:     pnlpb.NewUserAdminServiceClient(conn),
 		timeout: cfg.Timeout,
 	}, nil
 }
@@ -55,7 +55,7 @@ func (c *Client) ListUsers(ctx context.Context, f user.ListFilter) (user.Page, e
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
 
-	resp, err := c.api.ListUsers(ctx, &pb.ListUsersRequest{
+	resp, err := c.api.ListUsers(ctx, &pnlpb.ListUsersRequest{
 		Page:        int32(f.Page),
 		PageSize:    int32(f.PageSize),
 		Search:      f.Search,
@@ -77,7 +77,7 @@ func (c *Client) GetUser(ctx context.Context, id int64) (user.User, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
 
-	resp, err := c.api.GetUser(ctx, &pb.GetUserRequest{Id: id})
+	resp, err := c.api.GetUser(ctx, &pnlpb.GetUserRequest{Id: id})
 	if err != nil {
 		return user.User{}, wrapErr(err, id)
 	}
@@ -92,7 +92,7 @@ func (c *Client) ActiveBans(ctx context.Context, userIDs []int64) (map[int64]use
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
 
-	resp, err := c.api.GetActiveBans(ctx, &pb.GetActiveBansRequest{UserIds: userIDs})
+	resp, err := c.api.GetActiveBans(ctx, &pnlpb.GetActiveBansRequest{UserIds: userIDs})
 	if err != nil {
 		return nil, wrapErr(err, 0)
 	}
@@ -108,7 +108,7 @@ func (c *Client) ListSessions(ctx context.Context, userID int64) ([]user.Session
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
 
-	resp, err := c.api.ListSessions(ctx, &pb.ListSessionsRequest{UserId: userID})
+	resp, err := c.api.ListSessions(ctx, &pnlpb.ListSessionsRequest{UserId: userID})
 	if err != nil {
 		return nil, wrapErr(err, userID)
 	}
@@ -143,7 +143,7 @@ func wrapErr(err error, id int64) error {
 	}
 }
 
-func toUser(u *pb.User) user.User {
+func toUser(u *pnlpb.User) user.User {
 	return user.User{
 		ID:             u.GetId(),
 		Username:       u.GetUsername(),
@@ -162,7 +162,7 @@ func toUser(u *pb.User) user.User {
 	}
 }
 
-func toBan(b *pb.Ban) user.Ban {
+func toBan(b *pnlpb.Ban) user.Ban {
 	ban := user.Ban{
 		ID:          b.GetId(),
 		UserID:      b.GetUserId(),

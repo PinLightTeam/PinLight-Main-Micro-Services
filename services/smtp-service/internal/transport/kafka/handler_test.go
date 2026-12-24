@@ -11,11 +11,11 @@ import (
 
 	"fmt"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	userclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/user"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/logger"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/consumer"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnluserclient "github.com/PinLightTeam/pnl-pkg/grpcclients/user"
+	pnllogger "github.com/PinLightTeam/pnl-pkg/logger"
+	pnlconsumer "github.com/PinLightTeam/pnl-pkg/transport/kafka/consumer"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/domain/email"
 	domaintemplate "github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/domain/template"
 	embedtemplate "github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/infrastructure/template"
@@ -85,14 +85,14 @@ func registeredMessage(t *testing.T, mutate func(map[string]any)) segmentio.Mess
 // stubUsers подменяет UserService: отдаёт заранее заданных пользователей и
 // умеет изображать недоступность сервиса.
 type stubUsers struct {
-	byID map[int64]*userclient.User
+	byID map[int64]*pnluserclient.User
 	err  error
 
 	mu    sync.Mutex
 	calls []int64
 }
 
-func (s *stubUsers) GetUserByID(_ context.Context, id int64) (*userclient.User, error) {
+func (s *stubUsers) GetUserByID(_ context.Context, id int64) (*pnluserclient.User, error) {
 	s.mu.Lock()
 	s.calls = append(s.calls, id)
 	s.mu.Unlock()
@@ -102,17 +102,17 @@ func (s *stubUsers) GetUserByID(_ context.Context, id int64) (*userclient.User, 
 	}
 	u, ok := s.byID[id]
 	if !ok {
-		return nil, fmt.Errorf("%w: id=%d", userclient.ErrNotFound, id)
+		return nil, fmt.Errorf("%w: id=%d", pnluserclient.ErrNotFound, id)
 	}
 	return u, nil
 }
 
 func newHandler(enq *recordingEnqueuer) *Handler {
-	return NewHandler(enq, &stubUsers{}, &recordingEraser{}, "https://realtimemap.ru", logger.NewNop())
+	return NewHandler(enq, &stubUsers{}, &recordingEraser{}, "https://realtimemap.ru", pnllogger.NewNop())
 }
 
 func newHandlerWithUsers(enq *recordingEnqueuer, users UserResolver) *Handler {
-	return NewHandler(enq, users, &recordingEraser{}, "https://realtimemap.ru", logger.NewNop())
+	return NewHandler(enq, users, &recordingEraser{}, "https://realtimemap.ru", pnllogger.NewNop())
 }
 
 func TestHandlerQueuesWelcomeEmail(t *testing.T) {
@@ -222,7 +222,7 @@ func TestHandlerSkipsMalformedMessage(t *testing.T) {
 	msg := segmentio.Message{Topic: "user.registered", Value: []byte("{not json")}
 
 	err := newHandler(enq).HandleMessage(context.Background(), msg)
-	if !errors.Is(err, consumer.ErrSkip) {
+	if !errors.Is(err, pnlconsumer.ErrSkip) {
 		t.Errorf("error = %v, want skip", err)
 	}
 	if enq.count() != 0 {
@@ -234,9 +234,9 @@ func TestHandlerSkipsMalformedMessage(t *testing.T) {
 // изменится, и Retryable заклинил бы обработку навсегда.
 func TestHandlerSkipsUnprocessableEvent(t *testing.T) {
 	cases := map[string]error{
-		"invalid email":    apperror.NewInvalidFormatError("to", "email", "bad"),
-		"missing field":    apperror.NewRequiredError("UserName"),
-		"no such template": apperror.NewNotFoundErrorByID("template", "welcome"),
+		"invalid email":    pnlapperror.NewInvalidFormatError("to", "email", "bad"),
+		"missing field":    pnlapperror.NewRequiredError("UserName"),
+		"no such template": pnlapperror.NewNotFoundErrorByID("template", "welcome"),
 	}
 
 	for name, cause := range cases {
@@ -244,10 +244,10 @@ func TestHandlerSkipsUnprocessableEvent(t *testing.T) {
 			enq := &recordingEnqueuer{err: cause}
 
 			err := newHandler(enq).HandleMessage(context.Background(), registeredMessage(t, nil))
-			if !errors.Is(err, consumer.ErrSkip) {
+			if !errors.Is(err, pnlconsumer.ErrSkip) {
 				t.Errorf("error = %v, want skip", err)
 			}
-			if errors.Is(err, consumer.ErrRetryable) {
+			if errors.Is(err, pnlconsumer.ErrRetryable) {
 				t.Error("data error marked retryable — partition would stall forever")
 			}
 		})
@@ -259,8 +259,8 @@ func TestHandlerSkipsUnprocessableEvent(t *testing.T) {
 func TestHandlerRetriesOnInfrastructureFailure(t *testing.T) {
 	cases := map[string]error{
 		"plain error":         errors.New("connection refused"),
-		"internal error":      apperror.NewInternalError("db", errors.New("timeout")),
-		"service unavailable": apperror.NewServiceUnavailableError("postgres", errors.New("down")),
+		"internal error":      pnlapperror.NewInternalError("db", errors.New("timeout")),
+		"service unavailable": pnlapperror.NewServiceUnavailableError("postgres", errors.New("down")),
 	}
 
 	for name, cause := range cases {
@@ -268,7 +268,7 @@ func TestHandlerRetriesOnInfrastructureFailure(t *testing.T) {
 			enq := &recordingEnqueuer{err: cause}
 
 			err := newHandler(enq).HandleMessage(context.Background(), registeredMessage(t, nil))
-			if !errors.Is(err, consumer.ErrRetryable) {
+			if !errors.Is(err, pnlconsumer.ErrRetryable) {
 				t.Errorf("error = %v, want retryable", err)
 			}
 		})
@@ -312,12 +312,12 @@ func TestHandlerPropagatesTraceID(t *testing.T) {
 // --- события комментариев ---
 
 // commentMessage собирает сообщение comment.created в общем конверте.
-func commentMessage(t *testing.T, mutate func(*events.CommentPayload)) segmentio.Message {
+func commentMessage(t *testing.T, mutate func(*pnlevents.CommentPayload)) segmentio.Message {
 	t.Helper()
 
 	parentID := uint(10)
 	parentUserID := uint(100)
-	payload := events.CommentPayload{
+	payload := pnlevents.CommentPayload{
 		CommentID:    77,
 		UserID:       200,
 		Username:     "replier",
@@ -331,7 +331,7 @@ func commentMessage(t *testing.T, mutate func(*events.CommentPayload)) segmentio
 		mutate(&payload)
 	}
 
-	body, err := json.Marshal(events.NewCommentCreated(payload))
+	body, err := json.Marshal(pnlevents.NewCommentCreated(payload))
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}
@@ -339,7 +339,7 @@ func commentMessage(t *testing.T, mutate func(*events.CommentPayload)) segmentio
 }
 
 func usersWith(id int64, username, mail string) *stubUsers {
-	return &stubUsers{byID: map[int64]*userclient.User{
+	return &stubUsers{byID: map[int64]*pnluserclient.User{
 		id: {ID: id, Username: username, Email: mail},
 	}}
 }
@@ -385,7 +385,7 @@ func TestHandlerSkipsTopLevelComment(t *testing.T) {
 	enq := &recordingEnqueuer{}
 	users := usersWith(100, "someone", "someone@example.com")
 
-	msg := commentMessage(t, func(p *events.CommentPayload) {
+	msg := commentMessage(t, func(p *pnlevents.CommentPayload) {
 		p.ParentID = nil
 		p.ParentUserID = nil
 	})
@@ -403,7 +403,7 @@ func TestHandlerSkipsSelfReply(t *testing.T) {
 	enq := &recordingEnqueuer{}
 	users := usersWith(200, "self", "self@example.com")
 
-	msg := commentMessage(t, func(p *events.CommentPayload) {
+	msg := commentMessage(t, func(p *pnlevents.CommentPayload) {
 		same := uint(200)
 		p.ParentUserID = &same // совпадает с UserID автора ответа
 	})
@@ -419,13 +419,13 @@ func TestHandlerSkipsSelfReply(t *testing.T) {
 // Нет такого пользователя — повтор не поможет, сообщение коммитится.
 func TestHandlerSkipsWhenRecipientNotFound(t *testing.T) {
 	enq := &recordingEnqueuer{}
-	users := &stubUsers{byID: map[int64]*userclient.User{}}
+	users := &stubUsers{byID: map[int64]*pnluserclient.User{}}
 
 	err := newHandlerWithUsers(enq, users).HandleMessage(context.Background(), commentMessage(t, nil))
-	if !errors.Is(err, consumer.ErrSkip) {
+	if !errors.Is(err, pnlconsumer.ErrSkip) {
 		t.Errorf("error = %v, want skip", err)
 	}
-	if errors.Is(err, consumer.ErrRetryable) {
+	if errors.Is(err, pnlconsumer.ErrRetryable) {
 		t.Error("missing user marked retryable — partition would stall forever")
 	}
 }
@@ -433,10 +433,10 @@ func TestHandlerSkipsWhenRecipientNotFound(t *testing.T) {
 // UserService недоступен — сообщение обязано перечитаться, письмо терять нельзя.
 func TestHandlerRetriesWhenUserServiceUnavailable(t *testing.T) {
 	enq := &recordingEnqueuer{}
-	users := &stubUsers{err: fmt.Errorf("%w: dial tcp", userclient.ErrUnavailable)}
+	users := &stubUsers{err: fmt.Errorf("%w: dial tcp", pnluserclient.ErrUnavailable)}
 
 	err := newHandlerWithUsers(enq, users).HandleMessage(context.Background(), commentMessage(t, nil))
-	if !errors.Is(err, consumer.ErrRetryable) {
+	if !errors.Is(err, pnlconsumer.ErrRetryable) {
 		t.Errorf("error = %v, want retryable", err)
 	}
 	if enq.count() != 0 {
@@ -450,7 +450,7 @@ func TestHandlerFallsBackToDefaultAuthorName(t *testing.T) {
 	enq := &recordingEnqueuer{}
 	users := usersWith(100, "parentAuthor", "parent@example.com")
 
-	msg := commentMessage(t, func(p *events.CommentPayload) {
+	msg := commentMessage(t, func(p *pnlevents.CommentPayload) {
 		p.Username = "   "
 	})
 
@@ -469,9 +469,9 @@ func TestHandlerFallsBackToDefaultAuthorName(t *testing.T) {
 func TestHandlerReadsRegisteredInEnvelope(t *testing.T) {
 	enq := &recordingEnqueuer{}
 
-	event := events.UserRegisteredEvent{
-		Envelop: events.NewEnvelop(events.UserRegistered),
-		Payload: events.UserRegisteredPayload{
+	event := pnlevents.UserRegisteredEvent{
+		Envelop: pnlevents.NewEnvelop(pnlevents.UserRegistered),
+		Payload: pnlevents.UserRegisteredPayload{
 			UserID:   80,
 			Username: "TestUser",
 			Email:    "TestUser@yandex.com",
@@ -531,7 +531,7 @@ func newRenderingHandler(t *testing.T, users UserResolver) (*Handler, *rendering
 	}
 
 	enq := &renderingEnqueuer{renderer: domaintemplate.NewRenderer(provider)}
-	return NewHandler(enq, users, &recordingEraser{}, "https://realtimemap.ru", logger.NewNop()), enq
+	return NewHandler(enq, users, &recordingEraser{}, "https://realtimemap.ru", pnllogger.NewNop()), enq
 }
 
 // Данные, которые хендлер собирает для приветствия, должны покрывать контракт
@@ -599,8 +599,8 @@ func TestAccountEventsQueueTheirTemplates(t *testing.T) {
 	}{
 		{
 			name:      "подтверждение адреса",
-			eventType: events.UserVerifyRequested,
-			payload: events.UserVerifyRequestedPayload{
+			eventType: pnlevents.UserVerifyRequested,
+			payload: pnlevents.UserVerifyRequestedPayload{
 				UserID: 7, Username: "user", Email: "user@example.com",
 				VerifyURL: "https://realtimemap.ru/verify?token=t1", TTLMinutes: 30,
 			},
@@ -608,8 +608,8 @@ func TestAccountEventsQueueTheirTemplates(t *testing.T) {
 		},
 		{
 			name:      "сброс пароля",
-			eventType: events.UserPasswordForgotten,
-			payload: events.UserPasswordForgottenPayload{
+			eventType: pnlevents.UserPasswordForgotten,
+			payload: pnlevents.UserPasswordForgottenPayload{
 				UserID: 7, Username: "user", Email: "user@example.com",
 				ResetURL: "https://realtimemap.ru/reset?token=t2", TTLMinutes: 60,
 				RequestedAt: time.Now().UTC(), Device: "iPhone · Safari",
@@ -618,8 +618,8 @@ func TestAccountEventsQueueTheirTemplates(t *testing.T) {
 		},
 		{
 			name:      "пароль изменён",
-			eventType: events.UserPasswordChanged,
-			payload: events.UserPasswordChangedPayload{
+			eventType: pnlevents.UserPasswordChanged,
+			payload: pnlevents.UserPasswordChangedPayload{
 				UserID: 7, Username: "user", Email: "user@example.com",
 				ChangedAt: time.Now().UTC(), IPAddress: "92.184.16.44",
 			},
@@ -627,8 +627,8 @@ func TestAccountEventsQueueTheirTemplates(t *testing.T) {
 		},
 		{
 			name:      "вход в аккаунт",
-			eventType: events.UserLoggedIn,
-			payload: events.UserLoggedInPayload{
+			eventType: pnlevents.UserLoggedIn,
+			payload: pnlevents.UserLoggedInPayload{
 				UserID: 7, Username: "user", Email: "user@example.com",
 				SignedInAt: time.Now().UTC(), Device: "Chrome", Location: "Страсбург",
 			},
@@ -661,15 +661,15 @@ func TestAccountEventWithoutRecipientIsSkipped(t *testing.T) {
 	enq := &recordingEnqueuer{}
 	h := newHandlerWithUsers(enq, &stubUsers{})
 
-	msg := accountMessage(t, events.UserLoggedIn, events.UserLoggedInPayload{
+	msg := accountMessage(t, pnlevents.UserLoggedIn, pnlevents.UserLoggedInPayload{
 		UserID: 7, Username: "user", Email: "",
 	})
 
 	err := h.HandleMessage(context.Background(), msg)
-	if !errors.Is(err, consumer.ErrSkip) {
+	if !errors.Is(err, pnlconsumer.ErrSkip) {
 		t.Errorf("error = %v, want skip", err)
 	}
-	if errors.Is(err, consumer.ErrRetryable) {
+	if errors.Is(err, pnlconsumer.ErrRetryable) {
 		t.Error("missing address marked retryable — partition would stall forever")
 	}
 	if enq.count() != 0 {
@@ -684,14 +684,14 @@ func TestLoginKeyIsPerSignIn(t *testing.T) {
 	h := newHandlerWithUsers(enq, &stubUsers{})
 
 	moment := time.Now().UTC()
-	same := events.UserLoggedInPayload{
+	same := pnlevents.UserLoggedInPayload{
 		UserID: 7, Username: "user", Email: "user@example.com", SignedInAt: moment,
 	}
 	later := same
 	later.SignedInAt = moment.Add(time.Hour)
 
-	for _, p := range []events.UserLoggedInPayload{same, same, later} {
-		if err := h.HandleMessage(context.Background(), accountMessage(t, events.UserLoggedIn, p)); err != nil {
+	for _, p := range []pnlevents.UserLoggedInPayload{same, same, later} {
+		if err := h.HandleMessage(context.Background(), accountMessage(t, pnlevents.UserLoggedIn, p)); err != nil {
 			t.Fatalf("handle: %v", err)
 		}
 	}

@@ -6,14 +6,14 @@ import (
 	"testing"
 	"time"
 
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"github.com/google/uuid"
 	"github.com/paulmach/orb"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/dbtest"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
+	pnldb "github.com/PinLightTeam/pnl-pkg/infrastructure/database"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark/category"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark/like"
@@ -26,7 +26,7 @@ import (
 //	go test ./services/mark-service/... -run Integration -v
 
 func TestIntegrationEraseUser(t *testing.T) {
-	db := dbtest.Open(t, "rtm_marks")
+	db := pnldb.Open(t, "rtm_marks")
 	require.NoError(t, db.AutoMigrate(&like.Reaction{}, &mark.Mark{}, &category.Category{},
 		&participation.Participation{}, &participation.Participant{},
 		&personal.Group{}, &personal.Model{}, &personal.Revision{}))
@@ -42,7 +42,7 @@ func TestIntegrationEraseUser(t *testing.T) {
 	users := []uint{victim, other}
 	t.Cleanup(func() { cleanupMarks(db, users) })
 
-	point := types.Point{Point: orb.Point{37.6, 55.7}}
+	point := pnltypes.Point{Point: orb.Point{37.6, 55.7}}
 	now := time.Now()
 	newMark := func(owner uint) *mark.Mark {
 		m := &mark.Mark{

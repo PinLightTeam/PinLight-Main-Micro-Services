@@ -3,9 +3,8 @@ package personal
 import (
 	"context"
 
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 	"github.com/google/uuid"
-
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
 )
 
 type Repository interface {
@@ -29,7 +28,7 @@ type RevisionRepository interface {
 type GroupRepository interface {
 	Create(ctx context.Context, obj *Group) error
 	Update(ctx context.Context, obj *Group) error
-	List(ctx context.Context, userID uint, params pagination.Params) ([]*Group, int64, error)
+	List(ctx context.Context, userID uint, params pnlpagination.Params) ([]*Group, int64, error)
 	Delete(ctx context.Context, obj *Group) error
 	GetBatch(ctx context.Context, userID uint, ids []uuid.UUID) ([]*Group, error)
 	GetByID(ctx context.Context, groupID uuid.UUID, userID uint) (Group, error)

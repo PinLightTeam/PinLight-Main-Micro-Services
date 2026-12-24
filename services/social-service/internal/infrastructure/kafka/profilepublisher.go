@@ -6,15 +6,15 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/producer"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
+	pnlproducer "github.com/PinLightTeam/pnl-pkg/transport/kafka/producer"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/model"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/service/profile"
 	"go.uber.org/zap"
 )
 
 type ProfilePublisher struct {
-	producer *producer.Producer
+	producer *pnlproducer.Producer
 	logger   *zap.Logger
 
 	// topic дублируется здесь только для логов: продюсер пишет в свой
@@ -23,7 +23,7 @@ type ProfilePublisher struct {
 	topic string
 }
 
-func NewProfilePublisher(p *producer.Producer, topic string, logger *zap.Logger) profile.EventPublisher {
+func NewProfilePublisher(p *pnlproducer.Producer, topic string, logger *zap.Logger) profile.EventPublisher {
 	return &ProfilePublisher{producer: p, topic: topic, logger: logger}
 }
 
@@ -34,7 +34,7 @@ func NewProfilePublisher(p *producer.Producer, topic string, logger *zap.Logger)
 // порядке публикации. Без этого два быстрых редактирования подряд могли бы
 // примениться в auth задом наперёд, оставив там старый username.
 func (p *ProfilePublisher) PublishProfileUpdated(ctx context.Context, prof *model.Profile) error {
-	payload := events.ProfilePayload{
+	payload := pnlevents.ProfilePayload{
 		UserID:   prof.UserID,
 		Username: prof.Username,
 		Tag:      prof.Tag,
@@ -42,16 +42,16 @@ func (p *ProfilePublisher) PublishProfileUpdated(ctx context.Context, prof *mode
 	}
 
 	userID := strconv.FormatUint(uint64(prof.UserID), 10)
-	meta := producer.EventMeta{
-		EventType: events.ProfileUpdated,
+	meta := pnlproducer.EventMeta{
+		EventType: pnlevents.ProfileUpdated,
 		UserID:    userID,
 		SourceID:  userID,
 		Timestamp: time.Now().Format(time.RFC3339),
 	}
 
-	if err := p.producer.PublishWithMeta(ctx, meta, events.NewProfileUpdated(payload)); err != nil {
+	if err := p.producer.PublishWithMeta(ctx, meta, pnlevents.NewProfileUpdated(payload)); err != nil {
 		p.logger.Error("failed to publish profile event",
-			zap.String("event_type", events.ProfileUpdated),
+			zap.String("event_type", pnlevents.ProfileUpdated),
 			zap.Uint("user_id", prof.UserID),
 			zap.Error(err),
 		)
@@ -62,7 +62,7 @@ func (p *ProfilePublisher) PublishProfileUpdated(ctx context.Context, prof *mode
 	// auth-сервисом состоялась. На Debug в проде он не виден, и «username не
 	// доехал» становится неотличимо от «событие не отправлялось».
 	p.logger.Info("published profile event",
-		zap.String("event_type", events.ProfileUpdated),
+		zap.String("event_type", pnlevents.ProfileUpdated),
 		zap.String("topic", p.topic),
 		zap.Uint("user_id", prof.UserID),
 		zap.String("username", prof.Username),

@@ -4,22 +4,22 @@ import (
 	"context"
 	"errors"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	client "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/markadmin"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlclient "github.com/PinLightTeam/pnl-pkg/grpcclients/markadmin"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/mark"
 )
 
 // Marks адаптирует общий клиент к порту use case.
 type Marks struct {
-	client *client.Client
+	client *pnlclient.Client
 }
 
-func NewMarks(c *client.Client) *Marks {
+func NewMarks(c *pnlclient.Client) *Marks {
 	return &Marks{client: c}
 }
 
 func (m *Marks) List(ctx context.Context, params mark.ListParams) (mark.Page, error) {
-	page, err := m.client.ListMarks(ctx, client.ListMarksParams{
+	page, err := m.client.ListMarks(ctx, pnlclient.ListMarksParams{
 		Page:           params.Page,
 		PageSize:       params.PageSize,
 		Search:         params.Search,
@@ -88,7 +88,7 @@ func (m *Marks) Restore(ctx context.Context, id uint) (mark.Mark, error) {
 	return toMarkDomain(item), nil
 }
 
-func toMarkDomain(src client.Mark) mark.Mark {
+func toMarkDomain(src pnlclient.Mark) mark.Mark {
 	return mark.Mark{
 		ID:             src.ID,
 		MarkName:       src.MarkName,
@@ -122,7 +122,7 @@ func toMarkDomain(src client.Mark) mark.Mark {
 	}
 }
 
-func toPhotosDomain(src []client.Photo) []mark.Photo {
+func toPhotosDomain(src []pnlclient.Photo) []mark.Photo {
 	if len(src) == 0 {
 		return nil
 	}
@@ -145,14 +145,14 @@ func wrapMarkErr(err error, id uint) error {
 	switch {
 	case err == nil:
 		return nil
-	case errors.Is(err, client.ErrMarkNotFound):
+	case errors.Is(err, pnlclient.ErrMarkNotFound):
 		return mark.ErrNotFound(id)
-	case errors.Is(err, client.ErrMarkDeleted):
+	case errors.Is(err, pnlclient.ErrMarkDeleted):
 		return mark.ErrDeleted(id)
-	case errors.Is(err, client.ErrServiceUnavailable):
+	case errors.Is(err, pnlclient.ErrServiceUnavailable):
 		return mark.ErrMarkUnavailable(err)
-	case errors.Is(err, client.ErrInvalidRequest):
-		return apperror.NewFieldValidationError("markName", err.Error(), "value_error", nil)
+	case errors.Is(err, pnlclient.ErrInvalidRequest):
+		return pnlapperror.NewFieldValidationError("markName", err.Error(), "value_error", nil)
 	default:
 		return err
 	}

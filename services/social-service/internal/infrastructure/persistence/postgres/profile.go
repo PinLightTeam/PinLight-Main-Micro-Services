@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/domainerrors"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/model"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/repository"
@@ -47,7 +47,7 @@ func (r *PgProfileRepository) GetProfile(ctx context.Context, userID uint) (*mod
 	return profile, nil
 }
 
-func (r *PgProfileRepository) GetProfiles(ctx context.Context, search string, params pagination.Params) ([]*model.Profile, int64, error) {
+func (r *PgProfileRepository) GetProfiles(ctx context.Context, search string, params pnlpagination.Params) ([]*model.Profile, int64, error) {
 	var profiles []*model.Profile
 	var count int64
 

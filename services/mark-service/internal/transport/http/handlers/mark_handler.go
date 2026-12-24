@@ -9,13 +9,13 @@ import (
 	"github.com/paulmach/orb"
 	"go.uber.org/zap"
 
-	helper "github.com/RealTimeMap/RealTimeMap-backend/pkg/helpers/context"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	errorhandler "github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/error"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http/middleware"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/validation"
+	pnlvalidation "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
+	pnlerrorhandler "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlauth "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
+	pnlhelper "github.com/PinLightTeam/pnl-pkg/transport/http/requestctx"
+	pnlmiddleware "github.com/PinLightTeam/pnl-pkg/transport/http/utils"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app/use_cases/mark_action"
 	subdto "github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/transport/dto/mark"
 	dto "github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/transport/http/dto/mark"
@@ -37,10 +37,10 @@ func InitMarkHandler(g *gin.RouterGroup, deps MarkDeps) {
 	{
 		markGroup.POST("/", handler.GetMarks)
 		markGroup.GET("/:markID/list", handler.GetUserMarks) // markID потому что особенность путей, подразумевается userID
-		markGroup.POST("/create", auth.AuthRequired(), handler.CreateMark)
+		markGroup.POST("/create", pnlauth.AuthRequired(), handler.CreateMark)
 		markGroup.GET("/:markID", handler.DetailMark)
-		markGroup.DELETE("/:markID", auth.AuthRequired(), handler.DeleteMark)
-		markGroup.PATCH("/:markID", auth.AuthRequired(), handler.UpdateMark)
+		markGroup.DELETE("/:markID", pnlauth.AuthRequired(), handler.DeleteMark)
+		markGroup.PATCH("/:markID", pnlauth.AuthRequired(), handler.UpdateMark)
 		markGroup.GET("/random", handler.GetRandomMark)
 	}
 }
@@ -48,21 +48,21 @@ func InitMarkHandler(g *gin.RouterGroup, deps MarkDeps) {
 func (h *markHandler) CreateMark(c *gin.Context) {
 	var request dto.RequestMark
 
-	userInfo, err := helper.GetUserInfo(c)
+	userInfo, err := pnlhelper.GetUserInfo(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	if err := c.ShouldBind(&request); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
 	// Чтение и валидация фотографий (параллельно, с проверкой MIME из байтов)
 	photos, err := processPhotoUploads(request.Photos)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -70,7 +70,7 @@ func (h *markHandler) CreateMark(c *gin.Context) {
 	cmd := mark_action.MarkCreateCommand{
 		MarkName:       request.MarkName,
 		AdditionalInfo: request.AdditionalInfo,
-		Geom:           types.Point{Point: orb.Point{request.Longitude, request.Latitude}},
+		Geom:           pnltypes.Point{Point: orb.Point{request.Longitude, request.Latitude}},
 		Geohash:        geohash.EncodeWithPrecision(request.Latitude, request.Longitude, 5),
 		CategoryId:     request.CategoryId,
 		StartAt:        request.StartAt,
@@ -81,7 +81,7 @@ func (h *markHandler) CreateMark(c *gin.Context) {
 
 	res, err := h.useCases.CreateMark.Handle(c.Request.Context(), cmd)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(201, dto.NewResponseMark(res))
@@ -93,14 +93,14 @@ func (h *markHandler) GetMarks(c *gin.Context) {
 	params.EndAt = time.Now().UTC()
 
 	if err := c.ShouldBindBodyWithJSON(&params); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
 	validParams := subdto.ToInputFilterV2(params)
 	res, err := h.useCases.GetMark.Handle(c.Request.Context(), validParams)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -115,14 +115,14 @@ func (h *markHandler) GetMarks(c *gin.Context) {
 }
 
 func (h *markHandler) DeleteMark(c *gin.Context) {
-	userInfo, err := helper.GetUserInfo(c)
+	userInfo, err := pnlhelper.GetUserInfo(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
-	markID, err := middleware.ParsePathParams(c, "markID")
+	markID, err := pnlmiddleware.ParsePathParams(c, "markID")
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -131,7 +131,7 @@ func (h *markHandler) DeleteMark(c *gin.Context) {
 		UserID: uint(userInfo.UserID),
 	})
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	c.Status(204)
@@ -140,27 +140,27 @@ func (h *markHandler) DeleteMark(c *gin.Context) {
 func (h *markHandler) UpdateMark(c *gin.Context) {
 	var req dto.RequestUpdateMark
 
-	markID, err := middleware.ParsePathParams(c, "markID")
+	markID, err := pnlmiddleware.ParsePathParams(c, "markID")
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
-	userInfo, err := helper.GetUserInfo(c)
+	userInfo, err := pnlhelper.GetUserInfo(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	if err := c.ShouldBind(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
 	// Чтение и валидация фотографий (параллельно, с проверкой MIME из байтов)
 	photos, err := processPhotoUploads(req.Photos)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -180,7 +180,7 @@ func (h *markHandler) UpdateMark(c *gin.Context) {
 		Photos:         photos,
 	})
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -188,29 +188,29 @@ func (h *markHandler) UpdateMark(c *gin.Context) {
 }
 
 func (h *markHandler) DetailMark(c *gin.Context) {
-	markID, err := middleware.ParsePathParams(c, "markID")
+	markID, err := pnlmiddleware.ParsePathParams(c, "markID")
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	mark, err := h.useCases.GetDetail.Handle(c.Request.Context(), markID)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(200, dto.NewDetailMarkResponse(mark))
 }
 
 func (h *markHandler) GetUserMarks(c *gin.Context) {
-	userID, err := middleware.ParsePathParams(c, "markID")
+	userID, err := pnlmiddleware.ParsePathParams(c, "markID")
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
-	var params pagination.Params
+	var params pnlpagination.Params
 	if err := c.ShouldBindQuery(&params); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 	}
 
 	marks, count, err := h.useCases.GetUserMark.Handle(c.Request.Context(), mark_action.UserMarkGetterCommand{
@@ -218,17 +218,17 @@ func (h *markHandler) GetUserMarks(c *gin.Context) {
 		Params: params,
 	})
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	response := dto.NewMultipleResponseMarkV2(marks)
-	c.JSON(200, pagination.NewResponse(response, params, count))
+	c.JSON(200, pnlpagination.NewResponse(response, params, count))
 }
 
 func (h *markHandler) GetRandomMark(c *gin.Context) {
 	obj, err := h.useCases.RandomMark.Handle(c.Request.Context())
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	res := dto.NewResponseMark(obj)

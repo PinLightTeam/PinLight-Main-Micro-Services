@@ -6,16 +6,16 @@ import (
 	"errors"
 	"strings"
 
-	client "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/markadmin"
+	pnlclient "github.com/PinLightTeam/pnl-pkg/grpcclients/markadmin"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/category"
 )
 
 // Categories адаптирует общий клиент к порту use case.
 type Categories struct {
-	client *client.Client
+	client *pnlclient.Client
 }
 
-func NewCategories(c *client.Client) *Categories {
+func NewCategories(c *pnlclient.Client) *Categories {
 	return &Categories{client: c}
 }
 
@@ -62,7 +62,7 @@ func (c *Categories) Create(ctx context.Context, params category.CreateParams) (
 }
 
 func (c *Categories) Update(ctx context.Context, id uint, params category.UpdateParams) (category.Category, error) {
-	item, err := c.client.UpdateCategory(ctx, id, client.UpdateCategory{
+	item, err := c.client.UpdateCategory(ctx, id, pnlclient.UpdateCategory{
 		CategoryName: params.CategoryName,
 		Color:        params.Color,
 		Icon:         params.Icon,
@@ -81,7 +81,7 @@ func (c *Categories) Delete(ctx context.Context, id uint) error {
 	return nil
 }
 
-func toDomain(c client.Category) category.Category {
+func toDomain(c pnlclient.Category) category.Category {
 	return category.Category{
 		ID:           c.ID,
 		CategoryName: c.CategoryName,
@@ -95,15 +95,15 @@ func toDomain(c client.Category) category.Category {
 // знает только о них и по ним выбирает HTTP-код.
 func wrapErr(err error, id uint) error {
 	switch {
-	case errors.Is(err, client.ErrNotFound):
+	case errors.Is(err, pnlclient.ErrNotFound):
 		return category.ErrNotFound(id)
-	case errors.Is(err, client.ErrCategoryInUse):
-		return category.ErrInUse(id, detail(err, client.ErrCategoryInUse))
-	case errors.Is(err, client.ErrAlreadyExists):
-		return category.ErrAlreadyExists(detail(err, client.ErrAlreadyExists))
-	case errors.Is(err, client.ErrInvalidRequest):
-		return category.ErrInvalid(detail(err, client.ErrInvalidRequest))
-	case errors.Is(err, client.ErrServiceUnavailable):
+	case errors.Is(err, pnlclient.ErrCategoryInUse):
+		return category.ErrInUse(id, detail(err, pnlclient.ErrCategoryInUse))
+	case errors.Is(err, pnlclient.ErrAlreadyExists):
+		return category.ErrAlreadyExists(detail(err, pnlclient.ErrAlreadyExists))
+	case errors.Is(err, pnlclient.ErrInvalidRequest):
+		return category.ErrInvalid(detail(err, pnlclient.ErrInvalidRequest))
+	case errors.Is(err, pnlclient.ErrServiceUnavailable):
 		return category.ErrMarkUnavailable(err)
 	default:
 		return err

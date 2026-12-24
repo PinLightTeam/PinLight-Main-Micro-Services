@@ -3,10 +3,11 @@ package config
 import (
 	"time"
 
-	pkgconfig "github.com/RealTimeMap/RealTimeMap-backend/pkg/config"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/storage"
-	servergrpc "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/grpc"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
+	pnlcfg "github.com/PinLightTeam/pnl-pkg/config"
+	pnldb "github.com/PinLightTeam/pnl-pkg/infrastructure/database"
+	pnls3 "github.com/PinLightTeam/pnl-pkg/media/s3"
+	pnlgrpc "github.com/PinLightTeam/pnl-pkg/transport/grpc"
+	pnlHttp "github.com/PinLightTeam/pnl-pkg/transport/http"
 )
 
 // Grpc Конфиг для gRPC указывается НазваниеСервиса-Адресс смотреть example.config.yaml
@@ -41,19 +42,19 @@ type Profile struct {
 }
 
 type Config struct {
-	Env        string                `env:"ENV" env-default:"local"`
-	Database   Database              `yaml:"database"`
-	Grpc       Grpc                  `yaml:"grpc"`
-	GrpcServer servergrpc.Config     `yaml:"grpcServer"`
-	Storage    storage.StorageConfig `yaml:"storage"`
-	Kafka      Kafka                 `yaml:"kafka"`
-	Http       http.Config           `yaml:"http"`
-	Profile    Profile               `yaml:"profile"`
+	Env        string              `env:"ENV" env-default:"local"`
+	Database   pnldb.Config        `yaml:"database"`
+	Grpc       Grpc                `yaml:"grpc"`
+	GrpcServer pnlgrpc.Config      `yaml:"grpcServer"`
+	Storage    pnls3.StorageConfig `yaml:"storage"`
+	Kafka      Kafka               `yaml:"kafka"`
+	Http       pnlHttp.Config      `yaml:"http"`
+	Profile    Profile             `yaml:"profile"`
 }
 
 func MustLoad() *Config {
-	return pkgconfig.MustLoad[Config](
-		pkgconfig.WithPaths(
+	return pnlcfg.MustLoad[Config](
+		pnlcfg.WithPaths(
 			"./config/config.yaml",
 		),
 	)

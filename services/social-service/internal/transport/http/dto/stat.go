@@ -3,8 +3,9 @@ package dto
 import (
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/stats/mark"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/utils"
+	pnlmark "github.com/PinLightTeam/pnl-pkg/grpcclients/stats/mark"
+	pnlnumbers "github.com/PinLightTeam/pnl-pkg/utils/numbers"
+	pnlstrings "github.com/PinLightTeam/pnl-pkg/utils/strings"
 )
 
 type SummaryProfileStat struct {
@@ -16,10 +17,10 @@ type SummaryProfileStat struct {
 
 func NewSummaryProfileStat(marks, friends, subs, subscriptions int64) SummaryProfileStat {
 	return SummaryProfileStat{
-		MarkCount:          utils.FormatNumber(marks),
-		FriendsCount:       utils.FormatNumber(friends),
-		SubscribersCount:   utils.FormatNumber(subs),
-		SubscriptionsCount: utils.FormatNumber(subscriptions),
+		MarkCount:          pnlnumbers.FormatNumber(marks),
+		FriendsCount:       pnlnumbers.FormatNumber(friends),
+		SubscribersCount:   pnlnumbers.FormatNumber(subs),
+		SubscriptionsCount: pnlnumbers.FormatNumber(subscriptions),
 	}
 }
 
@@ -29,18 +30,18 @@ type MonthActivity struct {
 	Count      int64  `json:"count"`
 }
 
-func NewMonthActivity(data *mark.MonthlyActivity) MonthActivity {
+func NewMonthActivity(data *pnlmark.MonthlyActivity) MonthActivity {
 	if data == nil {
 		return MonthActivity{}
 	}
 	return MonthActivity{
 		Month:      data.Month,
-		ShortMonth: utils.SliceString(data.Month, 3),
+		ShortMonth: pnlstrings.SliceString(data.Month, 3),
 		Count:      data.Count,
 	}
 }
 
-func NewMultipleMonthlyActivity(data []*mark.MonthlyActivity) []MonthActivity {
+func NewMultipleMonthlyActivity(data []*pnlmark.MonthlyActivity) []MonthActivity {
 	if len(data) == 0 {
 		return []MonthActivity{}
 	}
@@ -56,7 +57,7 @@ type HeatmapItem struct {
 	Count int64     `json:"count"`
 }
 
-func NewHeatmapItem(item *mark.HeatMapItem) HeatmapItem {
+func NewHeatmapItem(item *pnlmark.HeatMapItem) HeatmapItem {
 	if item == nil {
 		return HeatmapItem{}
 	}
@@ -83,7 +84,7 @@ type HeatmapResponse struct {
 	Range Range         `json:"range"`
 }
 
-func NewHeatmapResponse(items []*mark.HeatMapItem, start, end time.Time) HeatmapResponse {
+func NewHeatmapResponse(items []*pnlmark.HeatMapItem, start, end time.Time) HeatmapResponse {
 	res := make([]HeatmapItem, 0, len(items))
 	for _, item := range items {
 		res = append(res, NewHeatmapItem(item))
@@ -100,7 +101,7 @@ type PopularCategoryResponse struct {
 	Percent      float64 `json:"percent"`
 }
 
-func NewPopularCategoryResponse(item *mark.PopularCategory) PopularCategoryResponse {
+func NewPopularCategoryResponse(item *pnlmark.PopularCategory) PopularCategoryResponse {
 	if item == nil {
 		return PopularCategoryResponse{}
 	}
@@ -111,7 +112,7 @@ func NewPopularCategoryResponse(item *mark.PopularCategory) PopularCategoryRespo
 	}
 }
 
-func NewMultiplePopularCategoryResponse(items []*mark.PopularCategory) []PopularCategoryResponse {
+func NewMultiplePopularCategoryResponse(items []*pnlmark.PopularCategory) []PopularCategoryResponse {
 	if len(items) == 0 {
 		return []PopularCategoryResponse{}
 	}

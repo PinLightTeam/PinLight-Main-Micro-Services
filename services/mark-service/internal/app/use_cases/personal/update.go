@@ -3,12 +3,12 @@ package personal
 import (
 	"context"
 
+	pnlimagevalidator "github.com/PinLightTeam/pnl-pkg/media/validator"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"github.com/google/uuid"
 
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/mediavalidator"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
 	srv "github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/personal"
 )
 
@@ -33,7 +33,7 @@ type UpdatePersonalMarkCommand struct {
 	MarkID uint
 	UserID uint
 
-	Geom *types.Point
+	Geom *pnltypes.Point
 
 	Title       *string
 	Description *string
@@ -45,7 +45,7 @@ type UpdatePersonalMarkCommand struct {
 	GroupsIds []uuid.UUID
 
 	PhotosToDelete []string
-	Photos         []mediavalidator.PhotoInput
+	Photos         []pnlimagevalidator.PhotoInput
 }
 
 func (h *UpdatePersonalHandler) Handle(ctx context.Context, cmd UpdatePersonalMarkCommand) (PersonalMarkResult, error) {

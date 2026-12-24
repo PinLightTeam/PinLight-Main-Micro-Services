@@ -3,7 +3,7 @@ package blockeduser
 import (
 	"context"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/txmanager"
+	pnltxmanager "github.com/PinLightTeam/pnl-pkg/infrastructure/database/txmanager"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/domainerrors"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/model"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/repository"
@@ -16,7 +16,7 @@ type Service struct {
 	profileRepo repository.ProfileRepository
 	subsRepo    repository.SubscriptionRepository
 
-	txm *txmanager.TxManager
+	txm *pnltxmanager.TxManager
 
 	statCache StatInvalidator
 
@@ -27,7 +27,7 @@ func NewService(
 	repo repository.BlockedUserRepository,
 	profileRepo repository.ProfileRepository,
 	subsRepo repository.SubscriptionRepository,
-	txm *txmanager.TxManager,
+	txm *pnltxmanager.TxManager,
 	statCache StatInvalidator,
 	logger *zap.Logger,
 ) *Service {

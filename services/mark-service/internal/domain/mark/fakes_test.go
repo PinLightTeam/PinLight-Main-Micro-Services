@@ -3,10 +3,10 @@ package mark
 import (
 	"context"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/logger"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/storage"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
+	pnllog "github.com/PinLightTeam/pnl-pkg/logger"
+	pnls3 "github.com/PinLightTeam/pnl-pkg/media/s3"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark/category"
 )
 
@@ -17,7 +17,7 @@ import (
 // fakeStorage — реализация storage.Storage под тесты.
 type fakeStorage struct {
 	// uploadMultipleCalls — все наборы файлов, с которыми звали UploadMultiple.
-	uploadMultipleCalls [][]storage.FileUpload
+	uploadMultipleCalls [][]pnls3.FileUpload
 	// err — если задана, UploadMultiple возвращает её (fail-fast).
 	err error
 	// uploadCalls — счётчик одиночных Upload (сервис их не использует).
@@ -29,23 +29,23 @@ type fakeStorage struct {
 	totalCalls int
 }
 
-func (f *fakeStorage) Upload(_ context.Context, _ []byte, _ storage.UploadOptions) (*types.Photo, error) {
+func (f *fakeStorage) Upload(_ context.Context, _ []byte, _ pnls3.UploadOptions) (*pnltypes.Photo, error) {
 	f.uploadCalls++
 	f.totalCalls++
-	return &types.Photo{}, nil
+	return &pnltypes.Photo{}, nil
 }
 
-func (f *fakeStorage) UploadMultiple(_ context.Context, files []storage.FileUpload) (types.Photos, error) {
+func (f *fakeStorage) UploadMultiple(_ context.Context, files []pnls3.FileUpload) (pnltypes.Photos, error) {
 	f.uploadMultipleCalls = append(f.uploadMultipleCalls, files)
 	f.totalCalls++
 	if f.err != nil {
 		return nil, f.err
 	}
 
-	photos := make(types.Photos, len(files))
+	photos := make(pnltypes.Photos, len(files))
 	for i, file := range files {
 		key := "v1/ab/cd/hash" + file.Options.FileName
-		photos[i] = types.Photo{
+		photos[i] = pnltypes.Photo{
 			URL:        "https://example.test/files/" + key,
 			StorageKey: key,
 			FileName:   file.Options.FileName,
@@ -91,7 +91,7 @@ type fakeMarkRepo struct {
 	deletedID     uint
 	gotFilter     Filter
 	gotUserID     uint
-	gotPagination pagination.Params
+	gotPagination pnlpagination.Params
 
 	createCalls int
 	updateCalls int
@@ -119,7 +119,7 @@ func (f *fakeMarkRepo) GetMarksInArea(_ context.Context, filter Filter) ([]*Mark
 	return f.areaResult, f.areaErr
 }
 
-func (f *fakeMarkRepo) GetUserMarks(_ context.Context, userID uint, params pagination.Params) ([]*Mark, int64, error) {
+func (f *fakeMarkRepo) GetUserMarks(_ context.Context, userID uint, params pnlpagination.Params) ([]*Mark, int64, error) {
 	f.gotUserID = userID
 	f.gotPagination = params
 	if f.userMarksErr != nil {
@@ -224,7 +224,7 @@ func (f *fakeCategoryRepo) CountMarks(_ context.Context, _ uint) (int64, error) 
 
 // Фейки обязаны удовлетворять интерфейсам — иначе тесты молча разойдутся с кодом.
 var (
-	_ storage.Storage     = (*fakeStorage)(nil)
+	_ pnls3.Storage       = (*fakeStorage)(nil)
 	_ Repository          = (*fakeMarkRepo)(nil)
 	_ category.Repository = (*fakeCategoryRepo)(nil)
 )
@@ -235,6 +235,6 @@ func activeCategory() *category.Category {
 }
 
 // newServiceWith собирает сервис со всеми подменёнными зависимостями.
-func newServiceWith(markRepo Repository, catRepo category.Repository, store storage.Storage) *Service {
-	return NewService(markRepo, catRepo, store, logger.NewNop())
+func newServiceWith(markRepo Repository, catRepo category.Repository, store pnls3.Storage) *Service {
+	return NewService(markRepo, catRepo, store, pnllog.NewNop())
 }

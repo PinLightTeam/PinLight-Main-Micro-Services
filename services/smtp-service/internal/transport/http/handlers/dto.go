@@ -3,7 +3,7 @@ package handlers
 import (
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/domain/email"
 )
 
@@ -65,7 +65,7 @@ type EmailResponse struct {
 
 // ListEmailsRequest — фильтры списка писем.
 type ListEmailsRequest struct {
-	pagination.Params
+	pnlpagination.Params
 
 	Status *string    `form:"status" binding:"omitempty"`
 	To     *string    `form:"to" binding:"omitempty"`

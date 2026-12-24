@@ -12,9 +12,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/dbtest"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/txmanager"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
+	pnldbtest "github.com/PinLightTeam/pnl-pkg/infrastructure/database"
+	pnltxmanager "github.com/PinLightTeam/pnl-pkg/infrastructure/database/txmanager"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/post"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/outbox"
 )
@@ -24,13 +24,13 @@ import (
 //	go test ./services/admin-service/... -run Integration -v
 
 func TestIntegrationPostLifecycle(t *testing.T) {
-	db := dbtest.Open(t, "rtm_admin")
+	db := pnldbtest.Open(t, "rtm_admin")
 	require.NoError(t, Migrate(db))
 	ctx := context.Background()
 
 	repo := NewPosts(db)
 	ev := NewPostEvents(db, "admin-service.events.test")
-	tx := txmanager.NewTxManager(db)
+	tx := pnltxmanager.NewTxManager(db)
 
 	p := &post.Post{
 		Version: 1, Status: post.StatusDraft, Title: "integration-" + t.Name(), Text: "текст", Author: post.Actor{ID: 7, Name: "admin1"},
@@ -43,7 +43,7 @@ func TestIntegrationPostLifecycle(t *testing.T) {
 		if err := repo.Create(ctx, p); err != nil {
 			return err
 		}
-		return ev.Enqueue(ctx, events.PostCreated, p)
+		return ev.Enqueue(ctx, pnlevents.PostCreated, p)
 	}))
 	t.Cleanup(func() {
 		db.Where("id = ?", p.ID).Delete(&postRecord{})
@@ -104,10 +104,10 @@ func TestIntegrationPostLifecycle(t *testing.T) {
 
 	// Событие в outbox — полный снимок поста.
 	var rec outboxRecord
-	require.NoError(t, db.Where("source_id = ? AND event_type = ?", strconv.FormatUint(uint64(p.ID), 10), events.PostCreated).First(&rec).Error)
-	var body events.PostEvent
+	require.NoError(t, db.Where("source_id = ? AND event_type = ?", strconv.FormatUint(uint64(p.ID), 10), pnlevents.PostCreated).First(&rec).Error)
+	var body pnlevents.PostEvent
 	require.NoError(t, json.Unmarshal(rec.Payload, &body))
-	assert.Equal(t, events.PostCreated, body.Type)
+	assert.Equal(t, pnlevents.PostCreated, body.Type)
 	assert.Equal(t, p.ID, body.Payload.PostID)
 	assert.Len(t, body.Payload.Attachments, 2)
 
@@ -145,7 +145,7 @@ func drainOwn(t *testing.T, gdb *gorm.DB, id uint64) {
 	})
 	require.NoError(t, err)
 	assert.Equal(t, 1, n)
-	assert.Equal(t, []string{events.PostCreated}, sent)
+	assert.Equal(t, []string{pnlevents.PostCreated}, sent)
 
 	n, err = store.Drain(ctx, 10, func(outbox.Message) error { return nil })
 	require.NoError(t, err)

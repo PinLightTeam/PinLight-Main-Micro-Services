@@ -9,10 +9,10 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	pkgkafka "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/consumer"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlpkgkafka "github.com/PinLightTeam/pnl-pkg/transport/kafka"
+	pnlconsumer "github.com/PinLightTeam/pnl-pkg/transport/kafka/consumer"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/service/profile"
 	"github.com/segmentio/kafka-go"
 	"go.uber.org/zap"
@@ -47,15 +47,15 @@ func (h *Handler) HandleMessage(ctx context.Context, msg kafka.Message) error {
 	eventType, payload, err := decodeEvent(msg)
 	if err != nil {
 		h.logger.Error("Error unmarshalling message", zap.Error(err))
-		return consumer.Skip(err)
+		return pnlconsumer.Skip(err)
 	}
 
 	switch eventType {
-	case events.UserRegistered:
+	case pnlevents.UserRegistered:
 		return h.handleRegistered(ctx, payload)
-	case events.UserUpdated:
+	case pnlevents.UserUpdated:
 		return h.handleUpdated(ctx, payload)
-	case events.UserDeleted:
+	case pnlevents.UserDeleted:
 		return h.handleDeleted(ctx, msg)
 	default:
 		// Событие чужого типа — не наше дело.
@@ -68,7 +68,7 @@ func (h *Handler) handleRegistered(ctx context.Context, payload json.RawMessage)
 	user, err := decodeRegistered(payload)
 	if err != nil {
 		h.logger.Warn("skipping user.registered: malformed payload", zap.Error(err))
-		return consumer.Skip(err)
+		return pnlconsumer.Skip(err)
 	}
 
 	h.logger.Info("Message received",
@@ -81,15 +81,15 @@ func (h *Handler) handleRegistered(ctx context.Context, payload json.RawMessage)
 		IsAdmin:  user.IsAdmin,
 	})
 	if err != nil {
-		var conflictErr *apperror.ConflictError
+		var conflictErr *pnlapperror.ConflictError
 		if errors.As(err, &conflictErr) {
 			h.logger.Info("profile already exists, skipping",
 				zap.Uint("user_id", user.UserID))
-			return consumer.Skip(err)
+			return pnlconsumer.Skip(err)
 		}
 
 		h.logger.Error("Error creating profile", zap.Error(err))
-		return consumer.Retryable(err)
+		return pnlconsumer.Retryable(err)
 	}
 
 	return nil
@@ -104,7 +104,7 @@ func (h *Handler) handleUpdated(ctx context.Context, payload json.RawMessage) er
 	user, err := decodeUpdated(payload)
 	if err != nil {
 		h.logger.Warn("skipping user.updated: malformed payload", zap.Error(err))
-		return consumer.Skip(err)
+		return pnlconsumer.Skip(err)
 	}
 
 	// Событие без is_admin не о правах — применять нечего.
@@ -121,18 +121,18 @@ func (h *Handler) handleUpdated(ctx context.Context, payload json.RawMessage) er
 		IsAdmin: *user.IsAdmin,
 	})
 	if err != nil {
-		var notFoundErr *apperror.NotFoundError
+		var notFoundErr *pnlapperror.NotFoundError
 		if errors.As(err, &notFoundErr) {
 			// Профиля ещё нет: user.updated обогнал user.registered либо
 			// пользователь заведён в обход регистрации. Повтор не поможет —
 			// профиль появится своим событием, уже с актуальным признаком.
 			h.logger.Warn("profile not found, skipping admin sync",
 				zap.Uint("user_id", user.UserID))
-			return consumer.Skip(err)
+			return pnlconsumer.Skip(err)
 		}
 
 		h.logger.Error("Error syncing admin flag", zap.Error(err))
-		return consumer.Retryable(err)
+		return pnlconsumer.Retryable(err)
 	}
 
 	return nil
@@ -141,16 +141,16 @@ func (h *Handler) handleUpdated(ctx context.Context, payload json.RawMessage) er
 // handleDeleted стирает профиль, связи и участие в чатах удалённого
 // пользователя. Сообщения в чатах остаются у собеседников обезличенными.
 func (h *Handler) handleDeleted(ctx context.Context, msg kafka.Message) error {
-	deleted, _, err := events.ParseUserDeleted(msg.Value)
+	deleted, _, err := pnlevents.ParseUserDeleted(msg.Value)
 	if err != nil {
 		h.logger.Warn("skipping user.deleted: malformed payload", zap.Error(err))
-		return consumer.Skip(err)
+		return pnlconsumer.Skip(err)
 	}
 
 	if err := h.eraser.DeleteUser(ctx, deleted.UserID); err != nil {
 		h.logger.Error("Error erasing user data",
 			zap.Uint("user_id", deleted.UserID), zap.Error(err))
-		return consumer.Retryable(err)
+		return pnlconsumer.Retryable(err)
 	}
 
 	return nil
@@ -193,7 +193,7 @@ func decodeEvent(msg kafka.Message) (string, json.RawMessage, error) {
 		eventType = envelope.EventType
 	}
 	if eventType == "" {
-		eventType = pkgkafka.ExtractMeta(msg).EventType
+		eventType = pnlpkgkafka.ExtractMeta(msg).EventType
 	}
 
 	// Плоский формат кладёт поля в корень: payload там нет, разбирать надо

@@ -1,6 +1,6 @@
 package profile
 
-import "github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+import pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 
 type CreateProfileInput struct {
 	UserID   uint
@@ -19,7 +19,7 @@ type SyncAdminInput struct {
 
 type SearchProfilesInput struct {
 	Username   string
-	Pagination pagination.Params
+	Pagination pnlpagination.Params
 }
 
 type AvatarUpload struct {

@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/storage"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
+	pnlstorage "github.com/PinLightTeam/pnl-pkg/media/s3"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/post"
 )
 
@@ -40,7 +40,7 @@ type TxManager interface {
 }
 
 type FileStorage interface {
-	Upload(ctx context.Context, data []byte, opts storage.UploadOptions) (*types.Photo, error)
+	Upload(ctx context.Context, data []byte, opts pnlstorage.UploadOptions) (*pnltypes.Photo, error)
 }
 
 // UnavailableStorage — заглушка на случай недоступного S3 при старте:
@@ -49,6 +49,6 @@ type UnavailableStorage struct {
 	Cause error
 }
 
-func (s UnavailableStorage) Upload(context.Context, []byte, storage.UploadOptions) (*types.Photo, error) {
+func (s UnavailableStorage) Upload(context.Context, []byte, pnlstorage.UploadOptions) (*pnltypes.Photo, error) {
 	return nil, post.ErrStorageUnavailable(s.Cause)
 }

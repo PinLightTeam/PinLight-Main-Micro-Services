@@ -3,7 +3,7 @@ package postgres
 import (
 	"context"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/moderation-service/internal/domain/cases"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -13,7 +13,7 @@ type NotificationStore struct{ db *gorm.DB }
 
 func NewNotificationStore(db *gorm.DB) *NotificationStore { return &NotificationStore{db: db} }
 
-func (s *NotificationStore) Drain(ctx context.Context, send func(events.ModerationRejectedEvent) error) error {
+func (s *NotificationStore) Drain(ctx context.Context, send func(pnlevents.ModerationRejectedEvent) error) error {
 	var sendErr error
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var records []cases.Model
@@ -22,7 +22,7 @@ func (s *NotificationStore) Drain(ctx context.Context, send func(events.Moderati
 			return err
 		}
 		for _, obj := range records {
-			event := events.NewModerationRejected(events.ModerationRejectedPayload{CaseID: obj.ID, EntityType: obj.EntityType, EntityID: obj.EntityID, AuthorID: obj.AuthorID, Verdict: obj.Verdict}, obj.UpdatedAt)
+			event := pnlevents.NewModerationRejected(pnlevents.ModerationRejectedPayload{CaseID: obj.ID, EntityType: obj.EntityType, EntityID: obj.EntityID, AuthorID: obj.AuthorID, Verdict: obj.Verdict}, obj.UpdatedAt)
 			if sendErr = send(event); sendErr != nil {
 				break
 			}

@@ -3,12 +3,11 @@ package personal
 import (
 	"context"
 
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 	"go.uber.org/zap"
-
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
 )
 
-func (s *GroupService) List(ctx context.Context, userID uint, params pagination.Params) ([]*Group, int64, error) {
+func (s *GroupService) List(ctx context.Context, userID uint, params pnlpagination.Params) ([]*Group, int64, error) {
 	s.logger.Info("start List", zap.String("layer", "domain service"))
 
 	return s.repo.List(ctx, userID, params)

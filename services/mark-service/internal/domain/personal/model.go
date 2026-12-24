@@ -4,18 +4,17 @@ import (
 	"strconv"
 	"time"
 
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
-
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
 )
 
 type Model struct {
 	// Системная информация
 	gorm.Model
-	Revision uint        `gorm:"not null;index:idx_marks_owner_rev,priority:2"`
-	UserID   uint        `gorm:"not null;index:idx_marks_owner_rev,priority:1"`
-	Geom     types.Point `gorm:"type:geometry(POINT,4326);not null"`
+	Revision uint           `gorm:"not null;index:idx_marks_owner_rev,priority:2"`
+	UserID   uint           `gorm:"not null;index:idx_marks_owner_rev,priority:1"`
+	Geom     pnltypes.Point `gorm:"type:geometry(POINT,4326);not null"`
 
 	// Списки к которому присвоена метка
 	Groups []*Group `gorm:"many2many:personal_marks_groups"`
@@ -27,7 +26,7 @@ type Model struct {
 	// Информация о самой метке
 	Title       string
 	Description *string
-	Photos      types.Photos `gorm:"type:jsonb"`
+	Photos      pnltypes.Photos `gorm:"type:jsonb"`
 
 	// Информация для UI
 	Color string

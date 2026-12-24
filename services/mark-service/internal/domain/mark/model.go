@@ -4,9 +4,9 @@ import (
 	"math"
 	"time"
 
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"gorm.io/gorm"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark/category"
 )
 
@@ -55,9 +55,9 @@ type Mark struct {
 	IsHidden bool `gorm:"default:false;index"`
 
 	// Гео данные
-	Geom    types.Point  `gorm:"type:geometry(POINT,4326);not null"`
-	Geohash string       `gorm:"not null"`
-	Photos  types.Photos `gorm:"type:jsonb"`
+	Geom    pnltypes.Point  `gorm:"type:geometry(POINT,4326);not null"`
+	Geohash string          `gorm:"not null"`
+	Photos  pnltypes.Photos `gorm:"type:jsonb"`
 
 	// Метрики
 	SharedCount int64 `gorm:"default:0"`
@@ -180,7 +180,7 @@ func (m *Mark) GetMarkPhotos() []string {
 }
 
 type Cluster struct {
-	Center types.Point
+	Center pnltypes.Point
 	Count  int
 }
 

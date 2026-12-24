@@ -5,8 +5,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	pb "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/markadmin"
+	pnlerror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlmarkadmin "github.com/PinLightTeam/pnl-proto/pkg/pb/markadmin"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app/use_cases/category"
 	"go.uber.org/zap"
 	"google.golang.org/grpc/codes"
@@ -14,7 +14,7 @@ import (
 )
 
 type Handler struct {
-	pb.UnimplementedCategoryAdminServiceServer
+	pnlmarkadmin.UnimplementedCategoryAdminServiceServer
 
 	useCase *category.Application
 	logger  *zap.Logger
@@ -24,20 +24,20 @@ func NewHandler(useCase *category.Application, logger *zap.Logger) *Handler {
 	return &Handler{useCase: useCase, logger: logger}
 }
 
-func (h *Handler) ListCategories(ctx context.Context, req *pb.ListCategoriesRequest) (*pb.ListCategoriesResponse, error) {
+func (h *Handler) ListCategories(ctx context.Context, req *pnlmarkadmin.ListCategoriesRequest) (*pnlmarkadmin.ListCategoriesResponse, error) {
 	items, err := h.useCase.ListAll.Handle(ctx, req.GetSearch(), int(req.GetLimit()))
 	if err != nil {
 		return nil, h.wrap("ListCategories", err)
 	}
 
-	res := make([]*pb.Category, 0, len(items))
+	res := make([]*pnlmarkadmin.Category, 0, len(items))
 	for _, item := range items {
 		res = append(res, toProto(item))
 	}
-	return &pb.ListCategoriesResponse{Items: res}, nil
+	return &pnlmarkadmin.ListCategoriesResponse{Items: res}, nil
 }
 
-func (h *Handler) GetCategory(ctx context.Context, req *pb.GetCategoryRequest) (*pb.Category, error) {
+func (h *Handler) GetCategory(ctx context.Context, req *pnlmarkadmin.GetCategoryRequest) (*pnlmarkadmin.Category, error) {
 	item, err := h.useCase.GetByID.Handle(ctx, uint(req.GetId()))
 	if err != nil {
 		return nil, h.wrap("GetCategory", err)
@@ -45,7 +45,7 @@ func (h *Handler) GetCategory(ctx context.Context, req *pb.GetCategoryRequest) (
 	return toProto(item), nil
 }
 
-func (h *Handler) CreateCategory(ctx context.Context, req *pb.CreateCategoryRequest) (*pb.Category, error) {
+func (h *Handler) CreateCategory(ctx context.Context, req *pnlmarkadmin.CreateCategoryRequest) (*pnlmarkadmin.Category, error) {
 	item, err := h.useCase.Create.Handle(ctx, category.CreateCategoryCommand{
 		CategoryName: req.GetCategoryName(),
 		Color:        req.GetColor(),
@@ -57,7 +57,7 @@ func (h *Handler) CreateCategory(ctx context.Context, req *pb.CreateCategoryRequ
 	return toProto(item), nil
 }
 
-func (h *Handler) UpdateCategory(ctx context.Context, req *pb.UpdateCategoryRequest) (*pb.Category, error) {
+func (h *Handler) UpdateCategory(ctx context.Context, req *pnlmarkadmin.UpdateCategoryRequest) (*pnlmarkadmin.Category, error) {
 	item, err := h.useCase.Update.Handle(ctx, category.UpdateCategoryCommand{
 		ID:           uint(req.GetId()),
 		CategoryName: req.CategoryName,
@@ -71,15 +71,15 @@ func (h *Handler) UpdateCategory(ctx context.Context, req *pb.UpdateCategoryRequ
 	return toProto(item), nil
 }
 
-func (h *Handler) DeleteCategory(ctx context.Context, req *pb.DeleteCategoryRequest) (*pb.DeleteCategoryResponse, error) {
+func (h *Handler) DeleteCategory(ctx context.Context, req *pnlmarkadmin.DeleteCategoryRequest) (*pnlmarkadmin.DeleteCategoryResponse, error) {
 	if err := h.useCase.Delete.Handle(ctx, uint(req.GetId())); err != nil {
 		return nil, h.wrap("DeleteCategory", err)
 	}
-	return &pb.DeleteCategoryResponse{Deleted: true}, nil
+	return &pnlmarkadmin.DeleteCategoryResponse{Deleted: true}, nil
 }
 
-func toProto(c category.CategoryResult) *pb.Category {
-	return &pb.Category{
+func toProto(c category.CategoryResult) *pnlmarkadmin.Category {
+	return &pnlmarkadmin.Category{
 		Id:           uint32(c.ID),
 		CategoryName: c.CategoryName,
 		Color:        c.Color,
@@ -94,19 +94,19 @@ func toProto(c category.CategoryResult) *pb.Category {
 func (h *Handler) wrap(op string, err error) error {
 	h.logger.Error(op+" error", zap.Error(err))
 
-	var notFound *apperror.NotFoundError
+	var notFound *pnlerror.NotFoundError
 	if errors.As(err, &notFound) {
 		return status.Error(codes.NotFound, err.Error())
 	}
 
 	// Сюда же попадает «уже существует»: NewAlreadyExistsError
 	// возвращает ConflictError.
-	var conflict *apperror.ConflictError
+	var conflict *pnlerror.ConflictError
 	if errors.As(err, &conflict) {
 		return status.Error(codes.FailedPrecondition, err.Error())
 	}
 
-	var validation apperror.DomainError
+	var validation pnlerror.DomainError
 	if errors.As(err, &validation) {
 		return status.Error(codes.InvalidArgument, err.Error())
 	}

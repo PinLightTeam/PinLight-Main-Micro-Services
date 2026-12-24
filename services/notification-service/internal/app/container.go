@@ -7,7 +7,7 @@ import (
 	"go.uber.org/zap"
 	"gorm.io/gorm"
 
-	pkgredis "github.com/RealTimeMap/RealTimeMap-backend/pkg/redis"
+	pnlpkgredis "github.com/PinLightTeam/pnl-pkg/infrastructure/redis"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/notification-service/internal/app/use_cases/notify"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/notification-service/internal/app/use_cases/push"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/notification-service/internal/config"
@@ -46,7 +46,7 @@ func NewContainer(cfg *config.Config, db *gorm.DB, logger *zap.Logger) *Containe
 		logger.Fatal("container build failed", zap.Error(err))
 	}
 
-	rdb := pkgredis.NewRedisCli(cfg.Redis)
+	rdb := pnlpkgredis.NewRedisCli(cfg.Redis)
 	limiter := collapseredis.NewLimiter(rdb)
 
 	// Services

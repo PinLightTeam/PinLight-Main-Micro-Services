@@ -4,7 +4,7 @@ go 1.26.10
 
 require (
 	firebase.google.com/go/v4 v4.21.0
-	github.com/PinLightTeam/pnl-pkg v0.1.6
+	github.com/PinLightTeam/pnl-pkg v0.1.8
 	github.com/PinLightTeam/pnl-proto v0.1.2
 	github.com/doquangtan/socketio/v4 v4.1.6
 	github.com/gin-contrib/cors v1.7.12

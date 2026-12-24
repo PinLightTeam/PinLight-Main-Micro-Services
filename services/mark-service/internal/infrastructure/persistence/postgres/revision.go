@@ -3,11 +3,11 @@ package postgres
 import (
 	"context"
 
+	pnldbtx "github.com/PinLightTeam/pnl-pkg/infrastructure/database/txmanager"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/txmanager"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/personal"
 )
 
@@ -25,7 +25,7 @@ func NewPgRevisionRepository(db *gorm.DB, logger *zap.Logger) personal.RevisionR
 }
 
 func (r *PgRevisionRepository) dbCtx(ctx context.Context) *gorm.DB {
-	return txmanager.DBFromCtx(ctx, r.db)
+	return pnldbtx.DBFromCtx(ctx, r.db)
 }
 
 // UpsertRevision атомарно увеличивает счётчик ревизий пользователя и возвращает

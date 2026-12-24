@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/txmanager"
+	pnltxmanager "github.com/PinLightTeam/pnl-pkg/infrastructure/database/txmanager"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/chat"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/chat/message"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/repository"
@@ -22,12 +22,12 @@ type MessageService struct {
 	chatRepo    chat.Repository
 	partRepo    chat.ParticipantRepository
 	blockedRepo repository.BlockedUserRepository
-	txm         *txmanager.TxManager
+	txm         *pnltxmanager.TxManager
 	logger      *zap.Logger
 }
 
 func NewMessageService(messageRepo message.Repository,
-	chatRepo chat.Repository, partRepo chat.ParticipantRepository, blockedRepo repository.BlockedUserRepository, txm *txmanager.TxManager, logger *zap.Logger) *MessageService {
+	chatRepo chat.Repository, partRepo chat.ParticipantRepository, blockedRepo repository.BlockedUserRepository, txm *pnltxmanager.TxManager, logger *zap.Logger) *MessageService {
 	return &MessageService{
 		messageRepo: messageRepo,
 		chatRepo:    chatRepo,

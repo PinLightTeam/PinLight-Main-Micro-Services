@@ -3,16 +3,15 @@ package personal
 import (
 	"context"
 
+	pnlimagevalidator "github.com/PinLightTeam/pnl-pkg/media/validator"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
+	pnlslice "github.com/PinLightTeam/pnl-pkg/utils/slice"
 	"github.com/google/uuid"
-
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/mediavalidator"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/utils"
 )
 
 type CreatePersonalMarkParams struct {
 	UserID uint
-	Geom   types.Point
+	Geom   pnltypes.Point
 
 	Title       string
 	Description *string
@@ -22,7 +21,7 @@ type CreatePersonalMarkParams struct {
 	IsVisible bool
 
 	GroupsIds []uuid.UUID
-	Photos    []mediavalidator.PhotoInput
+	Photos    []pnlimagevalidator.PhotoInput
 }
 
 func (s *Service) Create(ctx context.Context, params CreatePersonalMarkParams) (*Model, error) {
@@ -30,13 +29,13 @@ func (s *Service) Create(ctx context.Context, params CreatePersonalMarkParams) (
 		return nil, err
 	}
 
-	validIds := utils.UniqueValues(params.GroupsIds)
+	validIds := pnlslice.UniqueValues(params.GroupsIds)
 	if len(validIds) < 1 {
 		return nil, ErrGroupsRequired(validIds)
 	}
 
 	// Фото грузятся до транзакции: это сетевой вызов в S3
-	var photos types.Photos
+	var photos pnltypes.Photos
 	if len(params.Photos) > 0 {
 		uploaded, err := s.uploadPhotos(ctx, params.Photos)
 		if err != nil {

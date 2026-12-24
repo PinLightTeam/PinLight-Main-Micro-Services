@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/moderation-service/internal/domain/cases"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
@@ -19,8 +19,8 @@ type fakeCasesService struct {
 	status      cases.Status
 }
 
-func (f *fakeCasesService) GetCases(_ context.Context, _ cases.GetCasesParams) (pagination.Response[cases.Model], error) {
-	return pagination.Response[cases.Model]{}, nil
+func (f *fakeCasesService) GetCases(_ context.Context, _ cases.GetCasesParams) (pnlpagination.Response[cases.Model], error) {
+	return pnlpagination.Response[cases.Model]{}, nil
 }
 
 func (f *fakeCasesService) GetCase(_ context.Context, id uint) (*cases.Model, error) {

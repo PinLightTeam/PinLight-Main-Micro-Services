@@ -6,9 +6,9 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/mediavalidator"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/storage"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlstorage "github.com/PinLightTeam/pnl-pkg/media/s3"
+	pnlmediavalidator "github.com/PinLightTeam/pnl-pkg/media/validator"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/domainerrors"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/model"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/repository"
@@ -46,8 +46,8 @@ var re = regexp.MustCompile(`^[a-zA-Z0-9_-]+$`)
 
 type Service struct {
 	profileRepo    repository.ProfileRepository
-	store          storage.Storage
-	photoValidator *mediavalidator.PhotoValidator
+	store          pnlstorage.Storage
+	photoValidator *pnlmediavalidator.PhotoValidator
 	progress       ProgressGetter
 	publisher      EventPublisher
 
@@ -56,8 +56,8 @@ type Service struct {
 
 func NewProfileService(
 	profileRepo repository.ProfileRepository,
-	store storage.Storage,
-	photoValidator *mediavalidator.PhotoValidator,
+	store pnlstorage.Storage,
+	photoValidator *pnlmediavalidator.PhotoValidator,
 	progress ProgressGetter,
 	publisher EventPublisher,
 	logger *zap.Logger,
@@ -81,7 +81,7 @@ func NewProfileService(
 func (s *Service) CreateProfile(ctx context.Context, input CreateProfileInput) (*model.Profile, error) {
 	s.logger.Info("ProfileService.CreateProfile", zap.Uint("user_id", input.UserID))
 	if err := s.checkProfileExists(ctx, input.UserID); err != nil {
-		var notFoundErr *apperror.NotFoundError
+		var notFoundErr *pnlapperror.NotFoundError
 		if !errors.As(err, &notFoundErr) {
 			return nil, err
 		}
@@ -107,7 +107,7 @@ func (s *Service) CreateProfile(ctx context.Context, input CreateProfileInput) (
 func (s *Service) checkProfileExists(ctx context.Context, userId uint) error {
 	profile, err := s.profileRepo.GetProfile(ctx, userId)
 	if err != nil {
-		var notFoundErr *apperror.NotFoundError
+		var notFoundErr *pnlapperror.NotFoundError
 		if errors.As(err, &notFoundErr) {
 			return nil
 		}
@@ -135,22 +135,22 @@ func (s *Service) UpdateProfile(ctx context.Context, in UpdateProfileInput) (*mo
 	}
 	if in.Tag != nil {
 		if !re.MatchString(*in.Tag) {
-			return nil, apperror.NewFieldValidationError("tag", "The field contains special characters.", "value_error", *in.Tag)
+			return nil, pnlapperror.NewFieldValidationError("tag", "The field contains special characters.", "value_error", *in.Tag)
 		}
 		fields["tag"] = *in.Tag
 	}
 
 	if in.Avatar != nil {
-		if err := s.photoValidator.ValidateSinglePhoto(mediavalidator.PhotoInput{
+		if err := s.photoValidator.ValidateSinglePhoto(pnlmediavalidator.PhotoInput{
 			Data:     in.Avatar.Data,
 			FileName: in.Avatar.FileName,
 		}); err != nil {
 			return nil, err
 		}
 
-		photo, err := s.store.Upload(ctx, in.Avatar.Data, storage.UploadOptions{
+		photo, err := s.store.Upload(ctx, in.Avatar.Data, pnlstorage.UploadOptions{
 			FileName: in.Avatar.FileName,
-			Category: storage.CategoryProfileAvatar,
+			Category: pnlstorage.CategoryProfileAvatar,
 			MaxSize:  avatarMaxSize,
 			Optimize: true,
 		})

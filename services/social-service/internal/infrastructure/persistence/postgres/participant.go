@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/txmanager"
+	pnltxmanager "github.com/PinLightTeam/pnl-pkg/infrastructure/database/txmanager"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/chat"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
@@ -25,10 +25,10 @@ func NewChatParticipantRepository(db *gorm.DB, log *zap.Logger) chat.Participant
 }
 
 // dbCtx возвращает транзакцию из контекста (если сервис обернул вызов в
-// txmanager.WithTx) либо собственный пул. Так репозиторий участвует в общей
+// pnltxmanager.WithTx) либо собственный пул. Так репозиторий участвует в общей
 // транзакции — например при атомарном создании группового чата.
 func (r *ChatParticipantRepository) dbCtx(ctx context.Context) *gorm.DB {
-	return txmanager.DBFromCtx(ctx, r.db)
+	return pnltxmanager.DBFromCtx(ctx, r.db)
 }
 
 // Add добавляет участника в чат. Идемпотентно: повторное добавление того же

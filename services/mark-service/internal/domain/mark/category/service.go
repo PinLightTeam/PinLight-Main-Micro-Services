@@ -5,13 +5,11 @@ import (
 	"errors"
 	"regexp"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/storage"
+	pnlerror "github.com/PinLightTeam/pnl-pkg/errors"
 )
 
 type Service struct {
 	categoryRepo Repository
-	store        storage.Storage
 }
 
 func NewService(categoryRepo Repository) *Service {
@@ -180,7 +178,7 @@ func (s *Service) checkUniqueness(ctx context.Context, name string) error {
 	existing, err := s.categoryRepo.GetByName(ctx, name)
 	if err != nil {
 		// Проверяем ПО ТИПУ, а не по значению
-		var notFoundErr *apperror.NotFoundError
+		var notFoundErr *pnlerror.NotFoundError
 		if !errors.As(err, &notFoundErr) {
 			// Это НЕ NotFoundError - значит реальная ошибка БД
 			return ErrDatabaseQuery("get category by name", err)

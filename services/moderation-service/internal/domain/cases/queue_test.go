@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
 	"github.com/stretchr/testify/require"
 )
 
@@ -92,7 +92,7 @@ func TestReportValidatesBoundaryAndUsesContentOwner(t *testing.T) {
 	} {
 		repo, reader := &queueRepoStub{}, &readerStub{}
 		err := NewQueueService(repo, reader, nil).Report(ctx, tc.input)
-		var domain apperror.DomainError
+		var domain pnlapperror.DomainError
 		require.ErrorAs(t, err, &domain)
 		require.Equal(t, 422, domain.HTTPStatus())
 		require.Zero(t, reader.calls)

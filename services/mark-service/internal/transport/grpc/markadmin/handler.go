@@ -7,17 +7,17 @@ import (
 	"errors"
 	"time"
 
+	pnlerror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlmarkadmin "github.com/PinLightTeam/pnl-proto/pkg/pb/markadmin"
 	"go.uber.org/zap"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	pb "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/markadmin"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app/use_cases/mark_admin"
 )
 
 type Handler struct {
-	pb.UnimplementedMarkAdminServiceServer
+	pnlmarkadmin.UnimplementedMarkAdminServiceServer
 
 	useCase *mark_admin.Application
 	logger  *zap.Logger
@@ -27,7 +27,7 @@ func NewHandler(useCase *mark_admin.Application, logger *zap.Logger) *Handler {
 	return &Handler{useCase: useCase, logger: logger}
 }
 
-func (h *Handler) ListMarks(ctx context.Context, req *pb.ListMarksRequest) (*pb.ListMarksResponse, error) {
+func (h *Handler) ListMarks(ctx context.Context, req *pnlmarkadmin.ListMarksRequest) (*pnlmarkadmin.ListMarksResponse, error) {
 	res, err := h.useCase.List.Handle(ctx, mark_admin.ListMarksQuery{
 		Page:       int(req.GetPage()),
 		PageSize:   int(req.GetPageSize()),
@@ -46,12 +46,12 @@ func (h *Handler) ListMarks(ctx context.Context, req *pb.ListMarksRequest) (*pb.
 		return nil, h.wrap("ListMarks", err)
 	}
 
-	items := make([]*pb.Mark, 0, len(res.Items))
+	items := make([]*pnlmarkadmin.Mark, 0, len(res.Items))
 	for _, item := range res.Items {
 		items = append(items, toProto(item))
 	}
 
-	return &pb.ListMarksResponse{
+	return &pnlmarkadmin.ListMarksResponse{
 		Items:    items,
 		Total:    res.Total,
 		Page:     uint32(res.Page),
@@ -59,7 +59,7 @@ func (h *Handler) ListMarks(ctx context.Context, req *pb.ListMarksRequest) (*pb.
 	}, nil
 }
 
-func (h *Handler) GetMark(ctx context.Context, req *pb.GetMarkRequest) (*pb.Mark, error) {
+func (h *Handler) GetMark(ctx context.Context, req *pnlmarkadmin.GetMarkRequest) (*pnlmarkadmin.Mark, error) {
 	item, err := h.useCase.Get.Handle(ctx, uint(req.GetId()))
 	if err != nil {
 		return nil, h.wrap("GetMark", err)
@@ -67,7 +67,7 @@ func (h *Handler) GetMark(ctx context.Context, req *pb.GetMarkRequest) (*pb.Mark
 	return toProto(item), nil
 }
 
-func (h *Handler) UpdateMarkContent(ctx context.Context, req *pb.UpdateMarkContentRequest) (*pb.Mark, error) {
+func (h *Handler) UpdateMarkContent(ctx context.Context, req *pnlmarkadmin.UpdateMarkContentRequest) (*pnlmarkadmin.Mark, error) {
 	item, err := h.useCase.Edit.Handle(ctx, uint(req.GetId()), req.GetMarkName(), req.GetAdditionalInfo())
 	if err != nil {
 		return nil, h.wrap("UpdateMarkContent", err)
@@ -75,7 +75,7 @@ func (h *Handler) UpdateMarkContent(ctx context.Context, req *pb.UpdateMarkConte
 	return toProto(item), nil
 }
 
-func (h *Handler) SetMarkHidden(ctx context.Context, req *pb.SetMarkHiddenRequest) (*pb.Mark, error) {
+func (h *Handler) SetMarkHidden(ctx context.Context, req *pnlmarkadmin.SetMarkHiddenRequest) (*pnlmarkadmin.Mark, error) {
 	item, err := h.useCase.SetHidden.Handle(ctx, uint(req.GetId()), req.GetHidden())
 	if err != nil {
 		return nil, h.wrap("SetMarkHidden", err)
@@ -83,14 +83,14 @@ func (h *Handler) SetMarkHidden(ctx context.Context, req *pb.SetMarkHiddenReques
 	return toProto(item), nil
 }
 
-func (h *Handler) DeleteMark(ctx context.Context, req *pb.DeleteMarkRequest) (*pb.DeleteMarkResponse, error) {
+func (h *Handler) DeleteMark(ctx context.Context, req *pnlmarkadmin.DeleteMarkRequest) (*pnlmarkadmin.DeleteMarkResponse, error) {
 	if err := h.useCase.Delete.Handle(ctx, uint(req.GetId())); err != nil {
 		return nil, h.wrap("DeleteMark", err)
 	}
-	return &pb.DeleteMarkResponse{Id: req.GetId()}, nil
+	return &pnlmarkadmin.DeleteMarkResponse{Id: req.GetId()}, nil
 }
 
-func (h *Handler) RestoreMark(ctx context.Context, req *pb.RestoreMarkRequest) (*pb.Mark, error) {
+func (h *Handler) RestoreMark(ctx context.Context, req *pnlmarkadmin.RestoreMarkRequest) (*pnlmarkadmin.Mark, error) {
 	item, err := h.useCase.Restore.Handle(ctx, uint(req.GetId()))
 	if err != nil {
 		return nil, h.wrap("RestoreMark", err)
@@ -98,8 +98,8 @@ func (h *Handler) RestoreMark(ctx context.Context, req *pb.RestoreMarkRequest) (
 	return toProto(item), nil
 }
 
-func toProto(m mark_admin.MarkResult) *pb.Mark {
-	return &pb.Mark{
+func toProto(m mark_admin.MarkResult) *pnlmarkadmin.Mark {
+	return &pnlmarkadmin.Mark{
 		Id:             uint32(m.ID),
 		MarkName:       m.MarkName,
 		AdditionalInfo: m.AdditionalInfo,
@@ -133,14 +133,14 @@ func toProto(m mark_admin.MarkResult) *pb.Mark {
 	}
 }
 
-func photosToProto(src []mark_admin.PhotoResult) []*pb.Photo {
+func photosToProto(src []mark_admin.PhotoResult) []*pnlmarkadmin.Photo {
 	if len(src) == 0 {
 		return nil
 	}
 
-	out := make([]*pb.Photo, 0, len(src))
+	out := make([]*pnlmarkadmin.Photo, 0, len(src))
 	for _, photo := range src {
-		out = append(out, &pb.Photo{
+		out = append(out, &pnlmarkadmin.Photo{
 			Url:      photo.URL,
 			Width:    uint32(photo.Width),
 			Height:   uint32(photo.Height),
@@ -165,19 +165,19 @@ func formatTime(value time.Time) string {
 func (h *Handler) wrap(op string, err error) error {
 	h.logger.Error(op+" error", zap.Error(err))
 
-	var notFound *apperror.NotFoundError
+	var notFound *pnlerror.NotFoundError
 	if errors.As(err, &notFound) {
 		return status.Error(codes.NotFound, err.Error())
 	}
 
 	// Конфликт отдельно от валидации: «метка удалена» — состояние, а не
 	// плохой запрос, и панель показывает по нему разное.
-	var conflict *apperror.ConflictError
+	var conflict *pnlerror.ConflictError
 	if errors.As(err, &conflict) {
 		return status.Error(codes.FailedPrecondition, err.Error())
 	}
 
-	var validation apperror.DomainError
+	var validation pnlerror.DomainError
 	if errors.As(err, &validation) {
 		return status.Error(codes.InvalidArgument, err.Error())
 	}

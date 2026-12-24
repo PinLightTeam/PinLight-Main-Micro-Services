@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/txmanager"
+	pnltxmanager "github.com/PinLightTeam/pnl-pkg/infrastructure/database/txmanager"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/chat"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/chat/message"
 	"go.uber.org/zap"
@@ -27,10 +27,10 @@ func NewChatRepository(db *gorm.DB, log *zap.Logger) chat.Repository {
 }
 
 // dbCtx возвращает транзакцию из контекста (если сервис обернул вызов в
-// txmanager.WithTx) либо собственный пул. Так репозиторий участвует в общей
+// pnltxmanager.WithTx) либо собственный пул. Так репозиторий участвует в общей
 // транзакции — например при атомарном создании группового чата.
 func (r *ChatRepository) dbCtx(ctx context.Context) *gorm.DB {
-	return txmanager.DBFromCtx(ctx, r.db)
+	return pnltxmanager.DBFromCtx(ctx, r.db)
 }
 
 func (r *ChatRepository) Create(ctx context.Context, obj *chat.Chat) error {

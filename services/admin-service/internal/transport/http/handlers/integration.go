@@ -8,11 +8,11 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	ctxhelper "github.com/RealTimeMap/RealTimeMap-backend/pkg/helpers/context"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http/middleware"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/validation"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlhttperror "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlauth "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
+	pnlctxhelper "github.com/PinLightTeam/pnl-pkg/transport/http/requestctx"
+
 	integrationcases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/integration"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/integration"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/permission"
@@ -37,9 +37,9 @@ func NewIntegrationHandler(g *gin.RouterGroup, deps IntegrationHandlerDeps) {
 
 	r := g.Group("/integrations/telegram")
 	{
-		r.GET("", auth.RequirePermission(permission.IntegrationRead), h.Get)
-		r.PUT("", auth.RequirePermission(permission.IntegrationManage), h.Save)
-		r.DELETE("", auth.RequirePermission(permission.IntegrationManage), h.Disconnect)
+		r.GET("", pnlauth.RequirePermission(permission.IntegrationRead), h.Get)
+		r.PUT("", pnlauth.RequirePermission(permission.IntegrationManage), h.Save)
+		r.DELETE("", pnlauth.RequirePermission(permission.IntegrationManage), h.Disconnect)
 	}
 }
 
@@ -75,13 +75,13 @@ func mapTelegram(t *integration.Telegram) TelegramIntegrationResponse {
 // Get — неподключённый бот не ошибка: панель покажет пустую форму.
 func (h *IntegrationHandler) Get(c *gin.Context) {
 	t, err := h.useCase.Get.Handle(c.Request.Context())
-	var notFound *apperror.NotFoundError
+	var notFound *pnlapperror.NotFoundError
 	if errors.As(err, &notFound) {
 		c.JSON(http.StatusOK, TelegramIntegrationResponse{})
 		return
 	}
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, mapTelegram(t))
@@ -90,12 +90,12 @@ func (h *IntegrationHandler) Get(c *gin.Context) {
 func (h *IntegrationHandler) Save(c *gin.Context) {
 	var body saveTelegramBody
 	if err := c.ShouldBindJSON(&body); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlapperror.AbortWithBindingError(c, err)
 		return
 	}
-	id, err := ctxhelper.GetUserID(c)
+	id, err := pnlctxhelper.GetUserID(c)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -103,7 +103,7 @@ func (h *IntegrationHandler) Save(c *gin.Context) {
 		integration.TelegramParams{Token: body.Token, ChannelID: body.ChannelID},
 		integration.Actor{ID: uint(id), Name: c.GetHeader("X-User-Name")})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, mapTelegram(t))
@@ -111,7 +111,7 @@ func (h *IntegrationHandler) Save(c *gin.Context) {
 
 func (h *IntegrationHandler) Disconnect(c *gin.Context) {
 	if err := h.useCase.Disconnect.Handle(c.Request.Context()); err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.Status(http.StatusNoContent)

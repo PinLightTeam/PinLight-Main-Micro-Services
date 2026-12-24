@@ -6,7 +6,7 @@ import (
 	"math/rand/v2"
 	"testing"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/dbtest"
+	pnldbtest "github.com/PinLightTeam/pnl-pkg/infrastructure/database"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/chat"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/chat/message"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/model"
@@ -21,7 +21,7 @@ import (
 //	go test ./services/social-service/... -run Integration -v
 
 func TestIntegrationEraseUser(t *testing.T) {
-	db := dbtest.Open(t, "rtm_social")
+	db := pnldbtest.Open(t, "rtm_social")
 	require.NoError(t, db.AutoMigrate(
 		&model.Profile{}, &model.Friendship{}, &model.BlockedUser{}, &model.Subscription{},
 		&chat.Chat{}, &chat.ChatParticipant{}, &message.Message{},

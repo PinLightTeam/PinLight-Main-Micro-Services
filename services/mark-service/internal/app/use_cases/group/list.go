@@ -3,14 +3,14 @@ package group
 import (
 	"context"
 
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/personal"
 )
 
 type ListGetter interface {
-	List(ctx context.Context, userID uint, params pagination.Params) ([]*personal.Group, int64, error)
+	List(ctx context.Context, userID uint, params pnlpagination.Params) ([]*personal.Group, int64, error)
 }
 
 type ListGroupHandler struct {
@@ -20,7 +20,7 @@ type ListGroupHandler struct {
 }
 
 type GetListCommand struct {
-	Params pagination.Params
+	Params pnlpagination.Params
 	UserID uint
 }
 

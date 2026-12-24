@@ -11,13 +11,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/paulmach/orb"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	helper "github.com/RealTimeMap/RealTimeMap-backend/pkg/helpers/context"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	errorhandler "github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/error"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http/middleware"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/validation"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
+
+	pnlerrorhandler "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlauth "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
+	pnlhelper "github.com/PinLightTeam/pnl-pkg/transport/http/requestctx"
+	pnlmiddleware "github.com/PinLightTeam/pnl-pkg/transport/http/utils"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	usecase "github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app/use_cases/personal"
 )
 
@@ -39,11 +39,11 @@ func InitPersonalMarkHandler(g *gin.RouterGroup, deps PersonalDeps) {
 	}
 	r := g.Group("/personal")
 	{
-		r.POST("/create", auth.AuthRequired(), h.Create)
-		r.GET("/sync", auth.AuthRequired(), h.Sync)
-		r.GET("/:markID", auth.AuthRequired(), h.Get)
-		r.PATCH("/:markID", auth.AuthRequired(), h.Update)
-		r.DELETE("/:markID", auth.AuthRequired(), h.Delete)
+		r.POST("/create", pnlauth.AuthRequired(), h.Create)
+		r.GET("/sync", pnlauth.AuthRequired(), h.Sync)
+		r.GET("/:markID", pnlauth.AuthRequired(), h.Get)
+		r.PATCH("/:markID", pnlauth.AuthRequired(), h.Update)
+		r.DELETE("/:markID", pnlauth.AuthRequired(), h.Delete)
 	}
 }
 
@@ -74,7 +74,7 @@ func parseGroupIDs(raw []string) ([]uuid.UUID, error) {
 
 			id, err := uuid.Parse(part)
 			if err != nil {
-				return nil, apperror.NewFieldValidationError(
+				return nil, pnlapperror.NewFieldValidationError(
 					"groupsIds",
 					"groupsIds must contain uuid values",
 					"value_error.uuid",
@@ -91,32 +91,32 @@ func parseGroupIDs(raw []string) ([]uuid.UUID, error) {
 func (h *personalHandler) Create(c *gin.Context) {
 	var req CreatePersonalMarkRequest
 
-	userInfo, err := helper.GetUserInfo(c)
+	userInfo, err := pnlhelper.GetUserInfo(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	if err := c.ShouldBind(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlapperror.AbortWithBindingError(c, err)
 		return
 	}
 
 	groupIDs, err := parseGroupIDs(req.GroupsIds)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	photos, err := processPhotoUploads(req.Photos)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	obj, err := h.useCase.Create.Handle(c.Request.Context(), usecase.CreatePersonalMarkCommand{
 		UserID:      uint(userInfo.UserID),
-		Geom:        types.Point{Point: orb.Point{req.Longitude, req.Latitude}},
+		Geom:        pnltypes.Point{Point: orb.Point{req.Longitude, req.Latitude}},
 		Title:       req.Title,
 		Description: req.Description,
 		Color:       req.Color,
@@ -126,7 +126,7 @@ func (h *personalHandler) Create(c *gin.Context) {
 		Photos:      photos,
 	})
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -143,13 +143,13 @@ type SyncRequest struct {
 func (h *personalHandler) Sync(c *gin.Context) {
 	req := SyncRequest{}
 
-	userInfo, err := helper.GetUserInfo(c)
+	userInfo, err := pnlhelper.GetUserInfo(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	if err := c.ShouldBind(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlapperror.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -162,7 +162,7 @@ func (h *personalHandler) Sync(c *gin.Context) {
 		Limit: req.Limit,
 	})
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -170,15 +170,15 @@ func (h *personalHandler) Sync(c *gin.Context) {
 }
 
 func (h *personalHandler) Get(c *gin.Context) {
-	userInfo, err := helper.GetUserInfo(c)
+	userInfo, err := pnlhelper.GetUserInfo(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
-	markID, err := middleware.ParsePathParams(c, "markID")
+	markID, err := pnlmiddleware.ParsePathParams(c, "markID")
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -187,7 +187,7 @@ func (h *personalHandler) Get(c *gin.Context) {
 		UserID: uint(userInfo.UserID),
 	})
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -216,36 +216,36 @@ type UpdatePersonalMarkRequest struct {
 func (h *personalHandler) Update(c *gin.Context) {
 	var req UpdatePersonalMarkRequest
 
-	userInfo, err := helper.GetUserInfo(c)
+	userInfo, err := pnlhelper.GetUserInfo(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
-	markID, err := middleware.ParsePathParams(c, "markID")
+	markID, err := pnlmiddleware.ParsePathParams(c, "markID")
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	if err := c.ShouldBind(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlapperror.AbortWithBindingError(c, err)
 		return
 	}
 
 	photos, err := processPhotoUploads(req.Photos)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	// Координаты имеют смысл только парой: сдвиг по одной оси оставил бы метку
 	// в точке, которую клиент не запрашивал.
-	var geom *types.Point
+	var geom *pnltypes.Point
 	if req.Longitude != nil && req.Latitude != nil {
-		geom = &types.Point{Point: orb.Point{*req.Longitude, *req.Latitude}}
+		geom = &pnltypes.Point{Point: orb.Point{*req.Longitude, *req.Latitude}}
 	} else if req.Longitude != nil || req.Latitude != nil {
-		errorhandler.HandleError(c, apperror.NewFieldValidationError(
+		pnlerrorhandler.HandleError(c, pnlapperror.NewFieldValidationError(
 			"longitude",
 			"longitude and latitude must be provided together",
 			"value_error.geom.incomplete",
@@ -256,7 +256,7 @@ func (h *personalHandler) Update(c *gin.Context) {
 
 	groupIDs, err := parseGroupIDs(req.GroupsIds)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -274,7 +274,7 @@ func (h *personalHandler) Update(c *gin.Context) {
 		Photos:         photos,
 	})
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -282,15 +282,15 @@ func (h *personalHandler) Update(c *gin.Context) {
 }
 
 func (h *personalHandler) Delete(c *gin.Context) {
-	userInfo, err := helper.GetUserInfo(c)
+	userInfo, err := pnlhelper.GetUserInfo(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
-	markID, err := middleware.ParsePathParams(c, "markID")
+	markID, err := pnlmiddleware.ParsePathParams(c, "markID")
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -299,7 +299,7 @@ func (h *personalHandler) Delete(c *gin.Context) {
 		UserID: uint(userInfo.UserID),
 	})
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 

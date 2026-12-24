@@ -7,9 +7,9 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
-	ctxhelper "github.com/RealTimeMap/RealTimeMap-backend/pkg/helpers/context"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http/middleware"
+	pnlhttperror "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlauth "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
+	pnlctxhelper "github.com/PinLightTeam/pnl-pkg/transport/http/requestctx"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/me"
 )
 
@@ -48,23 +48,23 @@ type MeResponse struct {
 }
 
 func (h *MeHandler) Get(c *gin.Context) {
-	userID, err := ctxhelper.GetUserID(c)
+	userID, err := pnlctxhelper.GetUserID(c)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	// Группа admin не ставит AuthRequired, поэтому имя читаем из заголовка
 	// gateway напрямую. Пустое — шапка покажет ID.
 	username := c.GetHeader("X-User-Name")
 
-	perms := auth.GetPermissions(c)
+	perms := pnlauth.GetPermissions(c)
 	codes := make([]string, 0, len(perms))
 	for code := range perms {
 		codes = append(codes, code)
 	}
 	slices.Sort(codes)
 
-	roles := auth.GetRoles(c)
+	roles := pnlauth.GetRoles(c)
 	if roles == nil {
 		roles = []string{}
 	}

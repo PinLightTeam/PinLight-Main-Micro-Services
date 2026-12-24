@@ -5,15 +5,15 @@ import (
 	"errors"
 	"time"
 
-	pkgmark "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/stats/mark"
+	pnlpkgmark "github.com/PinLightTeam/pnl-pkg/grpcclients/stats/mark"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/domainerrors"
 )
 
 type Adapter struct {
-	client *pkgmark.Client
+	client *pnlpkgmark.Client
 }
 
-func NewAdapter(client *pkgmark.Client) *Adapter {
+func NewAdapter(client *pnlpkgmark.Client) *Adapter {
 	return &Adapter{
 		client: client,
 	}
@@ -27,7 +27,7 @@ func (a *Adapter) GetUserMarksCount(ctx context.Context, userID uint) (int64, er
 	return count, nil
 }
 
-func (a *Adapter) GetUserMarksMonthlyActivity(ctx context.Context, userID uint, year int) ([]*pkgmark.MonthlyActivity, error) {
+func (a *Adapter) GetUserMarksMonthlyActivity(ctx context.Context, userID uint, year int) ([]*pnlpkgmark.MonthlyActivity, error) {
 	result, err := a.client.GetUserMarksMonthlyActivity(ctx, userID, year)
 	if err != nil {
 		return nil, mapError(err)
@@ -35,7 +35,7 @@ func (a *Adapter) GetUserMarksMonthlyActivity(ctx context.Context, userID uint, 
 	return result, nil
 }
 
-func (a *Adapter) GetUserMarksHeatMap(ctx context.Context, userID uint, start, end time.Time) ([]*pkgmark.HeatMapItem, error) {
+func (a *Adapter) GetUserMarksHeatMap(ctx context.Context, userID uint, start, end time.Time) ([]*pnlpkgmark.HeatMapItem, error) {
 	result, err := a.client.GetUserMarksHeatMap(ctx, userID, start, end)
 	if err != nil {
 		return nil, mapError(err)
@@ -43,7 +43,7 @@ func (a *Adapter) GetUserMarksHeatMap(ctx context.Context, userID uint, start, e
 	return result, nil
 }
 
-func (a *Adapter) GetPopularUserCategories(ctx context.Context, userID uint, topN int) ([]*pkgmark.PopularCategory, error) {
+func (a *Adapter) GetPopularUserCategories(ctx context.Context, userID uint, topN int) ([]*pnlpkgmark.PopularCategory, error) {
 	result, err := a.client.GetPopularUserCategories(ctx, userID, topN)
 	if err != nil {
 		return nil, mapError(err)
@@ -52,7 +52,7 @@ func (a *Adapter) GetPopularUserCategories(ctx context.Context, userID uint, top
 }
 
 func mapError(err error) error {
-	if errors.Is(err, pkgmark.ErrServiceUnavailable) {
+	if errors.Is(err, pnlpkgmark.ErrServiceUnavailable) {
 		return domainerrors.MarkServiceUnavailable(err)
 	}
 	return err

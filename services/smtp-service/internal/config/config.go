@@ -3,9 +3,9 @@ package config
 import (
 	"time"
 
-	pkgconfig "github.com/RealTimeMap/RealTimeMap-backend/pkg/config"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
+	pnlpkgconfig "github.com/PinLightTeam/pnl-pkg/config"
+	pnldatabase "github.com/PinLightTeam/pnl-pkg/infrastructure/database"
+	pnlhttp "github.com/PinLightTeam/pnl-pkg/transport/http"
 )
 
 // SMTP — параметры подключения к почтовому провайдеру.
@@ -36,7 +36,7 @@ type SMTP struct {
 	IdleTimeout time.Duration `yaml:"idle_timeout" env-default:"60s"`
 }
 
-// Database дублирует pkg/database.Config, добавляя теги env.
+// Database дублирует pkg/pnldatabase.Config, добавляя теги env.
 //
 // Собственная структура, а не тип из pkg: тот размечен только yaml, и в
 // контейнере креды из окружения были бы молча проигнорированы — сервис пошёл
@@ -50,8 +50,8 @@ type Database struct {
 	SSLMode  string `yaml:"ssl_mode" env:"DB_SSL_MODE" env-default:"disable"`
 }
 
-func (d Database) ToPkg() database.Config {
-	return database.Config{
+func (d Database) ToPkg() pnldatabase.Config {
+	return pnldatabase.Config{
 		Host:     d.Host,
 		Port:     d.Port,
 		User:     d.User,
@@ -146,15 +146,15 @@ type BugReport struct {
 }
 
 type Config struct {
-	Env       string      `yaml:"env" env:"ENV" env-default:"local"`
-	SMTP      SMTP        `yaml:"smtp"`
-	Database  Database    `yaml:"database"`
-	Kafka     Kafka       `yaml:"kafka"`
-	HTTP      http.Config `yaml:"http"`
-	Worker    Worker      `yaml:"worker"`
-	User      UserGRPC    `yaml:"user"`
-	Frontend  Frontend    `yaml:"frontend"`
-	BugReport BugReport   `yaml:"bug_report"`
+	Env       string         `yaml:"env" env:"ENV" env-default:"local"`
+	SMTP      SMTP           `yaml:"smtp"`
+	Database  Database       `yaml:"database"`
+	Kafka     Kafka          `yaml:"kafka"`
+	HTTP      pnlhttp.Config `yaml:"http"`
+	Worker    Worker         `yaml:"worker"`
+	User      UserGRPC       `yaml:"user"`
+	Frontend  Frontend       `yaml:"frontend"`
+	BugReport BugReport      `yaml:"bug_report"`
 }
 
 func MustLoad() *Config {
@@ -165,8 +165,8 @@ func MustLoad() *Config {
 // запускаются не из корня сервиса и не могут положиться на относительный путь
 // по умолчанию.
 func MustLoadFrom(paths ...string) *Config {
-	cfg := pkgconfig.MustLoad[Config](
-		pkgconfig.WithPaths(paths...),
+	cfg := pnlpkgconfig.MustLoad[Config](
+		pnlpkgconfig.WithPaths(paths...),
 	)
 
 	if cfg.SMTP.From == "" {

@@ -7,15 +7,15 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	userclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/user"
+	pnluserclient "github.com/PinLightTeam/pnl-pkg/grpcclients/user"
 )
 
 type fakeUsers struct {
-	access *userclient.Access
+	access *pnluserclient.Access
 	err    error
 }
 
-func (f fakeUsers) GetUserAccess(context.Context, int64) (*userclient.Access, error) {
+func (f fakeUsers) GetUserAccess(context.Context, int64) (*pnluserclient.Access, error) {
 	return f.access, f.err
 }
 
@@ -26,12 +26,12 @@ func TestIsModerator(t *testing.T) {
 		want    bool
 		wantErr bool
 	}{
-		{"plain user", fakeUsers{access: &userclient.Access{Roles: []string{"user"}}}, false, false},
-		{"moderator", fakeUsers{access: &userclient.Access{Roles: []string{"user", "moderator"}}}, true, false},
-		{"admin", fakeUsers{access: &userclient.Access{Roles: []string{"admin"}}}, true, false},
-		{"superuser", fakeUsers{access: &userclient.Access{IsSuperuser: true}}, true, false},
-		{"unknown user", fakeUsers{err: userclient.ErrNotFound}, false, false},
-		{"auth down", fakeUsers{err: userclient.ErrUnavailable}, false, true},
+		{"plain user", fakeUsers{access: &pnluserclient.Access{Roles: []string{"user"}}}, false, false},
+		{"moderator", fakeUsers{access: &pnluserclient.Access{Roles: []string{"user", "moderator"}}}, true, false},
+		{"admin", fakeUsers{access: &pnluserclient.Access{Roles: []string{"admin"}}}, true, false},
+		{"superuser", fakeUsers{access: &pnluserclient.Access{IsSuperuser: true}}, true, false},
+		{"unknown user", fakeUsers{err: pnluserclient.ErrNotFound}, false, false},
+		{"auth down", fakeUsers{err: pnluserclient.ErrUnavailable}, false, true},
 		{"other error", fakeUsers{err: errors.New("boom")}, false, true},
 	}
 
@@ -44,30 +44,30 @@ func TestIsModerator(t *testing.T) {
 	}
 }
 
-type usersByID map[int64]*userclient.Access
+type usersByID map[int64]*pnluserclient.Access
 
-func (u usersByID) GetUserAccess(_ context.Context, id int64) (*userclient.Access, error) {
+func (u usersByID) GetUserAccess(_ context.Context, id int64) (*pnluserclient.Access, error) {
 	if a, ok := u[id]; ok {
 		return a, nil
 	}
-	return nil, userclient.ErrNotFound
+	return nil, pnluserclient.ErrNotFound
 }
 
 func TestCanReassign(t *testing.T) {
-	current := &userclient.Access{Roles: []string{"moderator"}, Priority: 50}
+	current := &pnluserclient.Access{Roles: []string{"moderator"}, Priority: 50}
 	tests := []struct {
 		name    string
-		actor   *userclient.Access
-		current *userclient.Access
+		actor   *pnluserclient.Access
+		current *pnluserclient.Access
 		want    bool
 	}{
-		{"higher with permission", &userclient.Access{Roles: []string{"admin"}, Priority: 100, Permissions: []string{reassignPermission}}, current, true},
-		{"higher without permission", &userclient.Access{Roles: []string{"admin"}, Priority: 100}, current, false},
-		{"same rank", &userclient.Access{Roles: []string{"moderator"}, Priority: 50, Permissions: []string{reassignPermission}}, current, false},
-		{"lower rank", &userclient.Access{Roles: []string{"moderator"}, Priority: 50, Permissions: []string{reassignPermission}}, &userclient.Access{Roles: []string{"admin"}, Priority: 100}, false},
-		{"superuser over moderator", &userclient.Access{IsSuperuser: true}, current, true},
-		{"superuser over superuser", &userclient.Access{IsSuperuser: true}, &userclient.Access{IsSuperuser: true}, false},
-		{"scoped role is not global", &userclient.Access{Roles: []string{"admin@chat:1"}, Priority: 100, Permissions: []string{reassignPermission}}, current, false},
+		{"higher with permission", &pnluserclient.Access{Roles: []string{"admin"}, Priority: 100, Permissions: []string{reassignPermission}}, current, true},
+		{"higher without permission", &pnluserclient.Access{Roles: []string{"admin"}, Priority: 100}, current, false},
+		{"same rank", &pnluserclient.Access{Roles: []string{"moderator"}, Priority: 50, Permissions: []string{reassignPermission}}, current, false},
+		{"lower rank", &pnluserclient.Access{Roles: []string{"moderator"}, Priority: 50, Permissions: []string{reassignPermission}}, &pnluserclient.Access{Roles: []string{"admin"}, Priority: 100}, false},
+		{"superuser over moderator", &pnluserclient.Access{IsSuperuser: true}, current, true},
+		{"superuser over superuser", &pnluserclient.Access{IsSuperuser: true}, &pnluserclient.Access{IsSuperuser: true}, false},
+		{"scoped role is not global", &pnluserclient.Access{Roles: []string{"admin@chat:1"}, Priority: 100, Permissions: []string{reassignPermission}}, current, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

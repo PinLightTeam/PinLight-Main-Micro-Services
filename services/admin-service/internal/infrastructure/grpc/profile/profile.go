@@ -5,23 +5,23 @@ import (
 	"context"
 	"errors"
 
-	client "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/profile"
+	pnlclient "github.com/PinLightTeam/pnl-pkg/grpcclients/profile"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/me"
 )
 
 // Profiles адаптирует общий клиент к порту use case.
 type Profiles struct {
-	client *client.Client
+	client *pnlclient.Client
 }
 
-func NewProfiles(c *client.Client) *Profiles {
+func NewProfiles(c *pnlclient.Client) *Profiles {
 	return &Profiles{client: c}
 }
 
 func (p *Profiles) GetProfile(ctx context.Context, userID uint) (me.Profile, error) {
 	profile, err := p.client.GetUserProfileByID(ctx, userID)
 	if err != nil {
-		if errors.Is(err, client.ErrNotFound) {
+		if errors.Is(err, pnlclient.ErrNotFound) {
 			return me.Profile{}, me.ErrProfileNotFound
 		}
 		return me.Profile{}, err

@@ -1,7 +1,7 @@
 package subscription
 
-import "github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+import pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 
 type SubscriptionSearchParams struct {
-	Pagination pagination.Params
+	Pagination pnlpagination.Params
 }

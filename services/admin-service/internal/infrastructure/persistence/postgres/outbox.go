@@ -7,8 +7,8 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/txmanager"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
+	pnltxmanager "github.com/PinLightTeam/pnl-pkg/infrastructure/database/txmanager"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
 	postcases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/post"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/post"
 )
@@ -25,7 +25,7 @@ func NewPostEvents(db *gorm.DB, topic string) postcases.Events {
 }
 
 func (e *PostEvents) Enqueue(ctx context.Context, eventType string, p *post.Post) error {
-	body, err := json.Marshal(events.NewPostEvent(eventType, toPayload(p)))
+	body, err := json.Marshal(pnlevents.NewPostEvent(eventType, toPayload(p)))
 	if err != nil {
 		return err
 	}
@@ -35,13 +35,13 @@ func (e *PostEvents) Enqueue(ctx context.Context, eventType string, p *post.Post
 	// и расписания — кто их запустил.
 	userID := p.Author.ID
 	switch {
-	case eventType == events.PostPublished && p.PublishedBy != nil:
+	case eventType == pnlevents.PostPublished && p.PublishedBy != nil:
 		userID = p.PublishedBy.ID
 	case p.ScheduledBy != nil:
 		userID = p.ScheduledBy.ID
 	}
 
-	return txmanager.DBFromCtx(ctx, e.db).Create(&outboxRecord{
+	return pnltxmanager.DBFromCtx(ctx, e.db).Create(&outboxRecord{
 		Topic: e.topic,
 		// Ключ — id поста: события одного поста попадают в одну партицию
 		// и приходят боту по порядку.
@@ -53,29 +53,29 @@ func (e *PostEvents) Enqueue(ctx context.Context, eventType string, p *post.Post
 	}).Error
 }
 
-func toActor(a *post.Actor) *events.PostActor {
+func toActor(a *post.Actor) *pnlevents.PostActor {
 	if a == nil {
 		return nil
 	}
-	return &events.PostActor{ID: a.ID, Name: a.Name}
+	return &pnlevents.PostActor{ID: a.ID, Name: a.Name}
 }
 
-func toButtons(rows [][]post.Button) [][]events.PostButtonPayload {
-	out := make([][]events.PostButtonPayload, 0, len(rows))
+func toButtons(rows [][]post.Button) [][]pnlevents.PostButtonPayload {
+	out := make([][]pnlevents.PostButtonPayload, 0, len(rows))
 	for _, row := range rows {
-		r := make([]events.PostButtonPayload, 0, len(row))
+		r := make([]pnlevents.PostButtonPayload, 0, len(row))
 		for _, b := range row {
-			r = append(r, events.PostButtonPayload{Text: b.Text, URL: b.URL})
+			r = append(r, pnlevents.PostButtonPayload{Text: b.Text, URL: b.URL})
 		}
 		out = append(out, r)
 	}
 	return out
 }
 
-func toPayload(p *post.Post) events.PostPayload {
-	attachments := make([]events.PostAttachmentPayload, 0, len(p.Attachments))
+func toPayload(p *post.Post) pnlevents.PostPayload {
+	attachments := make([]pnlevents.PostAttachmentPayload, 0, len(p.Attachments))
 	for _, a := range p.Attachments {
-		attachments = append(attachments, events.PostAttachmentPayload{
+		attachments = append(attachments, pnlevents.PostAttachmentPayload{
 			ID:       a.ID,
 			Position: a.Position,
 			Kind:     string(a.Kind),
@@ -88,17 +88,17 @@ func toPayload(p *post.Post) events.PostPayload {
 			Height:   a.Height,
 		})
 	}
-	return events.PostPayload{
+	return pnlevents.PostPayload{
 		PostID:      p.ID,
 		Version:     p.Version,
 		Status:      string(p.Status),
 		Title:       p.Title,
 		Text:        p.Rendered(),
-		ParseMode:   events.PostParseMode,
+		ParseMode:   pnlevents.PostParseMode,
 		Buttons:     toButtons(p.Buttons),
 		Attachments: attachments,
 		Layout:      string(p.Layout.OrGroup()),
-		Author:      events.PostActor{ID: p.Author.ID, Name: p.Author.Name},
+		Author:      pnlevents.PostActor{ID: p.Author.ID, Name: p.Author.Name},
 		CreatedAt:   p.CreatedAt,
 		UpdatedAt:   p.UpdatedAt,
 		ScheduledAt: p.ScheduledAt,

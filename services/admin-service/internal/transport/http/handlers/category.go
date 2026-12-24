@@ -3,9 +3,9 @@ package handlers
 import (
 	"net/http"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http/middleware"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/validation"
+	pnlvalidation "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlhttperror "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlauth "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
 	categorycases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/category"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/category"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/permission"
@@ -30,11 +30,11 @@ func NewCategoryHandler(g *gin.RouterGroup, deps CategoryHandlerDeps) {
 
 	r := g.Group("/categories")
 	{
-		r.GET("", auth.RequirePermission(permission.CategoryRead), h.List)
-		r.GET("/:id", auth.RequirePermission(permission.CategoryRead), h.Get)
-		r.POST("", auth.RequirePermission(permission.CategoryManage), h.Create)
-		r.PATCH("/:id", auth.RequirePermission(permission.CategoryManage), h.Update)
-		r.DELETE("/:id", auth.RequirePermission(permission.CategoryManage), h.Delete)
+		r.GET("", pnlauth.RequirePermission(permission.CategoryRead), h.List)
+		r.GET("/:id", pnlauth.RequirePermission(permission.CategoryRead), h.Get)
+		r.POST("", pnlauth.RequirePermission(permission.CategoryManage), h.Create)
+		r.PATCH("/:id", pnlauth.RequirePermission(permission.CategoryManage), h.Update)
+		r.DELETE("/:id", pnlauth.RequirePermission(permission.CategoryManage), h.Delete)
 	}
 }
 
@@ -67,13 +67,13 @@ type updateCategoryRequest struct {
 func (h *CategoryHandler) List(c *gin.Context) {
 	var query listCategoriesQuery
 	if err := c.ShouldBindQuery(&query); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
 	items, err := h.useCase.List.Handle(c.Request.Context(), query.Search, query.Limit)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, mapCategories(items))
@@ -82,13 +82,13 @@ func (h *CategoryHandler) List(c *gin.Context) {
 func (h *CategoryHandler) Get(c *gin.Context) {
 	var uri categoryURI
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
 	item, err := h.useCase.Get.Handle(c.Request.Context(), uri.ID)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, mapCategory(item))
@@ -97,7 +97,7 @@ func (h *CategoryHandler) Get(c *gin.Context) {
 func (h *CategoryHandler) Create(c *gin.Context) {
 	var req createCategoryRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -107,7 +107,7 @@ func (h *CategoryHandler) Create(c *gin.Context) {
 		Icon:         req.Icon,
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusCreated, mapCategory(item))
@@ -116,13 +116,13 @@ func (h *CategoryHandler) Create(c *gin.Context) {
 func (h *CategoryHandler) Update(c *gin.Context) {
 	var uri categoryURI
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
 	var req updateCategoryRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -133,7 +133,7 @@ func (h *CategoryHandler) Update(c *gin.Context) {
 		IsActive:     req.IsActive,
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, mapCategory(item))
@@ -142,12 +142,12 @@ func (h *CategoryHandler) Update(c *gin.Context) {
 func (h *CategoryHandler) Delete(c *gin.Context) {
 	var uri categoryURI
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
 	if err := h.useCase.Delete.Handle(c.Request.Context(), uri.ID); err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.Status(http.StatusNoContent)

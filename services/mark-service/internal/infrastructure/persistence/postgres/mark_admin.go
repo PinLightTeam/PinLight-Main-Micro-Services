@@ -6,10 +6,10 @@ import (
 	"strings"
 	"time"
 
+	pnllog "github.com/PinLightTeam/pnl-pkg/logger"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/logger/sl"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark"
 )
 
@@ -114,7 +114,7 @@ func (r *MarkAdminRepository) ListForAdmin(
 	sort mark.AdminSort,
 	page, pageSize int,
 ) ([]*mark.AdminMark, int64, error) {
-	r.log.Info("list_marks_for_admin", sl.String("layer", r.layer))
+	r.log.Info("list_marks_for_admin", pnllog.String("layer", r.layer))
 
 	// Сначала общее число — оно считается по фильтру без LIMIT,
 	// иначе панель увидит размер страницы вместо количества меток.
@@ -123,7 +123,7 @@ func (r *MarkAdminRepository) ListForAdmin(
 		Model(&mark.Mark{}).
 		Scopes(r.scope(filter), deletedScope(filter)).
 		Count(&total).Error; err != nil {
-		r.log.Error("list_marks_for_admin count", sl.String("layer", r.layer), zap.Error(err))
+		r.log.Error("list_marks_for_admin count", pnllog.String("layer", r.layer), zap.Error(err))
 		return nil, 0, err
 	}
 
@@ -173,7 +173,7 @@ func (r *MarkAdminRepository) ListForAdmin(
 		Offset(offset).
 		Find(&rows).Error
 	if err != nil {
-		r.log.Error("list_marks_for_admin", sl.String("layer", r.layer), zap.Error(err))
+		r.log.Error("list_marks_for_admin", pnllog.String("layer", r.layer), zap.Error(err))
 		return nil, 0, err
 	}
 
@@ -181,7 +181,7 @@ func (r *MarkAdminRepository) ListForAdmin(
 }
 
 func (r *MarkAdminRepository) GetForAdmin(ctx context.Context, id uint) (*mark.AdminMark, error) {
-	r.log.Info("get_mark_for_admin", sl.String("layer", r.layer), zap.Uint("mark_id", id))
+	r.log.Info("get_mark_for_admin", pnllog.String("layer", r.layer), zap.Uint("mark_id", id))
 
 	// Unscoped: удалённую метку карточка тоже должна показать — иначе
 	// после удаления в панели не видно, что можно восстановить.
@@ -197,7 +197,7 @@ func (r *MarkAdminRepository) GetForAdmin(ctx context.Context, id uint) (*mark.A
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, mark.ErrMarkNotFound(id)
 		}
-		r.log.Error("get_mark_for_admin", sl.String("layer", r.layer), zap.Error(err))
+		r.log.Error("get_mark_for_admin", pnllog.String("layer", r.layer), zap.Error(err))
 		return nil, err
 	}
 
@@ -229,7 +229,7 @@ func (r *MarkAdminRepository) UpdateContent(ctx context.Context, id uint, name, 
 
 func (r *MarkAdminRepository) SetHidden(ctx context.Context, id uint, hidden bool) error {
 	r.log.Info("set_mark_hidden",
-		sl.String("layer", r.layer), zap.Uint("mark_id", id), zap.Bool("hidden", hidden))
+		pnllog.String("layer", r.layer), zap.Uint("mark_id", id), zap.Bool("hidden", hidden))
 
 	return r.updateOne(ctx, id, map[string]any{"is_hidden": hidden}, "set_mark_hidden")
 }
@@ -240,7 +240,7 @@ func (r *MarkAdminRepository) SetHidden(ctx context.Context, id uint, hidden boo
 // метке не находит строку (soft delete отсекает её сам) и сообщил бы
 // «метки нет» вместо «уже удалена».
 func (r *MarkAdminRepository) SoftDelete(ctx context.Context, id uint) error {
-	r.log.Info("soft_delete_mark", sl.String("layer", r.layer), zap.Uint("mark_id", id))
+	r.log.Info("soft_delete_mark", pnllog.String("layer", r.layer), zap.Uint("mark_id", id))
 
 	return r.updateOne(ctx, id, map[string]any{"deleted_at": time.Now().UTC()}, "soft_delete_mark")
 }
@@ -248,7 +248,7 @@ func (r *MarkAdminRepository) SoftDelete(ctx context.Context, id uint) error {
 // Restore возвращает удалённую метку. Повторный вызов на неудалённой
 // метке ничего не меняет и ошибкой не считается: результат тот же.
 func (r *MarkAdminRepository) Restore(ctx context.Context, id uint) error {
-	r.log.Info("restore_mark", sl.String("layer", r.layer), zap.Uint("mark_id", id))
+	r.log.Info("restore_mark", pnllog.String("layer", r.layer), zap.Uint("mark_id", id))
 
 	return r.updateOne(ctx, id, map[string]any{"deleted_at": nil}, "restore_mark")
 }
@@ -271,7 +271,7 @@ func (r *MarkAdminRepository) updateOne(ctx context.Context, id uint, columns ma
 		Where("id = ?", id).
 		Updates(values)
 	if result.Error != nil {
-		r.log.Error(op, sl.String("layer", r.layer), zap.Error(result.Error))
+		r.log.Error(op, pnllog.String("layer", r.layer), zap.Error(result.Error))
 		return result.Error
 	}
 	if result.RowsAffected == 0 {

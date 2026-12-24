@@ -3,12 +3,12 @@ package personal
 import (
 	"context"
 
+	pnlimagevalidator "github.com/PinLightTeam/pnl-pkg/media/validator"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"github.com/google/uuid"
 
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/mediavalidator"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
 	srv "github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/personal"
 )
 
@@ -24,7 +24,7 @@ type CreatePersonalHandler struct {
 
 type CreatePersonalMarkCommand struct {
 	UserID uint
-	Geom   types.Point
+	Geom   pnltypes.Point
 
 	Title       string
 	Description *string
@@ -34,7 +34,7 @@ type CreatePersonalMarkCommand struct {
 	IsVisible bool
 
 	GroupsIds []uuid.UUID
-	Photos    []mediavalidator.PhotoInput
+	Photos    []pnlimagevalidator.PhotoInput
 }
 
 func NewCreatePersonalHandler(creator Creator, logger *zap.Logger) *CreatePersonalHandler {

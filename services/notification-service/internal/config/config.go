@@ -3,11 +3,11 @@ package config
 import (
 	"time"
 
-	pkgconfig "github.com/RealTimeMap/RealTimeMap-backend/pkg/config"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/redis"
-	servergrpc "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/grpc"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
+	pnlpkgconfig "github.com/PinLightTeam/pnl-pkg/config"
+	pnldatabase "github.com/PinLightTeam/pnl-pkg/infrastructure/database"
+	pnlredis "github.com/PinLightTeam/pnl-pkg/infrastructure/redis"
+	pnlservergrpc "github.com/PinLightTeam/pnl-pkg/transport/grpc"
+	pnlhttp "github.com/PinLightTeam/pnl-pkg/transport/http"
 )
 
 type Database struct {
@@ -19,8 +19,8 @@ type Database struct {
 	SSLMode  string `yaml:"ssl_mode" env:"DB_SSL_MODE" env-default:"disable"`
 }
 
-func (d Database) ToPkg() database.Config {
-	return database.Config{
+func (d Database) ToPkg() pnldatabase.Config {
+	return pnldatabase.Config{
 		Host:     d.Host,
 		Port:     d.Port,
 		User:     d.User,
@@ -64,16 +64,16 @@ type Collapse struct {
 }
 
 type Config struct {
-	Env      string       `yaml:"env" env:"ENV" env-default:"local"`
-	Database Database     `yaml:"database"`
-	HTTP     http.Config  `yaml:"http"`
-	Firebase Firebase     `yaml:"firebase"`
-	Kafka    Kafka        `yaml:"kafka"`
-	Redis    redis.Config `yaml:"redis"`
-	Collapse Collapse     `yaml:"collapse"`
+	Env      string          `yaml:"env" env:"ENV" env-default:"local"`
+	Database Database        `yaml:"database"`
+	HTTP     pnlhttp.Config  `yaml:"http"`
+	Firebase Firebase        `yaml:"firebase"`
+	Kafka    Kafka           `yaml:"kafka"`
+	Redis    pnlredis.Config `yaml:"redis"`
+	Collapse Collapse        `yaml:"collapse"`
 	// GrpcServer — NotificationAdminService для админ-панели. Нулевой
 	// порт выключает его, и сервис остаётся чисто HTTP-шным.
-	GrpcServer servergrpc.Config `yaml:"grpcServer"`
+	GrpcServer pnlservergrpc.Config `yaml:"grpcServer"`
 }
 
 func MustLoad() *Config {
@@ -81,7 +81,7 @@ func MustLoad() *Config {
 }
 
 func MustLoadFrom(paths ...string) *Config {
-	return pkgconfig.MustLoad[Config](
-		pkgconfig.WithPaths(paths...),
+	return pnlpkgconfig.MustLoad[Config](
+		pnlpkgconfig.WithPaths(paths...),
 	)
 }

@@ -1,12 +1,12 @@
 package domainerrors
 
-import "github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+import pnlerror "github.com/PinLightTeam/pnl-pkg/errors"
 
 var (
 	ErrPermissionDenied = func() error {
-		return apperror.NewForbiddenError("forbidden")
+		return pnlerror.NewForbiddenError("forbidden")
 	}
 	ProfileUnavailable = func(cause error) error {
-		return apperror.NewServiceUnavailableError("profile-service", cause)
+		return pnlerror.NewServiceUnavailableError("profile-service", cause)
 	}
 )

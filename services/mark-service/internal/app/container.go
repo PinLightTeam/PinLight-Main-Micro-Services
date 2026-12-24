@@ -1,13 +1,13 @@
 package app
 
 import (
+	pnlprofile "github.com/PinLightTeam/pnl-pkg/grpcclients/profile"
+	pnldbtx "github.com/PinLightTeam/pnl-pkg/infrastructure/database/txmanager"
+	pnls3 "github.com/PinLightTeam/pnl-pkg/media/s3"
+	pnlproducer "github.com/PinLightTeam/pnl-pkg/transport/kafka/producer"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
 
-	pkgprofile "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/profile"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/txmanager"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/storage"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/producer"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app/use_cases/attraction"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app/use_cases/attraction_admin"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app/use_cases/category"
@@ -61,24 +61,25 @@ type Container struct {
 func MustContainer(cfg *config.Config, db *gorm.DB, log *zap.Logger) *Container {
 	// Создание вспомогательных компонентов
 	// imageValidator := mediavalidator.NewPhotoValidator()
-	s3Store, err := storage.NewS3Storage(cfg.Storage, log)
+	s3Store, err := pnls3.NewS3Storage(cfg.Storage, log)
 	if err != nil {
+		log.Error("Failed to initialize s3 storage", zap.Error(err))
 		panic(err)
 	}
 	// ВРЕМЕННО: запись фото в S3 вынесена из запроса в пул воркеров.
 	// Чтобы вернуть синхронную загрузку, передай в сервисы s3Store.
 	uploadPool := asyncstorage.New(s3Store, asyncstorage.Config{}, log)
-	var store storage.Storage = uploadPool
+	var store pnls3.Storage = uploadPool
 
 	// Kafka producer (только если включен).
 	// eventPublisher остаётся nil-интерфейсом, если Kafka выключена —
 	// use case это допускает и просто не публикует событие.
-	var p *producer.Producer
+	var p *pnlproducer.Producer
 	var eventPublisher mark_action.EventPublisher
 	if cfg.Kafka.Enabled {
-		p = producer.New(
-			producer.DefaultConfig().WithBrokers(cfg.Kafka.Brokers[0]).WithTopic(cfg.Kafka.ProducerTopic),
-			producer.WithLogger(log),
+		p = pnlproducer.New(
+			pnlproducer.DefaultConfig().WithBrokers(cfg.Kafka.Brokers[0]).WithTopic(cfg.Kafka.ProducerTopic),
+			pnlproducer.WithLogger(log),
 		)
 
 		eventPublisher = p
@@ -89,7 +90,7 @@ func MustContainer(cfg *config.Config, db *gorm.DB, log *zap.Logger) *Container 
 
 	log.Debug("kafka producer initialized", zap.Any("topic", p))
 
-	profileGrpcHandler, err := pkgprofile.NewClient(&pkgprofile.Config{
+	profileGrpcHandler, err := pnlprofile.NewClient(&pnlprofile.Config{
 		Address: cfg.Profile.Address,
 		Timeout: cfg.Profile.Timeout,
 	})
@@ -98,7 +99,8 @@ func MustContainer(cfg *config.Config, db *gorm.DB, log *zap.Logger) *Container 
 	}
 
 	// Транзакции
-	manager := txmanager.NewTxManager(db)
+	manager := pnldbtx.NewTxManager(db)
+
 	// Создание доменных репозиториев
 	statRepo := postgres.NewPgMarkStatRepository(db, log)
 	markRepo := postgres.NewMarkRepositoryV2(db, log)
@@ -110,6 +112,7 @@ func MustContainer(cfg *config.Config, db *gorm.DB, log *zap.Logger) *Container 
 	revisionRepo := postgres.NewPgRevisionRepository(db, log)
 	attractionRepo := postgres.NewPgAttractionRepostiroty(db, log)
 	attractionAdminRepo := postgres.NewAttractionAdminRepository(db, log)
+
 	// Создание доменных сервисов
 	statService := mark.NewStatService(statRepo, log)
 	markService := mark.NewService(markRepo, categoryRepo, store, log)

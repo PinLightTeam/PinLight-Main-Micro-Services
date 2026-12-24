@@ -5,7 +5,7 @@ import (
 	"errors"
 
 	pnlerror "github.com/PinLightTeam/pnl-pkg/errors"
-	pb "github.com/PinLightTeam/pnl-proto/pkg/pb/gamification"
+	pnlpb "github.com/PinLightTeam/pnl-proto/pkg/pb/gamification"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/model"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/repository"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/service/level"
@@ -14,9 +14,9 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// Handler implements pb.ProgressServiceServer interface
+// Handler implements pnlpb.ProgressServiceServer interface
 type Handler struct {
-	pb.UnimplementedProgressServiceServer
+	pnlpb.UnimplementedProgressServiceServer
 
 	progressRepo repository.UserProgressRepository
 	levelService *level.Service
@@ -36,7 +36,7 @@ func NewHandler(
 }
 
 // GetUserProgress получение прогресса пользователя
-func (h *Handler) GetUserProgress(ctx context.Context, req *pb.GetUserProgressRequest) (*pb.UserProgressResponse, error) {
+func (h *Handler) GetUserProgress(ctx context.Context, req *pnlpb.GetUserProgressRequest) (*pnlpb.UserProgressResponse, error) {
 	h.logger.Info("GetUserProgress called", zap.Uint64("user_id", req.GetUserId()))
 
 	// Получаем прогресс из бд
@@ -57,12 +57,12 @@ func (h *Handler) GetUserProgress(ctx context.Context, req *pb.GetUserProgressRe
 	}
 
 	// Собираем ответ
-	return &pb.UserProgressResponse{
+	return &pnlpb.UserProgressResponse{
 		UserId:           req.GetUserId(),
 		CurrentLevel:     uint64(progress.CurrentLevel),
 		CurrentLevelName: progress.Level.Title,
 		CurrentXp:        uint64(progress.CurrentXP),
-		NextLevel:        &pb.LevelInfo{Level: nextLevel, LevelName: nLevelName},
+		NextLevel:        &pnlpb.LevelInfo{Level: nextLevel, LevelName: nLevelName},
 		XpForNextLevel:   xpForNext,
 		ProgressPercent:  percent,
 	}, nil

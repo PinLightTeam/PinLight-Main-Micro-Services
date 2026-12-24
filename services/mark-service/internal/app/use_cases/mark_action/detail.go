@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/profile"
+	pnlprofile "github.com/PinLightTeam/pnl-pkg/grpcclients/profile"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark"
 	"go.uber.org/zap"
 )
@@ -14,7 +14,7 @@ type DetailMarkGetter interface {
 }
 
 type ProfileProvider interface {
-	GetUserProfileByID(ctx context.Context, id uint) (*profile.UserProfile, error)
+	GetUserProfileByID(ctx context.Context, id uint) (*pnlprofile.UserProfile, error)
 }
 
 type DetailMarkHandler struct {
@@ -49,7 +49,7 @@ func (h *DetailMarkHandler) Handle(ctx context.Context, markID uint) (DetailMark
 		// Профиль заводится событием регистрации, и пока оно не доехало,
 		// профиля нет; ронять на этом детальный просмотр метки нельзя —
 		// сама метка при этом в базе есть и читается.
-		if !errors.Is(err, profile.ErrUnavailable) && !errors.Is(err, profile.ErrNotFound) {
+		if !errors.Is(err, pnlprofile.ErrUnavailable) && !errors.Is(err, pnlprofile.ErrNotFound) {
 			return DetailMarkResult{}, err
 		}
 	}
@@ -63,7 +63,7 @@ func (h *DetailMarkHandler) attachOwner(ctx context.Context, obj *mark.Mark) (Us
 	if err != nil {
 		// Отсутствие профиля — не авария: Warn, чтобы настоящие сбои gRPC не
 		// утонули в шуме от меток пользователей без профиля.
-		if errors.Is(err, profile.ErrNotFound) {
+		if errors.Is(err, pnlprofile.ErrNotFound) {
 			h.logger.Warn("profile not found, falling back to local owner data",
 				zap.Uint("user_id", obj.UserID))
 		} else {

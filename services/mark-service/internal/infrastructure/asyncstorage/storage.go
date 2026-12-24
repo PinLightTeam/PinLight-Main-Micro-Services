@@ -20,11 +20,9 @@ import (
 	"sync"
 	"time"
 
+	pnls3 "github.com/PinLightTeam/pnl-pkg/media/s3"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"go.uber.org/zap"
-
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/imageprocessor"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/storage"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
 )
 
 const (
@@ -44,14 +42,14 @@ type Config struct {
 
 type job struct {
 	data []byte
-	opts storage.UploadOptions
+	opts pnls3.UploadOptions
 	key  string
 }
 
 // Storage реализует storage.Storage и runner.Server.
 type Storage struct {
-	inner     storage.Storage
-	processor *imageprocessor.Processor
+	inner     pnls3.Storage
+	processor *pnls3.Processor
 	logger    *zap.Logger
 	cfg       Config
 
@@ -63,10 +61,10 @@ type Storage struct {
 	stopped chan struct{}
 }
 
-var _ storage.Storage = (*Storage)(nil)
+var _ pnls3.Storage = (*Storage)(nil)
 
 // New запускает воркеры сразу: Upload может прийти раньше, чем runner вызовет Run.
-func New(inner storage.Storage, cfg Config, logger *zap.Logger) *Storage {
+func New(inner pnls3.Storage, cfg Config, logger *zap.Logger) *Storage {
 	if cfg.Workers <= 0 {
 		cfg.Workers = defaultWorkers
 	}
@@ -82,7 +80,7 @@ func New(inner storage.Storage, cfg Config, logger *zap.Logger) *Storage {
 
 	s := &Storage{
 		inner:     inner,
-		processor: imageprocessor.NewProcessor(logger),
+		processor: pnls3.NewProcessor(logger),
 		logger:    logger.With(zap.String("component", "asyncstorage")),
 		cfg:       cfg,
 		queue:     make(chan job, cfg.QueueSize),
@@ -99,8 +97,8 @@ func New(inner storage.Storage, cfg Config, logger *zap.Logger) *Storage {
 // Upload валидирует файл и считает его метаданные синхронно, а запись в бакет
 // ставит в очередь. Если очередь заполнена или пул остановлен, загружает
 // синхронно — лучше медленный ответ, чем потерянное фото.
-func (s *Storage) Upload(ctx context.Context, data []byte, opts storage.UploadOptions) (*types.Photo, error) {
-	obj, err := storage.Resolve(data, opts)
+func (s *Storage) Upload(ctx context.Context, data []byte, opts pnls3.UploadOptions) (*pnltypes.Photo, error) {
+	obj, err := pnls3.Resolve(data, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -111,7 +109,7 @@ func (s *Storage) Upload(ctx context.Context, data []byte, opts storage.UploadOp
 	}
 
 	width, height := s.processor.GetDimensionsFast(data)
-	return &types.Photo{
+	return &pnltypes.Photo{
 		URL:        s.inner.GetURL(obj.Key),
 		FileName:   opts.FileName,
 		Size:       int64(len(data)), // при Optimize: true реальный размер в бакете будет меньше
@@ -127,16 +125,16 @@ func (s *Storage) Upload(ctx context.Context, data []byte, opts storage.UploadOp
 // UploadMultiple сохраняет fail-fast контракт для того, что можно проверить
 // синхронно (валидация файлов). Ошибки самой записи в S3 после ответа клиенту
 // вернуть уже нельзя — см. комментарий пакета.
-func (s *Storage) UploadMultiple(ctx context.Context, files []storage.FileUpload) (types.Photos, error) {
+func (s *Storage) UploadMultiple(ctx context.Context, files []pnls3.FileUpload) (pnltypes.Photos, error) {
 	// Сначала валидируем всё, чтобы невалидный файл не оставил в очереди
 	// «осиротевшие» загрузки остальных.
 	for i, f := range files {
-		if _, err := storage.Resolve(f.Data, f.Options); err != nil {
+		if _, err := pnls3.Resolve(f.Data, f.Options); err != nil {
 			return nil, fmt.Errorf("file %d (%s): %w", i, f.Options.FileName, err)
 		}
 	}
 
-	photos := make(types.Photos, 0, len(files))
+	photos := make(pnltypes.Photos, 0, len(files))
 	for i, f := range files {
 		photo, err := s.Upload(ctx, f.Data, f.Options)
 		if err != nil {
@@ -187,8 +185,8 @@ func (s *Storage) process(j job) {
 			return
 		}
 		// Валидационные ошибки не лечатся повтором.
-		if errors.Is(err, storage.ErrInvalidMimeType) || errors.Is(err, storage.ErrFileTooLarge) ||
-			errors.Is(err, storage.ErrInvalidCategory) {
+		if errors.Is(err, pnls3.ErrInvalidMimeType) || errors.Is(err, pnls3.ErrFileTooLarge) ||
+			errors.Is(err, pnls3.ErrInvalidCategory) {
 			break
 		}
 		if attempt < s.cfg.Attempts {

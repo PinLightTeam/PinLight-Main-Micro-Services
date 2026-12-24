@@ -3,19 +3,19 @@ package email
 import (
 	"errors"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
 )
 
 // ErrInvalidEmail — адрес получателя пустой или не является валидным адресом.
 // Такое письмо в очередь не попадает: занимать воркера заведомо провальной
 // отправкой незачем.
 func ErrInvalidEmail(value string) error {
-	return apperror.NewInvalidFormatError("to", "email", value)
+	return pnlapperror.NewInvalidFormatError("to", "email", value)
 }
 
 // ErrNotFound — письма с таким идентификатором нет.
 func ErrNotFound(id string) error {
-	return apperror.NewNotFoundErrorByID("email", id)
+	return pnlapperror.NewNotFoundErrorByID("email", id)
 }
 
 // Классы ошибок отправки. Определяют, будет ли предпринята повторная попытка.

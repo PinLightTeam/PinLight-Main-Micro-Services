@@ -7,20 +7,20 @@ import (
 	"context"
 	"errors"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	commentclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/commentadmin"
-	markclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/markadmin"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlcommentclient "github.com/PinLightTeam/pnl-pkg/grpcclients/commentadmin"
+	pnlmarkclient "github.com/PinLightTeam/pnl-pkg/grpcclients/markadmin"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/moderation-service/internal/domain/cases"
 )
 
 type MarkAPI interface {
-	GetMark(ctx context.Context, id uint) (markclient.Mark, error)
-	SetMarkHidden(ctx context.Context, id uint, hidden bool) (markclient.Mark, error)
+	GetMark(ctx context.Context, id uint) (pnlmarkclient.Mark, error)
+	SetMarkHidden(ctx context.Context, id uint, hidden bool) (pnlmarkclient.Mark, error)
 }
 
 type CommentAPI interface {
-	GetComment(ctx context.Context, id uint) (commentclient.Comment, error)
-	RemoveComment(ctx context.Context, id, moderatorID uint) (commentclient.Comment, error)
+	GetComment(ctx context.Context, id uint) (pnlcommentclient.Comment, error)
+	RemoveComment(ctx context.Context, id, moderatorID uint) (pnlcommentclient.Comment, error)
 }
 
 // Gateway реализует cases.ContentGateway. Клиент может быть nil, если адрес
@@ -41,8 +41,8 @@ func (g *Gateway) Get(ctx context.Context, entityType string, entityID uint) (ui
 			return 0, nil, cases.ErrContentUnavailable(entityType, errors.New("mark-service address is not configured"))
 		}
 		item, err := g.marks.GetMark(ctx, entityID)
-		if errors.Is(err, markclient.ErrMarkNotFound) || errors.Is(err, markclient.ErrMarkDeleted) || (err == nil && (item.IsDeleted || item.IsHidden)) {
-			return 0, nil, apperror.NewNotFoundErrorByID("mark", entityID)
+		if errors.Is(err, pnlmarkclient.ErrMarkNotFound) || errors.Is(err, pnlmarkclient.ErrMarkDeleted) || (err == nil && (item.IsDeleted || item.IsHidden)) {
+			return 0, nil, pnlapperror.NewNotFoundErrorByID("mark", entityID)
 		}
 		if err != nil {
 			return 0, nil, cases.ErrContentUnavailable(entityType, err)
@@ -62,8 +62,8 @@ func (g *Gateway) Get(ctx context.Context, entityType string, entityID uint) (ui
 			return 0, nil, cases.ErrContentUnavailable(entityType, errors.New("comment-service address is not configured"))
 		}
 		item, err := g.comments.GetComment(ctx, entityID)
-		if errors.Is(err, commentclient.ErrCommentNotFound) || (err == nil && (item.IsDeleted || item.IsRemovedByModerator || item.Status != "active")) {
-			return 0, nil, apperror.NewNotFoundErrorByID("comment", entityID)
+		if errors.Is(err, pnlcommentclient.ErrCommentNotFound) || (err == nil && (item.IsDeleted || item.IsRemovedByModerator || item.Status != "active")) {
+			return 0, nil, pnlapperror.NewNotFoundErrorByID("comment", entityID)
 		}
 		if err != nil {
 			return 0, nil, cases.ErrContentUnavailable(entityType, err)
@@ -103,10 +103,10 @@ func (g *Gateway) Deactivate(ctx context.Context, entityType string, entityID, m
 func mapMarkErr(entityType string, err error) error {
 	switch {
 	case err == nil,
-		errors.Is(err, markclient.ErrMarkNotFound),
-		errors.Is(err, markclient.ErrMarkDeleted):
+		errors.Is(err, pnlmarkclient.ErrMarkNotFound),
+		errors.Is(err, pnlmarkclient.ErrMarkDeleted):
 		return nil
-	case errors.Is(err, markclient.ErrServiceUnavailable):
+	case errors.Is(err, pnlmarkclient.ErrServiceUnavailable):
 		return cases.ErrContentUnavailable(entityType, err)
 	default:
 		return err
@@ -116,10 +116,10 @@ func mapMarkErr(entityType string, err error) error {
 func mapCommentErr(entityType string, err error) error {
 	switch {
 	case err == nil,
-		errors.Is(err, commentclient.ErrCommentNotFound),
-		errors.Is(err, commentclient.ErrCommentConflict):
+		errors.Is(err, pnlcommentclient.ErrCommentNotFound),
+		errors.Is(err, pnlcommentclient.ErrCommentConflict):
 		return nil
-	case errors.Is(err, commentclient.ErrServiceUnavailable):
+	case errors.Is(err, pnlcommentclient.ErrServiceUnavailable):
 		return cases.ErrContentUnavailable(entityType, err)
 	default:
 		return err

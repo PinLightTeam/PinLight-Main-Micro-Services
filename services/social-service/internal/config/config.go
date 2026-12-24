@@ -3,13 +3,13 @@ package config
 import (
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/progress"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/stats/mark"
-	pkgconfig "github.com/RealTimeMap/RealTimeMap-backend/pkg/config"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/redis"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/storage"
-	servergrpc "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/grpc"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
+	pnlpkgconfig "github.com/PinLightTeam/pnl-pkg/config"
+	pnlprogress "github.com/PinLightTeam/pnl-pkg/grpcclients/progress"
+	pnlmark "github.com/PinLightTeam/pnl-pkg/grpcclients/stats/mark"
+	pnlredis "github.com/PinLightTeam/pnl-pkg/infrastructure/redis"
+	pnlstorage "github.com/PinLightTeam/pnl-pkg/media/s3"
+	pnlservergrpc "github.com/PinLightTeam/pnl-pkg/transport/grpc"
+	pnlhttp "github.com/PinLightTeam/pnl-pkg/transport/http"
 )
 
 type Database struct {
@@ -38,20 +38,20 @@ type Kafka struct {
 }
 
 type Config struct {
-	Env          string                `env:"ENV" env-default:"local"`
-	Database     Database              `yaml:"database"`
-	Http         http.Config           `yaml:"http_server"`
-	GRPC         servergrpc.Config     `yaml:"grpc"`
-	Kafka        Kafka                 `yaml:"kafka"`
-	Storage      storage.StorageConfig `yaml:"storage"`
-	Gamification progress.Config       `yaml:"gamification"`
-	MarkStat     mark.Config           `yaml:"mark_stat"`
-	Redis        redis.Config          `yaml:"redis"`
+	Env          string                   `env:"ENV" env-default:"local"`
+	Database     Database                 `yaml:"database"`
+	Http         pnlhttp.Config           `yaml:"http_server"`
+	GRPC         pnlservergrpc.Config     `yaml:"grpc"`
+	Kafka        Kafka                    `yaml:"kafka"`
+	Storage      pnlstorage.StorageConfig `yaml:"storage"`
+	Gamification pnlprogress.Config       `yaml:"gamification"`
+	MarkStat     pnlmark.Config           `yaml:"mark_stat"`
+	Redis        pnlredis.Config          `yaml:"redis"`
 }
 
 func MustLoad() *Config {
-	return pkgconfig.MustLoad[Config](
-		pkgconfig.WithPaths(
+	return pnlpkgconfig.MustLoad[Config](
+		pnlpkgconfig.WithPaths(
 			"./config/config.yaml",
 		),
 	)

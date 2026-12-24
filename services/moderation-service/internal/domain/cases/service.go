@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 	"go.uber.org/zap"
 )
 
@@ -74,7 +74,7 @@ func (s *Services) GetCase(ctx context.Context, id uint) (*Model, error) {
 	return s.repo.GetByID(ctx, id)
 }
 
-func (s *Services) GetCases(ctx context.Context, params GetCasesParams) (pagination.Response[Model], error) {
+func (s *Services) GetCases(ctx context.Context, params GetCasesParams) (pnlpagination.Response[Model], error) {
 	params.Pagination.Defaults()
 	records, total, err := s.repo.GetList(ctx, Filter{
 		Pagination: params.Pagination,
@@ -82,13 +82,13 @@ func (s *Services) GetCases(ctx context.Context, params GetCasesParams) (paginat
 		EntityType: params.EntityType,
 	})
 	if err != nil {
-		return pagination.Response[Model]{}, err
+		return pnlpagination.Response[Model]{}, err
 	}
-	return pagination.NewResponse(records, params.Pagination, total), nil
+	return pnlpagination.NewResponse(records, params.Pagination, total), nil
 }
 
 type GetCasesParams struct {
-	Pagination pagination.Params
+	Pagination pnlpagination.Params
 	Status     *Status
 	EntityType *string
 }

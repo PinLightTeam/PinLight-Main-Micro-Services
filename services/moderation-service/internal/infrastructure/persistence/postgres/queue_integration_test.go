@@ -7,10 +7,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/dbtest"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnldbtest "github.com/PinLightTeam/pnl-pkg/infrastructure/database"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/moderation-service/internal/domain/cases"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
@@ -22,7 +22,7 @@ import (
 
 func queueDB(t *testing.T, migrate bool) *gorm.DB {
 	t.Helper()
-	base := dbtest.Open(t, "pl_moderator")
+	base := pnldbtest.Open(t, "pl_moderator")
 	schema := "moderation_test_" + fmt.Sprintf("%x", uuid.New())
 	require.NoError(t, base.Exec("CREATE SCHEMA "+schema).Error)
 	t.Cleanup(func() { require.NoError(t, base.Exec("DROP SCHEMA "+schema+" CASCADE").Error) })
@@ -64,7 +64,7 @@ func TestIntegrationVerdictTemplatesPersistAndPaginate(t *testing.T) {
 	require.NoError(t, repo.CreateVerdictTemplate(context.Background(), first))
 	require.NoError(t, repo.CreateVerdictTemplate(context.Background(), second))
 	require.NoError(t, Migrate(db))
-	page, err := repo.ListVerdictTemplates(context.Background(), pagination.Params{Page: 1, PageSize: 1})
+	page, err := repo.ListVerdictTemplates(context.Background(), pnlpagination.Params{Page: 1, PageSize: 1})
 	require.NoError(t, err)
 	require.Equal(t, int64(2), page.Total)
 	require.Len(t, page.Items, 1)
@@ -97,7 +97,7 @@ func TestIntegrationQueueReportsPriorityAndClaim(t *testing.T) {
 	for err := range errs {
 		require.NoError(t, err)
 	}
-	list, total, err := r.ListQueue(ctx, cases.Filter{Pagination: pagination.Params{Page: 1, PageSize: 20}})
+	list, total, err := r.ListQueue(ctx, cases.Filter{Pagination: pnlpagination.Params{Page: 1, PageSize: 20}})
 	require.NoError(t, err)
 	require.Equal(t, int64(2), total)
 	require.Equal(t, uint(2), list[0].EntityID)
@@ -117,7 +117,7 @@ func TestIntegrationQueueReportsPriorityAndClaim(t *testing.T) {
 			wins++
 			continue
 		}
-		var domain apperror.DomainError
+		var domain pnlapperror.DomainError
 		require.ErrorAs(t, err, &domain)
 		require.Equal(t, 409, domain.HTTPStatus())
 		conflicts++
@@ -130,7 +130,7 @@ func TestIntegrationQueueReportsPriorityAndClaim(t *testing.T) {
 	require.NoError(t, db.First(&obj).Error)
 	require.Equal(t, cases.Pending, obj.Status)
 	require.NotNil(t, obj.ModeratorID)
-	_, total, err = r.ListQueue(ctx, cases.Filter{Pagination: pagination.Params{Page: 1, PageSize: 20}})
+	_, total, err = r.ListQueue(ctx, cases.Filter{Pagination: pnlpagination.Params{Page: 1, PageSize: 20}})
 	require.NoError(t, err)
 	require.Equal(t, int64(1), total)
 
@@ -143,14 +143,14 @@ func TestIntegrationQueueReportsPriorityAndClaim(t *testing.T) {
 	require.NoError(t, db.First(&item, list[0].ID).Error)
 	require.Nil(t, item.CaseID)
 	require.Equal(t, int64(13), item.ReportsCount)
-	reports, err := r.ListReports(ctx, item.ID, pagination.Params{Page: 1, PageSize: 20})
+	reports, err := r.ListReports(ctx, item.ID, pnlpagination.Params{Page: 1, PageSize: 20})
 	require.NoError(t, err)
 	require.Len(t, reports.Items, 13)
 	require.Nil(t, reports.Items[0].ReporterID)
 	require.Equal(t, "details", reports.Items[0].Description)
 	require.Equal(t, "spam", reports.Items[0].Reason.Code)
 	require.NoError(t, db.Create(&cases.Report{QueueID: item.ID, ReporterID: 456}).Error)
-	history, err := r.ListCaseReports(ctx, obj.ID, pagination.Params{Page: 1, PageSize: 20})
+	history, err := r.ListCaseReports(ctx, obj.ID, pnlpagination.Params{Page: 1, PageSize: 20})
 	require.NoError(t, err)
 	require.Equal(t, int64(14), history.Total)
 	require.True(t, history.Items[0].Legacy)
@@ -207,16 +207,16 @@ func TestIntegrationRejectionNotificationSurvivesPublisherFailure(t *testing.T) 
 	_, err := repo.Reject(ctx, obj.ID, 9, "Нарушение", func(*cases.Model) error { return nil })
 	require.NoError(t, err)
 	store := NewNotificationStore(db)
-	require.Error(t, store.Drain(ctx, func(events.ModerationRejectedEvent) error { return errors.New("broker down") }))
+	require.Error(t, store.Drain(ctx, func(pnlevents.ModerationRejectedEvent) error { return errors.New("broker down") }))
 	var saved cases.Model
 	require.NoError(t, db.First(&saved, obj.ID).Error)
 	require.True(t, saved.NotificationPending)
-	var sent []events.ModerationRejectedEvent
-	require.NoError(t, store.Drain(ctx, func(e events.ModerationRejectedEvent) error { sent = append(sent, e); return nil }))
+	var sent []pnlevents.ModerationRejectedEvent
+	require.NoError(t, store.Drain(ctx, func(e pnlevents.ModerationRejectedEvent) error { sent = append(sent, e); return nil }))
 	require.Len(t, sent, 1)
 	require.Equal(t, uint(7), sent[0].Payload.AuthorID)
 	require.Equal(t, "Нарушение", sent[0].Payload.Verdict)
-	require.NoError(t, store.Drain(ctx, func(e events.ModerationRejectedEvent) error { sent = append(sent, e); return nil }))
+	require.NoError(t, store.Drain(ctx, func(e pnlevents.ModerationRejectedEvent) error { sent = append(sent, e); return nil }))
 	require.Len(t, sent, 1)
 }
 

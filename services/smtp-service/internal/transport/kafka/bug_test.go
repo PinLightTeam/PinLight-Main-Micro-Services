@@ -8,14 +8,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/logger"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
+	pnllogger "github.com/PinLightTeam/pnl-pkg/logger"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
 	segmentio "github.com/segmentio/kafka-go"
 )
 
 func bugMessage(t *testing.T, userID *uint) segmentio.Message {
 	t.Helper()
-	body, err := json.Marshal(events.NewBugCreated(events.BugCreatedPayload{
+	body, err := json.Marshal(pnlevents.NewBugCreated(pnlevents.BugCreatedPayload{
 		BugID:      318,
 		UserID:     userID,
 		Title:      "Метка исчезает после смены масштаба",
@@ -58,7 +58,7 @@ func TestBugCreatedRendersForEachRecipient(t *testing.T) {
 
 func TestBugCreatedKeysAreUniquePerRecipient(t *testing.T) {
 	enq := &recordingEnqueuer{}
-	h := NewHandler(enq, &stubUsers{}, &recordingEraser{}, "https://realtimemap.ru", logger.NewNop()).
+	h := NewHandler(enq, &stubUsers{}, &recordingEraser{}, "https://realtimemap.ru", pnllogger.NewNop()).
 		WithBugReports([]string{"a@example.com", "b@example.com"}, "https://admin.example.com")
 
 	if err := h.HandleMessage(context.Background(), bugMessage(t, nil)); err != nil {
@@ -78,7 +78,7 @@ func TestBugCreatedKeysAreUniquePerRecipient(t *testing.T) {
 
 func TestBugCreatedWithoutRecipientsIsIgnored(t *testing.T) {
 	enq := &recordingEnqueuer{}
-	h := NewHandler(enq, &stubUsers{}, &recordingEraser{}, "https://realtimemap.ru", logger.NewNop())
+	h := NewHandler(enq, &stubUsers{}, &recordingEraser{}, "https://realtimemap.ru", pnllogger.NewNop())
 
 	if err := h.HandleMessage(context.Background(), bugMessage(t, nil)); err != nil {
 		t.Fatalf("handle: %v", err)

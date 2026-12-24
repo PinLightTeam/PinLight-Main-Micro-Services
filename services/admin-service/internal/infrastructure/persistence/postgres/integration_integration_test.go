@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/dbtest"
+	pnldbtest "github.com/PinLightTeam/pnl-pkg/infrastructure/database"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/integration"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/infrastructure/crypto"
 )
@@ -18,7 +18,7 @@ import (
 // В базе — только шифротекст. Тест работает в откатываемой транзакции
 // и не трогает настройки, сохранённые из панели.
 func TestIntegrationTelegramIsEncrypted(t *testing.T) {
-	db := dbtest.Open(t, "rtm_admin")
+	db := pnldbtest.Open(t, "rtm_admin")
 	require.NoError(t, Migrate(db))
 
 	key := make([]byte, crypto.KeySize)

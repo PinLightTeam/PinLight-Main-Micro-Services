@@ -3,9 +3,8 @@ package attraction
 import (
 	"context"
 
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"go.uber.org/zap"
-
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
 )
 
 type Service struct {
@@ -38,7 +37,7 @@ type CreateAttractionParams struct {
 	City     string
 	Category string
 	Publish  bool
-	Geom     types.Point
+	Geom     pnltypes.Point
 	Slides   []CreateSlideParams
 }
 

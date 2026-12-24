@@ -5,16 +5,16 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/producer"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
+	pnlproducer "github.com/PinLightTeam/pnl-pkg/transport/kafka/producer"
 	"go.uber.org/zap"
 )
 
 type Store interface {
-	Drain(context.Context, func(events.ModerationRejectedEvent) error) error
+	Drain(context.Context, func(pnlevents.ModerationRejectedEvent) error) error
 }
 type Publisher interface {
-	Publish(context.Context, string, any, []producer.Header) error
+	Publish(context.Context, string, any, []pnlproducer.Header) error
 }
 
 type Relay struct {
@@ -36,7 +36,7 @@ func (r *Relay) Run() error {
 	ticker := time.NewTicker(time.Second)
 	defer ticker.Stop()
 	for {
-		if err := r.store.Drain(r.ctx, func(event events.ModerationRejectedEvent) error {
+		if err := r.store.Drain(r.ctx, func(event pnlevents.ModerationRejectedEvent) error {
 			ctx, cancel := context.WithTimeout(r.ctx, 5*time.Second)
 			defer cancel()
 			return r.publisher.Publish(ctx, fmt.Sprint(event.Payload.AuthorID), event, nil)

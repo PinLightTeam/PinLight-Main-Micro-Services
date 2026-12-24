@@ -6,41 +6,40 @@ import (
 	"strconv"
 	"time"
 
-	"go.uber.org/zap"
-
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	ctxHelper "github.com/RealTimeMap/RealTimeMap-backend/pkg/helpers/context"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/mediavalidator"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/producer"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
+	pnlerror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlimagevalidator "github.com/PinLightTeam/pnl-pkg/media/validator"
+	pnlrequest "github.com/PinLightTeam/pnl-pkg/transport/http/requestctx"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
+	pnlproducer "github.com/PinLightTeam/pnl-pkg/transport/kafka/producer"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark"
+	"go.uber.org/zap"
 )
 
 type MarkCreateCommand struct {
-	User           ctxHelper.UserInput
+	User           pnlrequest.UserInput
 	MarkName       string
 	AdditionalInfo *string
 	CategoryId     uint
 	StartAt        time.Time
 	EndAt          *time.Time
-	Geom           types.Point
+	Geom           pnltypes.Point
 	Geohash        string
-	Photos         []mediavalidator.PhotoInput
+	Photos         []pnlimagevalidator.PhotoInput
 }
 
 func (c MarkCreateCommand) Validate() error {
 	if c.MarkName == "" {
-		return apperror.NewRequiredError("markName")
+		return pnlerror.NewRequiredError("markName")
 	}
 	if c.CategoryId < 0 {
-		return apperror.NewFieldValidationError("category_id", "categoryID must be greater than 0", "value_error", c.CategoryId)
+		return pnlerror.NewFieldValidationError("category_id", "categoryID must be greater than 0", "value_error", c.CategoryId)
 	}
 	return nil
 }
 
 type MarkCreator interface {
-	Create(ctx context.Context, user ctxHelper.UserInput, cmd mark.CreateMarkParams) (*mark.Mark, error)
+	Create(ctx context.Context, user pnlrequest.UserInput, cmd mark.CreateMarkParams) (*mark.Mark, error)
 }
 
 type CreateMarkHandler struct {
@@ -101,7 +100,7 @@ func (h *CreateMarkHandler) publishCreated(ctx context.Context, obj *mark.Mark, 
 		return
 	}
 
-	payload := events.MarkPayload{
+	payload := pnlevents.MarkPayload{
 		MarkID:         int(obj.ID),
 		CategoryID:     int(obj.CategoryID),
 		OwnerID:        userID,
@@ -142,10 +141,10 @@ func (h *CreateMarkHandler) publishCreated(ctx context.Context, obj *mark.Mark, 
 
 	now := time.Now()
 
-	event := events.NewMarkCreate(payload)
+	event := pnlevents.NewMarkCreate(payload)
 
 	// key = ownerId для партиционирования: события одной метки/владельца в одну партицию.
-	if err := h.publisher.PublishWithMeta(ctx, producer.EventMeta{
+	if err := h.publisher.PublishWithMeta(ctx, pnlproducer.EventMeta{
 		EventType: "mark.created",
 		UserID:    strconv.Itoa(int(obj.UserID)),
 		SourceID:  strconv.Itoa(int(obj.ID)),
@@ -163,10 +162,10 @@ func (h *CreateMarkHandler) publishCreated(ctx context.Context, obj *mark.Mark, 
 func (h *CreateMarkHandler) publishTimeOfDay(
 	ctx context.Context,
 	obj *mark.Mark,
-	payload events.MarkPayload,
+	payload pnlevents.MarkPayload,
 	now time.Time,
 ) {
-	eventType := events.MarkTimeOfDayEvent(now.Hour())
+	eventType := pnlevents.MarkTimeOfDayEvent(now.Hour())
 	if eventType == "" {
 		return
 	}
@@ -174,13 +173,13 @@ func (h *CreateMarkHandler) publishTimeOfDay(
 	// UserID в meta обязателен: gamification-service читает владельца метки
 	// только из заголовка — в теле события он приходит как ownerId, а его
 	// разбор там не предусмотрен.
-	if err := h.publisher.PublishWithMeta(ctx, producer.EventMeta{
+	if err := h.publisher.PublishWithMeta(ctx, pnlproducer.EventMeta{
 		EventType: eventType,
 		UserID:    strconv.Itoa(int(obj.UserID)),
 		SourceID:  strconv.Itoa(int(obj.ID)),
 		Timestamp: now.Format(time.RFC3339),
 	},
-		events.NewMarkTimeOfDayEvent(eventType, payload)); err != nil {
+		pnlevents.NewMarkTimeOfDayEvent(eventType, payload)); err != nil {
 		// Сбой досылки не трогает основное событие: метка создана, опыт за
 		// неё начислится по markCreated, потеряется только достижение.
 		h.logger.Error("publish mark time-of-day event failed",

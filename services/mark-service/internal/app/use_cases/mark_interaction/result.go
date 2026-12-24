@@ -1,7 +1,7 @@
 package mark_interaction
 
 import (
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/utils"
+	pnlnumber "github.com/PinLightTeam/pnl-pkg/utils/numbers"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark"
 )
 
@@ -31,7 +31,7 @@ func toReactionResult(state mark.ReactionState) ReactionResult {
 }
 
 // MarkStatResult — статистика метки для клиента.
-// Likes/Shares — форматированные строки (utils.FormatNumber) для отображения больших чисел.
+// Likes/Shares — форматированные строки (pnlnumber.FormatNumber) для отображения больших чисел.
 type MarkStatResult struct {
 	Likes   string
 	Shares  string
@@ -41,8 +41,8 @@ type MarkStatResult struct {
 
 func toMarkStatResult(stat mark.MarkStat) MarkStatResult {
 	return MarkStatResult{
-		Likes:   utils.FormatNumber(stat.Likes),
-		Shares:  utils.FormatNumber(stat.Shares),
+		Likes:   pnlnumber.FormatNumber(stat.Likes),
+		Shares:  pnlnumber.FormatNumber(stat.Shares),
 		IsLiked: stat.IsLiked,
 		CanLike: !stat.IsLiked,
 	}

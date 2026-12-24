@@ -17,8 +17,7 @@ RUN go mod download && go mod verify
 # ===============================================
 FROM base-builder AS service-builder
 
-# Копируем общие пакеты и код сервиса
-COPY pkg/ ./pkg/
+# Копируем код сервиса
 COPY services/gamification-service/ ./services/gamification-service/
 
 # Компиляция с оптимизациями

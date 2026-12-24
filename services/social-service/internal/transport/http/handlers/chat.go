@@ -3,10 +3,11 @@ package handlers
 import (
 	"net/http"
 
-	helper "github.com/RealTimeMap/RealTimeMap-backend/pkg/helpers/context"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http/middleware"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/validation"
+	pnlvalidation "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlhttperror "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlauth "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
+	pnlhelper "github.com/PinLightTeam/pnl-pkg/transport/http/requestctx"
+	pnlmiddleware "github.com/PinLightTeam/pnl-pkg/transport/http/utils"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/app/use_cases/chat"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/transport/http/dto"
 	"github.com/gin-gonic/gin"
@@ -33,14 +34,14 @@ func InitChatHandler(g *gin.RouterGroup, deps ChatHandlerDeps) {
 
 	chatGroup := g.Group("/chats")
 	{
-		chatGroup.GET("", auth.AuthRequired(), h.GetUserChats)
-		chatGroup.POST("/direct", auth.AuthRequired(), h.GetDirectChat)
-		chatGroup.POST("/group", auth.AuthRequired(), h.CreateGroupChat)
-		chatGroup.POST("/:chatID/messages", auth.AuthRequired(), h.SendMessage)
-		chatGroup.GET("/:chatID/history", auth.AuthRequired(), h.GetChatHistory)
-		chatGroup.POST("/:chatID/read", auth.AuthRequired(), h.MarkChatRead)
-		chatGroup.POST("/:chatID/leave", auth.AuthRequired(), h.LeaveChat)
-		chatGroup.DELETE("/:chatID", auth.AuthRequired(), h.DeleteChat)
+		chatGroup.GET("", pnlauth.AuthRequired(), h.GetUserChats)
+		chatGroup.POST("/direct", pnlauth.AuthRequired(), h.GetDirectChat)
+		chatGroup.POST("/group", pnlauth.AuthRequired(), h.CreateGroupChat)
+		chatGroup.POST("/:chatID/messages", pnlauth.AuthRequired(), h.SendMessage)
+		chatGroup.GET("/:chatID/history", pnlauth.AuthRequired(), h.GetChatHistory)
+		chatGroup.POST("/:chatID/read", pnlauth.AuthRequired(), h.MarkChatRead)
+		chatGroup.POST("/:chatID/leave", pnlauth.AuthRequired(), h.LeaveChat)
+		chatGroup.DELETE("/:chatID", pnlauth.AuthRequired(), h.DeleteChat)
 	}
 }
 
@@ -50,13 +51,13 @@ type directChatRequest struct {
 
 func (h *Handler) GetDirectChat(c *gin.Context) {
 	var req directChatRequest
-	userID, err := helper.GetUserID(c)
+	userID, err := pnlhelper.GetUserID(c)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	if err = c.ShouldBind(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -65,7 +66,7 @@ func (h *Handler) GetDirectChat(c *gin.Context) {
 		PeerID: req.PeerID,
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -80,13 +81,13 @@ type groupChatRequest struct {
 
 func (h *Handler) CreateGroupChat(c *gin.Context) {
 	var req groupChatRequest
-	userID, err := helper.GetUserID(c)
+	userID, err := pnlhelper.GetUserID(c)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	if err = c.ShouldBind(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 	result, err := h.useCase.Group.Handle(c.Request.Context(), chat.GroupChatCreateCommand{
@@ -95,7 +96,7 @@ func (h *Handler) CreateGroupChat(c *gin.Context) {
 		Title:       req.Title,
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, dto.NewGroupChatResponse(result))
@@ -110,18 +111,18 @@ type MessageRequest struct {
 
 func (h *Handler) SendMessage(c *gin.Context) {
 	var req MessageRequest
-	userID, err := helper.GetUserID(c)
+	userID, err := pnlhelper.GetUserID(c)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
-	chatID, err := middleware.ParsePathParams(c, "chatID")
+	chatID, err := pnlmiddleware.ParsePathParams(c, "chatID")
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	if err = c.ShouldBind(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -132,7 +133,7 @@ func (h *Handler) SendMessage(c *gin.Context) {
 		ClientMessageID: req.ClientMessageID,
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, dto.NewMessageResponse(res))
@@ -145,18 +146,18 @@ type GetMessageRequest struct {
 
 func (h *Handler) GetChatHistory(c *gin.Context) {
 	var req GetMessageRequest
-	userID, err := helper.GetUserID(c)
+	userID, err := pnlhelper.GetUserID(c)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
-	chatID, err := middleware.ParsePathParams(c, "chatID")
+	chatID, err := pnlmiddleware.ParsePathParams(c, "chatID")
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	if err = c.ShouldBindQuery(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -166,16 +167,16 @@ func (h *Handler) GetChatHistory(c *gin.Context) {
 		LastMessageID: req.LastMessageID,
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, dto.NewMessageHistoryResponse(res))
 }
 
 func (h *Handler) GetUserChats(c *gin.Context) {
-	userID, err := helper.GetUserID(c)
+	userID, err := pnlhelper.GetUserID(c)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -183,7 +184,7 @@ func (h *Handler) GetUserChats(c *gin.Context) {
 		UserID: uint(userID),
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, dto.NewChatListResponse(res))
@@ -192,14 +193,14 @@ func (h *Handler) GetUserChats(c *gin.Context) {
 // MarkChatRead отмечает чат прочитанным до последнего сообщения для текущего
 // пользователя. Тело не требуется — сервер двигает курсор на последнее сообщение чата.
 func (h *Handler) MarkChatRead(c *gin.Context) {
-	userID, err := helper.GetUserID(c)
+	userID, err := pnlhelper.GetUserID(c)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
-	chatID, err := middleware.ParsePathParams(c, "chatID")
+	chatID, err := pnlmiddleware.ParsePathParams(c, "chatID")
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -207,7 +208,7 @@ func (h *Handler) MarkChatRead(c *gin.Context) {
 		ChatID: chatID,
 		UserID: uint(userID),
 	}); err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -217,14 +218,14 @@ func (h *Handler) MarkChatRead(c *gin.Context) {
 // LeaveChat выводит текущего пользователя из группового чата. Из direct-чата выйти
 // нельзя (409). После выхода сокеты пользователя покидают комнату чата.
 func (h *Handler) LeaveChat(c *gin.Context) {
-	userID, err := helper.GetUserID(c)
+	userID, err := pnlhelper.GetUserID(c)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
-	chatID, err := middleware.ParsePathParams(c, "chatID")
+	chatID, err := pnlmiddleware.ParsePathParams(c, "chatID")
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -232,7 +233,7 @@ func (h *Handler) LeaveChat(c *gin.Context) {
 		ChatID: chatID,
 		UserID: uint(userID),
 	}); err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -243,14 +244,14 @@ func (h *Handler) LeaveChat(c *gin.Context) {
 // обоих собеседников; без него — только у себя. Группу удаляет владелец, и
 // всегда у всех.
 func (h *Handler) DeleteChat(c *gin.Context) {
-	userID, err := helper.GetUserID(c)
+	userID, err := pnlhelper.GetUserID(c)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
-	chatID, err := middleware.ParsePathParams(c, "chatID")
+	chatID, err := pnlmiddleware.ParsePathParams(c, "chatID")
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -258,7 +259,7 @@ func (h *Handler) DeleteChat(c *gin.Context) {
 		ForEveryone bool `form:"forEveryone"`
 	}
 	if err = c.ShouldBindQuery(&query); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -267,7 +268,7 @@ func (h *Handler) DeleteChat(c *gin.Context) {
 		UserID:      uint(userID),
 		ForEveryone: query.ForEveryone,
 	}); err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 

@@ -3,7 +3,7 @@ package mark_action
 import (
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark/category"
 )
@@ -16,7 +16,7 @@ const (
 )
 
 type ClusterResult struct {
-	Center types.Point
+	Center pnltypes.Point
 	Count  int
 }
 
@@ -83,7 +83,7 @@ type DetailMarkResult struct {
 	StartAt        time.Time
 	EndAt          time.Time
 	Photos         []string
-	Geom           types.Point
+	Geom           pnltypes.Point
 	Owner          UserResult
 	Category       CategoryResult
 	Type           string
@@ -122,7 +122,7 @@ func toDetailMarkResult(m *mark.Mark, owner UserResult) DetailMarkResult {
 type MarkResult struct {
 	ID       uint
 	MarkName string
-	Geom     types.Point
+	Geom     pnltypes.Point
 	Photos   []string
 	Total    int64
 }

@@ -4,13 +4,13 @@ import (
 	"context"
 	"errors"
 
+	pnldbtx "github.com/PinLightTeam/pnl-pkg/infrastructure/database/txmanager"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/txmanager"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/personal"
 )
 
@@ -28,9 +28,9 @@ func NewPgGroupRepository(db *gorm.DB, logger *zap.Logger) personal.GroupReposit
 }
 
 // dbCtx возвращает транзакцию из контекста (если сервис обернул вызов в
-// txmanager.WithTx) либо собственный пул.
+// pnldbtx.WithTx) либо собственный пул.
 func (r *PgGroupRepository) dbCtx(ctx context.Context) *gorm.DB {
-	return txmanager.DBFromCtx(ctx, r.db)
+	return pnldbtx.DBFromCtx(ctx, r.db)
 }
 
 func (r *PgGroupRepository) Create(ctx context.Context, obj *personal.Group) error {
@@ -155,7 +155,7 @@ func (r *PgGroupRepository) SetRevision(ctx context.Context, groupID uuid.UUID, 
 		Update("revision", revision).Error
 }
 
-func (r *PgGroupRepository) List(ctx context.Context, userID uint, params pagination.Params) ([]*personal.Group, int64, error) {
+func (r *PgGroupRepository) List(ctx context.Context, userID uint, params pnlpagination.Params) ([]*personal.Group, int64, error) {
 	r.logger.Info("start List", zap.String("layer", "postgres repo"))
 	var count int64
 	var objs []*personal.Group

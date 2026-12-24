@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
+	pnlauth "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/permission"
 )
 
@@ -18,7 +18,7 @@ func getPermissions(t *testing.T, granted string) PermissionsResponse {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	NewPermissionHandler(r.Group("", auth.WithPermissions()))
+	NewPermissionHandler(r.Group("", pnlauth.WithPermissions()))
 
 	req := httptest.NewRequest(http.MethodGet, "/permissions", nil)
 	req.Header.Set("X-User-ID", "7")
