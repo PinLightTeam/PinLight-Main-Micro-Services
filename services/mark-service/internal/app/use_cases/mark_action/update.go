@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/mediavalidator"
+	pnlimagevalidator "github.com/PinLightTeam/pnl-pkg/media/validator"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark"
 	"go.uber.org/zap"
 )
@@ -21,7 +21,7 @@ type MarkUpdateCommand struct {
 	AdditionalInfo *string
 	EndAt          *time.Time
 	PhotosToDelete []string
-	Photos         []mediavalidator.PhotoInput
+	Photos         []pnlimagevalidator.PhotoInput
 }
 
 type UpdateMarkHandler struct {

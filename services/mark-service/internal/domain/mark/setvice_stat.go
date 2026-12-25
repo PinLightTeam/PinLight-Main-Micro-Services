@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/utils"
+	pnlnumber "github.com/PinLightTeam/pnl-pkg/utils/numbers"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark/category"
 	"go.uber.org/zap"
 )
@@ -84,7 +84,7 @@ func buildCategoryStats(data []category.CategoryStat, topN int) []category.Categ
 			result = append(result, category.CategoryStat{
 				Count:        c.Count,
 				CategoryName: c.CategoryName,
-				Percent:      utils.Percent(c.Count, total),
+				Percent:      pnlnumber.Percent(c.Count, total),
 			})
 		} else {
 			otherCount += c.Count
@@ -94,7 +94,7 @@ func buildCategoryStats(data []category.CategoryStat, topN int) []category.Categ
 		result = append(result, category.CategoryStat{
 			CategoryName: OtherCategoryName,
 			Count:        otherCount,
-			Percent:      utils.Percent(otherCount, total),
+			Percent:      pnlnumber.Percent(otherCount, total),
 		})
 	}
 

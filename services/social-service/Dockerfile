@@ -1,7 +1,7 @@
 # ===============================================
 # Stage 1: Base builder (кэширование зависимостей)
 # ===============================================
-FROM golang:1.26.10-alpine AS base-builder
+FROM golang:1.26.12-alpine AS base-builder
 
 # Установка зависимостей для компиляции
 RUN apk add --no-cache git gcc musl-dev
@@ -17,8 +17,7 @@ RUN go mod download && go mod verify
 # ===============================================
 FROM base-builder AS service-builder
 
-# Копируем общие пакеты и код сервиса
-COPY pkg/ ./pkg/
+# Копируем код сервиса
 COPY services/social-service/ ./services/social-service/
 
 # Компиляция с оптимизациями

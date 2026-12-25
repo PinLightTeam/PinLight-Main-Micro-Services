@@ -3,7 +3,7 @@ package chat
 import (
 	"context"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/utils"
+	pnlnumbers "github.com/PinLightTeam/pnl-pkg/utils/numbers"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/chat"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/chat/services"
 	"go.uber.org/zap"
@@ -39,7 +39,7 @@ func (c GroupChatCreateCommand) validate() error {
 	ids = append(ids, c.PeersIds...)
 	ids = append(ids, c.InitiatorID)
 
-	if !utils.IsUniqueElement(ids) {
+	if !pnlnumbers.IsUniqueElement(ids) {
 		return chat.ErrDuplicateMembers(ids)
 	}
 	return nil

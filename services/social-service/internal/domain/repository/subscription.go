@@ -3,7 +3,7 @@ package repository
 import (
 	"context"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 )
 
 type SubscriptionRepository interface {
@@ -15,9 +15,9 @@ type SubscriptionRepository interface {
 	// Exists проверяет наличие подписки subscriberID -> targetID
 	Exists(ctx context.Context, subscriberID, targetID uint) (bool, error)
 	// GetSubscriptions id профилей, на которые подписан userID (исходящие)
-	GetSubscriptions(ctx context.Context, userID uint, params pagination.Params) ([]uint, int64, error)
+	GetSubscriptions(ctx context.Context, userID uint, params pnlpagination.Params) ([]uint, int64, error)
 	// GetSubscribers id профилей, подписанных на userID (входящие)
-	GetSubscribers(ctx context.Context, userID uint, params pagination.Params) ([]uint, int64, error)
+	GetSubscribers(ctx context.Context, userID uint, params pnlpagination.Params) ([]uint, int64, error)
 	// CountSubscribers число подписчиков userID (входящие)
 	CountSubscribers(ctx context.Context, userID uint) (int64, error)
 	// CountSubscriptions число подписок userID (исходящие)

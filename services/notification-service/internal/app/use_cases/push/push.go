@@ -12,7 +12,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/notification-service/internal/domain/notification"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/notification-service/internal/domain/token"
 )
@@ -62,31 +62,31 @@ type Cleaner interface {
 }
 
 func (p Push) validate() error {
-	var errs []apperror.DomainError
+	var errs []pnlapperror.DomainError
 
 	switch title := strings.TrimSpace(p.Title); {
 	case title == "":
-		errs = append(errs, apperror.NewRequiredError("title"))
+		errs = append(errs, pnlapperror.NewRequiredError("title"))
 	case utf8.RuneCountInString(title) > maxTitle:
-		errs = append(errs, apperror.NewTooLongError("title", maxTitle, p.Title))
+		errs = append(errs, pnlapperror.NewTooLongError("title", maxTitle, p.Title))
 	}
 
 	switch body := strings.TrimSpace(p.Body); {
 	case body == "":
-		errs = append(errs, apperror.NewRequiredError("body"))
+		errs = append(errs, pnlapperror.NewRequiredError("body"))
 	case utf8.RuneCountInString(body) > maxBody:
-		errs = append(errs, apperror.NewTooLongError("body", maxBody, p.Body))
+		errs = append(errs, pnlapperror.NewTooLongError("body", maxBody, p.Body))
 	}
 
 	if len(p.Data) > maxDataKeys {
-		errs = append(errs, apperror.NewFieldValidationError(
+		errs = append(errs, pnlapperror.NewFieldValidationError(
 			"data", "too many keys", "value_error.dict.max_items", len(p.Data)))
 	}
 	for key := range p.Data {
 		// Зарезервированные FCM ключи: с ними отвергается вся пачка.
 		if key == "" || key == "from" || key == "message_type" ||
 			strings.HasPrefix(key, "google.") || strings.HasPrefix(key, "gcm.") {
-			errs = append(errs, apperror.NewInvalidFormatError("data", "non-reserved key", key))
+			errs = append(errs, pnlapperror.NewInvalidFormatError("data", "non-reserved key", key))
 		}
 	}
 
@@ -96,7 +96,7 @@ func (p Push) validate() error {
 	case 1:
 		return errs[0]
 	default:
-		return apperror.NewMultipleErrors(errs...)
+		return pnlapperror.NewMultipleErrors(errs...)
 	}
 }
 

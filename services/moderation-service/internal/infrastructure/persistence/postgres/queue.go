@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/moderation-service/internal/domain/cases"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -32,7 +32,7 @@ func (r *QueueRepository) Report(ctx context.Context, item *cases.QueueItem, rep
 		var reason cases.ReportReason
 		if err := tx.Clauses(clause.Locking{Strength: "SHARE"}).Where("id = ? AND active = ?", report.ReasonID, true).First(&reason).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return apperror.NewFieldValidationError("reasonId", "unknown or inactive reason", "value_error", report.ReasonID)
+				return pnlapperror.NewFieldValidationError("reasonId", "unknown or inactive reason", "value_error", report.ReasonID)
 			}
 			return err
 		}
@@ -71,7 +71,7 @@ func (r *QueueRepository) Report(ctx context.Context, item *cases.QueueItem, rep
 		return tx.Model(&current).Updates(updates).Error
 	})
 	if err != nil {
-		var domain apperror.DomainError
+		var domain pnlapperror.DomainError
 		if errors.As(err, &domain) {
 			return err
 		}
@@ -95,14 +95,14 @@ func (r *QueueRepository) CreateReportReason(ctx context.Context, item *cases.Re
 	return nil
 }
 
-func (r *QueueRepository) ListReports(ctx context.Context, queueID uint, params pagination.Params) (pagination.Response[cases.ReportSubmission], error) {
+func (r *QueueRepository) ListReports(ctx context.Context, queueID uint, params pnlpagination.Params) (pnlpagination.Response[cases.ReportSubmission], error) {
 	db := r.db.WithContext(ctx)
 	var count int64
 	if err := db.Model(&cases.QueueItem{}).Where("id = ?", queueID).Count(&count).Error; err != nil {
-		return pagination.Response[cases.ReportSubmission]{}, cases.ErrCaseDatabase("find queue item", err)
+		return pnlpagination.Response[cases.ReportSubmission]{}, cases.ErrCaseDatabase("find queue item", err)
 	}
 	if count == 0 {
-		return pagination.Response[cases.ReportSubmission]{}, apperror.NewNotFoundErrorByID("moderation queue item", queueID)
+		return pnlpagination.Response[cases.ReportSubmission]{}, pnlapperror.NewNotFoundErrorByID("moderation queue item", queueID)
 	}
 	const historySQL = `SELECT s.id, s.reporter_id, s.reason_id, s.description, s.created_at,
 		false AS legacy, COALESCE(r.code, '') AS reason_code, COALESCE(NULLIF(s.reason_title, ''), r.title, '') AS reason_title
@@ -113,7 +113,7 @@ func (r *QueueRepository) ListReports(ctx context.Context, queueID uint, params 
 		true AS legacy, '' AS reason_code, '' AS reason_title
 		FROM moderation_reports WHERE queue_id = ?`
 	if err := db.Raw("SELECT count(*) FROM ("+historySQL+") AS reports", queueID, queueID).Scan(&count).Error; err != nil {
-		return pagination.Response[cases.ReportSubmission]{}, cases.ErrCaseDatabase("count reports", err)
+		return pnlpagination.Response[cases.ReportSubmission]{}, cases.ErrCaseDatabase("count reports", err)
 	}
 	var rows []struct {
 		ID          uint
@@ -126,7 +126,7 @@ func (r *QueueRepository) ListReports(ctx context.Context, queueID uint, params 
 		ReasonTitle string
 	}
 	if err := db.Raw("SELECT * FROM ("+historySQL+") AS reports ORDER BY created_at DESC, legacy, id DESC, reporter_id DESC LIMIT ? OFFSET ?", queueID, queueID, params.Limit(), params.Offset()).Scan(&rows).Error; err != nil {
-		return pagination.Response[cases.ReportSubmission]{}, cases.ErrCaseDatabase("list reports", err)
+		return pnlpagination.Response[cases.ReportSubmission]{}, cases.ErrCaseDatabase("list reports", err)
 	}
 	items := make([]cases.ReportSubmission, 0)
 	for _, row := range rows {
@@ -134,39 +134,39 @@ func (r *QueueRepository) ListReports(ctx context.Context, queueID uint, params 
 			Reason:      cases.ReportReason{ID: row.ReasonID, Code: row.ReasonCode, Title: row.ReasonTitle},
 			Description: row.Description, CreatedAt: row.CreatedAt, Legacy: row.Legacy})
 	}
-	return pagination.NewResponse(items, params, count), nil
+	return pnlpagination.NewResponse(items, params, count), nil
 }
 
-func (r *QueueRepository) ListCaseReports(ctx context.Context, caseID uint, params pagination.Params) (pagination.Response[cases.ReportSubmission], error) {
+func (r *QueueRepository) ListCaseReports(ctx context.Context, caseID uint, params pnlpagination.Params) (pnlpagination.Response[cases.ReportSubmission], error) {
 	var obj cases.Model
 	db := r.db.WithContext(ctx)
 	if err := db.First(&obj, caseID).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return pagination.Response[cases.ReportSubmission]{}, cases.ErrCaseNotFound(caseID)
+			return pnlpagination.Response[cases.ReportSubmission]{}, cases.ErrCaseNotFound(caseID)
 		}
-		return pagination.Response[cases.ReportSubmission]{}, cases.ErrCaseDatabase("find case", err)
+		return pnlpagination.Response[cases.ReportSubmission]{}, cases.ErrCaseDatabase("find case", err)
 	}
 	var item cases.QueueItem
 	if err := db.Where("entity_type = ? AND entity_id = ?", obj.EntityType, obj.EntityID).First(&item).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return pagination.NewResponse([]cases.ReportSubmission{}, params, 0), nil
+			return pnlpagination.NewResponse([]cases.ReportSubmission{}, params, 0), nil
 		}
-		return pagination.Response[cases.ReportSubmission]{}, cases.ErrCaseDatabase("find case queue", err)
+		return pnlpagination.Response[cases.ReportSubmission]{}, cases.ErrCaseDatabase("find case queue", err)
 	}
 	return r.ListReports(ctx, item.ID, params)
 }
 
-func (r *QueueRepository) ListVerdictTemplates(ctx context.Context, params pagination.Params) (pagination.Response[cases.VerdictTemplate], error) {
+func (r *QueueRepository) ListVerdictTemplates(ctx context.Context, params pnlpagination.Params) (pnlpagination.Response[cases.VerdictTemplate], error) {
 	db := r.db.WithContext(ctx).Model(&cases.VerdictTemplate{})
 	var total int64
 	if err := db.Count(&total).Error; err != nil {
-		return pagination.Response[cases.VerdictTemplate]{}, cases.ErrCaseDatabase("count verdict templates", err)
+		return pnlpagination.Response[cases.VerdictTemplate]{}, cases.ErrCaseDatabase("count verdict templates", err)
 	}
 	items := make([]cases.VerdictTemplate, 0)
 	if err := db.Order("created_at DESC, id DESC").Limit(params.Limit()).Offset(params.Offset()).Find(&items).Error; err != nil {
-		return pagination.Response[cases.VerdictTemplate]{}, cases.ErrCaseDatabase("list verdict templates", err)
+		return pnlpagination.Response[cases.VerdictTemplate]{}, cases.ErrCaseDatabase("list verdict templates", err)
 	}
-	return pagination.NewResponse(items, params, total), nil
+	return pnlpagination.NewResponse(items, params, total), nil
 }
 
 func (r *QueueRepository) CreateVerdictTemplate(ctx context.Context, item *cases.VerdictTemplate) error {
@@ -199,12 +199,12 @@ func (r *QueueRepository) Take(ctx context.Context, id, moderatorID uint) (*case
 		var item cases.QueueItem
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&item, id).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return apperror.NewNotFoundErrorByID("moderation queue item", id)
+				return pnlapperror.NewNotFoundErrorByID("moderation queue item", id)
 			}
 			return cases.ErrCaseDatabase("queue lock", err)
 		}
 		if item.CaseID != nil {
-			return apperror.NewConflictError("queue", "queue item is already taken", id)
+			return pnlapperror.NewConflictError("queue", "queue item is already taken", id)
 		}
 		obj = cases.Model{EntityType: item.EntityType, EntityID: item.EntityID, AuthorID: item.AuthorID, Snapshot: item.Snapshot, Status: cases.Pending, Type: cases.Moderator, ModeratorID: &moderatorID}
 		if err := tx.Create(&obj).Error; err != nil {

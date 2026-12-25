@@ -3,19 +3,19 @@ package app
 import (
 	"context"
 
-	commentadminclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/commentadmin"
-	markadminclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/markadmin"
-	moderationadminclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/moderationadmin"
-	notificationadminclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/notificationadmin"
-	profileclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/profile"
-	progressclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/progress"
-	markclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/stats/mark"
-	userclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/user"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/txmanager"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/rbac"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/storage"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/producer"
+	pnlcommentadminclient "github.com/PinLightTeam/pnl-pkg/grpcclients/commentadmin"
+	pnlmarkadminclient "github.com/PinLightTeam/pnl-pkg/grpcclients/markadmin"
+	pnlmoderationadminclient "github.com/PinLightTeam/pnl-pkg/grpcclients/moderationadmin"
+	pnlnotificationadminclient "github.com/PinLightTeam/pnl-pkg/grpcclients/notificationadmin"
+	pnlprofileclient "github.com/PinLightTeam/pnl-pkg/grpcclients/profile"
+	pnlprogressclient "github.com/PinLightTeam/pnl-pkg/grpcclients/progress"
+	pnlmarkclient "github.com/PinLightTeam/pnl-pkg/grpcclients/stats/mark"
+	pnluserclient "github.com/PinLightTeam/pnl-pkg/grpcclients/user"
+	pnldatabase "github.com/PinLightTeam/pnl-pkg/infrastructure/database"
+	pnltxmanager "github.com/PinLightTeam/pnl-pkg/infrastructure/database/txmanager"
+	pnlstorage "github.com/PinLightTeam/pnl-pkg/media/s3"
+	pnlrbac "github.com/PinLightTeam/pnl-pkg/rbac"
+	pnlproducer "github.com/PinLightTeam/pnl-pkg/transport/kafka/producer"
 	attractioncases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/attraction"
 	categorycases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/category"
 	commentcases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/comment"
@@ -67,14 +67,14 @@ type Container struct {
 
 	Auth *auth.Client
 
-	users      *userclient.Client
-	marks      *markclient.Client
-	progress   *progressclient.Client
-	categories *markadminclient.Client
-	comments   *commentadminclient.Client
-	moderation *moderationadminclient.Client
-	pushes     *notificationadminclient.Client
-	profiles   *profileclient.Client
+	users      *pnluserclient.Client
+	marks      *pnlmarkclient.Client
+	progress   *pnlprogressclient.Client
+	categories *pnlmarkadminclient.Client
+	comments   *pnlcommentadminclient.Client
+	moderation *pnlmoderationadminclient.Client
+	pushes     *pnlnotificationadminclient.Client
+	profiles   *pnlprofileclient.Client
 	db         *gorm.DB
 	cancel     context.CancelFunc
 }
@@ -89,7 +89,7 @@ func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
 	}
 
 	// UserService живёт в том же процессе auth-бэкенда; через него объявляем свои права.
-	users, err := userclient.NewClient(&userclient.Config{
+	users, err := pnluserclient.NewClient(&pnluserclient.Config{
 		Address: cfg.Auth.Address,
 		Timeout: cfg.Auth.Timeout,
 	})
@@ -98,19 +98,19 @@ func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
 		return nil, err
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	rbac.RegisterInBackground(ctx, users, permission.Service, permission.All, logger)
+	pnlrbac.RegisterInBackground(ctx, users, permission.Service, permission.All, logger)
 
 	// Источники статистики необязательные: пустой адрес или недоступный
 	// сервис гасят блок цифр, но карточка и модерация продолжают работать.
 	var (
-		marksClient    *markclient.Client
-		progressClient *progressclient.Client
+		marksClient    *pnlmarkclient.Client
+		progressClient *pnlprogressclient.Client
 		marksPort      usercases.MarkStatsProvider
 		progressPort   usercases.ProgressProvider
 	)
 
 	if addr := cfg.MarkStats.Address; addr != "" {
-		marksClient, err = markclient.NewClient(markclient.Config{
+		marksClient, err = pnlmarkclient.NewClient(pnlmarkclient.Config{
 			Address: addr,
 			Timeout: cfg.MarkStats.Timeout,
 		})
@@ -122,7 +122,7 @@ func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
 	}
 
 	if addr := cfg.Gamification.Address; addr != "" {
-		progressClient, err = progressclient.NewClient(&progressclient.Config{
+		progressClient, err = pnlprogressclient.NewClient(&pnlprogressclient.Config{
 			Address: addr,
 			Timeout: cfg.Gamification.Timeout,
 		})
@@ -136,13 +136,13 @@ func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
 	// Категории и метки: источник обязательный, но пустой адрес не роняет
 	// сервис — разделы просто ответят 503, а пользователи продолжат работать.
 	var (
-		categoriesClient *markadminclient.Client
+		categoriesClient *pnlmarkadminclient.Client
 		categoryCases    *categorycases.Application
 		markCases        *markcases.Application
 		attractionCases  *attractioncases.Application
 	)
 	if addr := cfg.MarkAdmin.Address; addr != "" {
-		categoriesClient, err = markadminclient.NewClient(markadminclient.Config{
+		categoriesClient, err = pnlmarkadminclient.NewClient(pnlmarkadminclient.Config{
 			Address: addr,
 			Timeout: cfg.MarkAdmin.Timeout,
 		})
@@ -183,11 +183,11 @@ func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
 	// Комментарии: отдельный сервис и отдельное соединение. Пустой адрес
 	// выключает раздел — метка откроется без ленты, а не упадёт.
 	var (
-		commentsClient *commentadminclient.Client
+		commentsClient *pnlcommentadminclient.Client
 		commentCases   *commentcases.Application
 	)
 	if addr := cfg.CommentAdmin.Address; addr != "" {
-		commentsClient, err = commentadminclient.NewClient(commentadminclient.Config{
+		commentsClient, err = pnlcommentadminclient.NewClient(pnlcommentadminclient.Config{
 			Address: addr,
 			Timeout: cfg.CommentAdmin.Timeout,
 		})
@@ -207,11 +207,11 @@ func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
 
 	// Тикеты модерации: отдельный сервис. Пустой адрес выключает раздел.
 	var (
-		moderationClient *moderationadminclient.Client
+		moderationClient *pnlmoderationadminclient.Client
 		moderationCases  *moderationcases.Application
 	)
 	if addr := cfg.ModerationAdmin.Address; addr != "" {
-		moderationClient, err = moderationadminclient.NewClient(moderationadminclient.Config{
+		moderationClient, err = pnlmoderationadminclient.NewClient(pnlmoderationadminclient.Config{
 			Address: addr,
 			Timeout: cfg.ModerationAdmin.Timeout,
 		})
@@ -234,11 +234,11 @@ func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
 	// Push: отдельный сервис. Пустой адрес выключает раздел, остальная
 	// панель работает.
 	var (
-		pushesClient *notificationadminclient.Client
+		pushesClient *pnlnotificationadminclient.Client
 		pushCases    *pushcases.Application
 	)
 	if addr := cfg.NotificationAdmin.Address; addr != "" {
-		pushesClient, err = notificationadminclient.NewClient(notificationadminclient.Config{
+		pushesClient, err = pnlnotificationadminclient.NewClient(pnlnotificationadminclient.Config{
 			Address: addr,
 			Timeout: cfg.NotificationAdmin.Timeout,
 		})
@@ -257,12 +257,12 @@ func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
 
 	// Профиль для шапки: без social панель покажет имя из токена.
 	var (
-		profilesClient *profileclient.Client
+		profilesClient *pnlprofileclient.Client
 		profilesPort   mecases.ProfileProvider
 		profileEditor  usercases.ProfileEditor
 	)
 	if addr := cfg.Profile.Address; addr != "" {
-		profilesClient, err = profileclient.NewClient(&profileclient.Config{
+		profilesClient, err = pnlprofileclient.NewClient(&pnlprofileclient.Config{
 			Address: addr,
 			Timeout: cfg.Profile.Timeout,
 		})
@@ -273,7 +273,7 @@ func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
 			profileEditor = grpcprofile.NewEditor(profilesClient)
 		}
 		if moderationCases != nil {
-			var candidateProfiles *profileclient.Client
+			var candidateProfiles *pnlprofileclient.Client
 			if profilesClient != nil {
 				candidateProfiles = profilesClient
 				moderationCases.Candidates = moderationcases.NewCandidatesHandler(authClient, users, candidateProfiles)
@@ -328,7 +328,7 @@ func NewContainer(cfg *config.Config, logger *zap.Logger) (*Container, error) {
 
 // newPosts поднимает раздел постов: базу rtm_admin, S3 и outbox-релей.
 //
-// Как и прочие разделы, он не роняет панель: пустой database.host или
+// Как и прочие разделы, он не роняет панель: пустой pnldatabase.host или
 // недоступная база выключают только посты. Выключенная Kafka не выключает
 // ничего — события копятся в outbox и уйдут, когда шину включат.
 func newPosts(cfg *config.Config, logger *zap.Logger) (*postcases.Application, *outbox.Relay, *gorm.DB) {
@@ -337,21 +337,21 @@ func newPosts(cfg *config.Config, logger *zap.Logger) (*postcases.Application, *
 		return nil, nil, nil
 	}
 
-	db, err := database.New(cfg.Database.Config(), logger)
+	db, err := pnldatabase.New(cfg.Database.Config(), logger)
 	if err != nil {
 		logger.Error("database unavailable, posts section disabled", zap.Error(err))
 		return nil, nil, nil
 	}
 	if err := postgres.Migrate(db); err != nil {
 		logger.Error("posts migration failed, posts section disabled", zap.Error(err))
-		_ = database.Close(db)
+		_ = pnldatabase.Close(db)
 		return nil, nil, nil
 	}
 
 	// Без S3 раздел работает: посты, расписание и фото по ссылке хранилищу
 	// не нужны. Отказывает только загрузка файлов — 503 на сам запрос.
 	var files postcases.FileStorage
-	if s3, err := storage.NewS3Storage(cfg.Storage, logger); err != nil {
+	if s3, err := pnlstorage.NewS3Storage(cfg.Storage, logger); err != nil {
 		logger.Error("storage unavailable, post file uploads disabled", zap.Error(err))
 		files = postcases.UnavailableStorage{Cause: err}
 	} else {
@@ -360,7 +360,7 @@ func newPosts(cfg *config.Config, logger *zap.Logger) (*postcases.Application, *
 
 	repo := postgres.NewPosts(db)
 	events := postgres.NewPostEvents(db, cfg.Kafka.Topic)
-	tx := txmanager.NewTxManager(db)
+	tx := pnltxmanager.NewTxManager(db)
 	cases := &postcases.Application{
 		List:           postcases.NewListHandler(repo, logger),
 		Get:            postcases.NewGetHandler(repo, logger),
@@ -378,11 +378,11 @@ func newPosts(cfg *config.Config, logger *zap.Logger) (*postcases.Application, *
 		logger.Warn("kafka disabled, post events stay in outbox until it is enabled")
 		return cases, nil, db
 	}
-	p := producer.New(
-		producer.DefaultConfig().
+	p := pnlproducer.New(
+		pnlproducer.DefaultConfig().
 			WithBrokers(cfg.Kafka.Brokers...).
 			WithTopic(cfg.Kafka.Topic),
-		producer.WithLogger(logger),
+		pnlproducer.WithLogger(logger),
 	)
 	return cases, outbox.NewRelay(postgres.NewOutboxStore(db), p, logger), db
 }
@@ -399,7 +399,7 @@ func newIntegrations(cfg *config.Config, db *gorm.DB, logger *zap.Logger) *integ
 		logger.Warn("integrations section disabled", zap.Error(err))
 		return nil
 	}
-	tx := txmanager.NewTxManager(db)
+	tx := pnltxmanager.NewTxManager(db)
 	return integrationcases.New(
 		postgres.NewIntegrations(db, secrets),
 		postgres.NewIntegrationEvents(db, cfg.Kafka.Topic),
@@ -432,7 +432,7 @@ func (c *Container) Close() error {
 		_ = c.profiles.Close()
 	}
 	if c.db != nil {
-		_ = database.Close(c.db)
+		_ = pnldatabase.Close(c.db)
 	}
 	return c.Auth.Close()
 }

@@ -7,7 +7,7 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/storage"
+	pnlstorage "github.com/PinLightTeam/pnl-pkg/media/s3"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/post"
 )
 
@@ -53,14 +53,14 @@ func (u uploader) upload(ctx context.Context, f post.NewUpload) (post.Attachment
 		return post.Attachment{}, post.ErrFileTooLarge(f.FileName, limit)
 	}
 
-	obj, err := u.storage.Upload(ctx, data, storage.UploadOptions{
+	obj, err := u.storage.Upload(ctx, data, pnlstorage.UploadOptions{
 		FileName: f.FileName,
-		Category: storage.CategoryPost,
+		Category: pnlstorage.CategoryPost,
 		MimeType: mimeType,
 		MaxSize:  limit,
 	})
 	if err != nil {
-		if errors.Is(err, storage.ErrInvalidMimeType) {
+		if errors.Is(err, pnlstorage.ErrInvalidMimeType) {
 			return post.Attachment{}, post.ErrUnsupportedFile(f.FileName, mimeType)
 		}
 		return post.Attachment{}, post.ErrStorageUnavailable(err)

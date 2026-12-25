@@ -1,9 +1,9 @@
 package domainerrors
 
-import "github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+import pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
 
 var (
 	ChatAlreadyExist = func() error {
-		return apperror.NewConflictError("user_id", "chat already exist", nil)
+		return pnlapperror.NewConflictError("user_id", "chat already exist", nil)
 	}
 )

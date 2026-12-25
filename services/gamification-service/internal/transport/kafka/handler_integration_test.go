@@ -8,8 +8,8 @@ import (
 
 	segmentio "github.com/segmentio/kafka-go"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/producer"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
+	pnlproducer "github.com/PinLightTeam/pnl-pkg/transport/kafka/producer"
 )
 
 // broker указывает на тот же брокер, что и config.yaml сервиса.
@@ -30,7 +30,7 @@ func TestEventRoundTrip(t *testing.T) {
 		name      string
 		topic     string
 		eventType string
-		meta      producer.EventMeta
+		meta      pnlproducer.EventMeta
 		payload   any
 
 		wantUserID uint
@@ -38,13 +38,13 @@ func TestEventRoundTrip(t *testing.T) {
 		{
 			name:      "markCreated",
 			topic:     "mark_action-service.events",
-			eventType: events.MarkCreated,
-			meta: producer.EventMeta{
+			eventType: pnlevents.MarkCreated,
+			meta: pnlproducer.EventMeta{
 				EventType: "mark.created",
 				UserID:    "1001",
 				SourceID:  "5001",
 			},
-			payload:    events.NewMarkCreate(markPayload(5001, 1001)),
+			payload:    pnlevents.NewMarkCreate(markPayload(5001, 1001)),
 			wantUserID: 1001,
 		},
 		{
@@ -52,25 +52,25 @@ func TestEventRoundTrip(t *testing.T) {
 			// тип доезжает и опознаётся так же, как markCreated.
 			name:      "markCreatedAtNight",
 			topic:     "mark_action-service.events",
-			eventType: events.MarkCreatedAtNight,
-			meta: producer.EventMeta{
-				EventType: events.MarkCreatedAtNight,
+			eventType: pnlevents.MarkCreatedAtNight,
+			meta: pnlproducer.EventMeta{
+				EventType: pnlevents.MarkCreatedAtNight,
 				UserID:    "1002",
 				SourceID:  "5002",
 			},
-			payload:    events.NewMarkTimeOfDayEvent(events.MarkCreatedAtNight, markPayload(5002, 1002)),
+			payload:    pnlevents.NewMarkTimeOfDayEvent(pnlevents.MarkCreatedAtNight, markPayload(5002, 1002)),
 			wantUserID: 1002,
 		},
 		{
 			name:      "markCreatedAtEarlyMorning",
 			topic:     "mark_action-service.events",
-			eventType: events.MarkCreatedAtEarlyMorning,
-			meta: producer.EventMeta{
-				EventType: events.MarkCreatedAtEarlyMorning,
+			eventType: pnlevents.MarkCreatedAtEarlyMorning,
+			meta: pnlproducer.EventMeta{
+				EventType: pnlevents.MarkCreatedAtEarlyMorning,
 				UserID:    "1003",
 				SourceID:  "5003",
 			},
-			payload:    events.NewMarkTimeOfDayEvent(events.MarkCreatedAtEarlyMorning, markPayload(5003, 1003)),
+			payload:    pnlevents.NewMarkTimeOfDayEvent(pnlevents.MarkCreatedAtEarlyMorning, markPayload(5003, 1003)),
 			wantUserID: 1003,
 		},
 		{
@@ -78,13 +78,13 @@ func TestEventRoundTrip(t *testing.T) {
 			// userId лежит в теле, и extractMeta обязан взять его оттуда.
 			name:      "comment.created",
 			topic:     "comment-service.events",
-			eventType: events.CommentCreated,
-			meta: producer.EventMeta{
-				EventType: events.CommentCreated,
+			eventType: pnlevents.CommentCreated,
+			meta: pnlproducer.EventMeta{
+				EventType: pnlevents.CommentCreated,
 				UserID:    "1004",
 			},
-			payload: events.RawEvent{
-				Envelop: events.NewEnvelop(events.CommentCreated),
+			payload: pnlevents.RawEvent{
+				Envelop: pnlevents.NewEnvelop(pnlevents.CommentCreated),
 				Payload: mustJSON(map[string]any{"userId": 1004, "commentId": 77}),
 			},
 			wantUserID: 1004,
@@ -93,13 +93,13 @@ func TestEventRoundTrip(t *testing.T) {
 			// Подтверждённый баг: bugId в теле — источник события.
 			name:      "bug.confirmed",
 			topic:     "feedback-service.events",
-			eventType: events.BugConfirmed,
-			meta: producer.EventMeta{
-				EventType: events.BugConfirmed,
+			eventType: pnlevents.BugConfirmed,
+			meta: pnlproducer.EventMeta{
+				EventType: pnlevents.BugConfirmed,
 				UserID:    "1005",
 				SourceID:  "9005",
 			},
-			payload:    events.NewBugConfirmed(events.BugPayload{BugID: 9005, UserID: 1005, Tag: "ui"}),
+			payload:    pnlevents.NewBugConfirmed(pnlevents.BugPayload{BugID: 9005, UserID: 1005, Tag: "ui"}),
 			wantUserID: 1005,
 		},
 	}
@@ -147,8 +147,8 @@ func mustJSON(v any) json.RawMessage {
 	return raw
 }
 
-func markPayload(markID, ownerID int) events.MarkPayload {
-	return events.NewMarkPayload(markID, 1, ownerID, "integration test", nil)
+func markPayload(markID, ownerID int) pnlevents.MarkPayload {
+	return pnlevents.NewMarkPayload(markID, 1, ownerID, "integration test", nil)
 }
 
 func requireKafka(t *testing.T) {
@@ -161,15 +161,15 @@ func requireKafka(t *testing.T) {
 	conn.Close()
 }
 
-func publish(t *testing.T, topic string, meta producer.EventMeta, payload any) {
+func publish(t *testing.T, topic string, meta pnlproducer.EventMeta, payload any) {
 	t.Helper()
 
-	cfg := producer.DefaultConfig()
+	cfg := pnlproducer.DefaultConfig()
 	cfg.Brokers = []string{broker}
 	cfg.Topic = topic
 	cfg.BatchTimeout = 10 * time.Millisecond
 
-	p := producer.New(cfg)
+	p := pnlproducer.New(cfg)
 	defer p.Close()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)

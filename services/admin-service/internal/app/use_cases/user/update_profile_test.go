@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
 	"github.com/stretchr/testify/require"
 )
 
@@ -25,7 +25,7 @@ func TestUpdateProfileValidation(t *testing.T) {
 	require.Equal(t, "name", editor.name)
 	require.Equal(t, "tag", editor.tag)
 	err := h.Handle(context.Background(), 1, " ", "tag")
-	var domainErr apperror.DomainError
+	var domainErr pnlapperror.DomainError
 	require.ErrorAs(t, err, &domainErr)
 	require.Equal(t, 422, domainErr.HTTPStatus())
 	require.Equal(t, "name", editor.name)

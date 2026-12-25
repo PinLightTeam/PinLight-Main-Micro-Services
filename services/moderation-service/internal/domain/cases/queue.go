@@ -11,8 +11,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 	"github.com/google/uuid"
 	"gorm.io/datatypes"
 )
@@ -94,9 +94,9 @@ type QueueRepository interface {
 	Report(ctx context.Context, item *QueueItem, report ReportInput) error
 	ListReportReasons(ctx context.Context) ([]ReportReason, error)
 	CreateReportReason(ctx context.Context, item *ReportReason) error
-	ListReports(ctx context.Context, queueID uint, params pagination.Params) (pagination.Response[ReportSubmission], error)
-	ListCaseReports(ctx context.Context, caseID uint, params pagination.Params) (pagination.Response[ReportSubmission], error)
-	ListVerdictTemplates(ctx context.Context, params pagination.Params) (pagination.Response[VerdictTemplate], error)
+	ListReports(ctx context.Context, queueID uint, params pnlpagination.Params) (pnlpagination.Response[ReportSubmission], error)
+	ListCaseReports(ctx context.Context, caseID uint, params pnlpagination.Params) (pnlpagination.Response[ReportSubmission], error)
+	ListVerdictTemplates(ctx context.Context, params pnlpagination.Params) (pnlpagination.Response[VerdictTemplate], error)
 	CreateVerdictTemplate(ctx context.Context, item *VerdictTemplate) error
 	ListQueue(ctx context.Context, filter Filter) ([]QueueItem, int64, error)
 	Take(ctx context.Context, id, moderatorID uint) (*Model, error)
@@ -121,7 +121,7 @@ func validateEntity(entityType string, id uint) error {
 		return ErrCaseEntityUnsupported(entityType)
 	}
 	if id == 0 || uint64(id) > math.MaxUint32 {
-		return apperror.NewFieldValidationError("entityId", "must be a positive uint32", "value_error", id)
+		return pnlapperror.NewFieldValidationError("entityId", "must be a positive uint32", "value_error", id)
 	}
 	return nil
 }
@@ -131,7 +131,7 @@ func (s *QueueService) Enqueue(ctx context.Context, params CreateCaseParams) (*Q
 		return nil, err
 	}
 	if params.AuthorID == 0 {
-		return nil, apperror.NewRequiredError("authorId")
+		return nil, pnlapperror.NewRequiredError("authorId")
 	}
 	raw, err := json.Marshal(params.Snapshot)
 	if err != nil {
@@ -150,15 +150,15 @@ func (s *QueueService) Report(ctx context.Context, report ReportInput) error {
 	}
 	ip := net.ParseIP(report.ClientIP)
 	if ip == nil {
-		return apperror.NewFieldValidationError("clientIp", "valid client IP is required", "value_error", nil)
+		return pnlapperror.NewFieldValidationError("clientIp", "valid client IP is required", "value_error", nil)
 	}
 	report.ClientIP = ip.String()
 	if report.ReasonID == 0 {
-		return apperror.NewRequiredError("reasonId")
+		return pnlapperror.NewRequiredError("reasonId")
 	}
 	report.Description = strings.TrimSpace(report.Description)
 	if utf8.RuneCountInString(report.Description) > 2000 {
-		return apperror.NewFieldValidationError("description", "must not exceed 2000 characters", "value_error", nil)
+		return pnlapperror.NewFieldValidationError("description", "must not exceed 2000 characters", "value_error", nil)
 	}
 	authorID, snapshot, err := s.content.Get(ctx, report.EntityType, report.EntityID)
 	if err != nil {
@@ -181,7 +181,7 @@ func (s *QueueService) ListReportReasons(ctx context.Context) ([]ReportReason, e
 func (s *QueueService) CreateReportReason(ctx context.Context, title string) (*ReportReason, error) {
 	title = strings.TrimSpace(title)
 	if title == "" || utf8.RuneCountInString(title) > 120 {
-		return nil, apperror.NewFieldValidationError("title", "must contain 1 to 120 characters", "value_error", nil)
+		return nil, pnlapperror.NewFieldValidationError("title", "must contain 1 to 120 characters", "value_error", nil)
 	}
 	id, err := uuid.NewRandom()
 	if err != nil {
@@ -194,17 +194,17 @@ func (s *QueueService) CreateReportReason(ctx context.Context, title string) (*R
 	return item, nil
 }
 
-func (s *QueueService) ListReports(ctx context.Context, queueID uint, params pagination.Params) (pagination.Response[ReportSubmission], error) {
+func (s *QueueService) ListReports(ctx context.Context, queueID uint, params pnlpagination.Params) (pnlpagination.Response[ReportSubmission], error) {
 	params.Defaults()
 	return s.repo.ListReports(ctx, queueID, params)
 }
 
-func (s *QueueService) ListCaseReports(ctx context.Context, caseID uint, params pagination.Params) (pagination.Response[ReportSubmission], error) {
+func (s *QueueService) ListCaseReports(ctx context.Context, caseID uint, params pnlpagination.Params) (pnlpagination.Response[ReportSubmission], error) {
 	params.Defaults()
 	return s.repo.ListCaseReports(ctx, caseID, params)
 }
 
-func (s *QueueService) ListVerdictTemplates(ctx context.Context, params pagination.Params) (pagination.Response[VerdictTemplate], error) {
+func (s *QueueService) ListVerdictTemplates(ctx context.Context, params pnlpagination.Params) (pnlpagination.Response[VerdictTemplate], error) {
 	params.Defaults()
 	return s.repo.ListVerdictTemplates(ctx, params)
 }
@@ -212,13 +212,13 @@ func (s *QueueService) ListVerdictTemplates(ctx context.Context, params paginati
 func (s *QueueService) CreateVerdictTemplate(ctx context.Context, title, text string, createdBy uint) (*VerdictTemplate, error) {
 	title, text = strings.TrimSpace(title), strings.TrimSpace(text)
 	if title == "" || utf8.RuneCountInString(title) > 120 {
-		return nil, apperror.NewFieldValidationError("title", "must contain 1 to 120 characters", "value_error", nil)
+		return nil, pnlapperror.NewFieldValidationError("title", "must contain 1 to 120 characters", "value_error", nil)
 	}
 	if text == "" || utf8.RuneCountInString(text) > 2000 {
-		return nil, apperror.NewFieldValidationError("text", "must contain 1 to 2000 characters", "value_error", nil)
+		return nil, pnlapperror.NewFieldValidationError("text", "must contain 1 to 2000 characters", "value_error", nil)
 	}
 	if createdBy == 0 {
-		return nil, apperror.NewRequiredError("createdBy")
+		return nil, pnlapperror.NewRequiredError("createdBy")
 	}
 	item := &VerdictTemplate{Title: title, Text: text, CreatedBy: createdBy}
 	if err := s.repo.CreateVerdictTemplate(ctx, item); err != nil {
@@ -227,16 +227,16 @@ func (s *QueueService) CreateVerdictTemplate(ctx context.Context, title, text st
 	return item, nil
 }
 
-func (s *QueueService) ListQueue(ctx context.Context, params GetCasesParams) (pagination.Response[QueueItem], error) {
+func (s *QueueService) ListQueue(ctx context.Context, params GetCasesParams) (pnlpagination.Response[QueueItem], error) {
 	if params.EntityType != nil && *params.EntityType != EntityMark && *params.EntityType != EntityComment {
-		return pagination.Response[QueueItem]{}, ErrCaseEntityUnsupported(*params.EntityType)
+		return pnlpagination.Response[QueueItem]{}, ErrCaseEntityUnsupported(*params.EntityType)
 	}
 	params.Pagination.Defaults()
 	items, total, err := s.repo.ListQueue(ctx, Filter{Pagination: params.Pagination, EntityType: params.EntityType})
 	if err != nil {
-		return pagination.Response[QueueItem]{}, err
+		return pnlpagination.Response[QueueItem]{}, err
 	}
-	return pagination.NewResponse(items, params.Pagination, total), nil
+	return pnlpagination.NewResponse(items, params.Pagination, total), nil
 }
 
 func (s *QueueService) Take(ctx context.Context, id, moderatorID uint) (*Model, error) {

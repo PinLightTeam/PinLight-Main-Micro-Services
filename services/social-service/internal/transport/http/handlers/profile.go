@@ -6,13 +6,13 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	helper "github.com/RealTimeMap/RealTimeMap-backend/pkg/helpers/context"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	errorhandler "github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/error"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http/middleware"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/validation"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
+	pnlerrorhandler "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlauth "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
+	pnlcheckers "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/checkers"
+	pnlhelper "github.com/PinLightTeam/pnl-pkg/transport/http/requestctx"
+
 	profileservice "github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/service/profile"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/service/subscription"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/transport/http/dto"
@@ -44,25 +44,25 @@ func RegisterProfileHandler(g *gin.RouterGroup, deps ProfileDeps) {
 
 	profileGroup := g.Group("")
 	{
-		profileGroup.GET("/me", auth.AuthRequired(), handler.GetMyProfile)
-		profileGroup.PATCH("/me", auth.AuthRequired(), handler.UpdateMyProfile)
+		profileGroup.GET("/me", pnlauth.AuthRequired(), handler.GetMyProfile)
+		profileGroup.PATCH("/me", pnlauth.AuthRequired(), handler.UpdateMyProfile)
 		profileGroup.GET("/search", handler.SearchProfile)
-		profileGroup.GET("/settings", auth.AuthRequired(), handler.GetSettings)
-		profileGroup.PATCH("/settings", auth.AuthRequired(), handler.UpdateSettings)
-		profileGroup.GET("/:profileID", auth.AuthOptional(), middleware.Exist(handler.service.Exist, handler.logger, "profileID"), handler.GetDetailProfile)
+		profileGroup.GET("/settings", pnlauth.AuthRequired(), handler.GetSettings)
+		profileGroup.PATCH("/settings", pnlauth.AuthRequired(), handler.UpdateSettings)
+		profileGroup.GET("/:profileID", pnlauth.AuthOptional(), pnlcheckers.Exist(handler.service.Exist, handler.logger, "profileID"), handler.GetDetailProfile)
 	}
 }
 
 func (h *ProfileHandler) GetMyProfile(c *gin.Context) {
-	userInfo, err := helper.GetUserInfo(c)
+	userInfo, err := pnlhelper.GetUserInfo(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	uProfile, progress, err := h.service.GetProfileWithProgress(c.Request.Context(), uint(userInfo.UserID))
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, dto.NewPersonalProfileResponseWithGamification(uProfile, progress))
@@ -71,13 +71,13 @@ func (h *ProfileHandler) GetMyProfile(c *gin.Context) {
 func (h *ProfileHandler) SearchProfile(c *gin.Context) {
 	var req dto.SearchProfileRequest
 	if err := c.ShouldBindQuery(&req); err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	input := &profileservice.SearchProfilesInput{
 		Username: req.Query,
-		Pagination: pagination.Params{
+		Pagination: pnlpagination.Params{
 			Page:     req.Page,
 			PageSize: req.PageSize,
 		},
@@ -85,24 +85,24 @@ func (h *ProfileHandler) SearchProfile(c *gin.Context) {
 
 	profiles, total, err := h.service.SearchProfiles(c.Request.Context(), input)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	items := dto.NewSearchProfileItems(profiles)
-	c.JSON(http.StatusOK, pagination.NewResponse(items, input.Pagination, total))
+	c.JSON(http.StatusOK, pnlpagination.NewResponse(items, input.Pagination, total))
 }
 
 func (h *ProfileHandler) GetDetailProfile(c *gin.Context) {
 	pID, err := strconv.Atoi(c.Param("profileID"))
 	if err != nil {
-		err = apperror.NewFieldValidationError("id", "id must be a number", "value_error", c.Param("id"))
-		errorhandler.HandleError(c, err, h.logger)
+		err = pnlapperror.NewFieldValidationError("id", "id must be a number", "value_error", c.Param("id"))
+		pnlerrorhandler.HandleError(c, err, h.logger)
 	}
 
 	profile, progress, err := h.service.GetProfileWithProgress(c.Request.Context(), uint(pID))
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -111,7 +111,7 @@ func (h *ProfileHandler) GetDetailProfile(c *gin.Context) {
 	// Признак подписки имеет смысл только для чужого профиля, открытого
 	// авторизованным пользователем: анониму подписываться нечем, а на себя
 	// подписка запрещена. В остальных случаях поле не отдаётся вовсе.
-	if viewerID, err := helper.GetUserID(c); err == nil && uint(viewerID) != uint(pID) {
+	if viewerID, err := pnlhelper.GetUserID(c); err == nil && uint(viewerID) != uint(pID) {
 		subscribed, err := h.subscriptionService.IsSubscribed(c.Request.Context(), uint(viewerID), uint(pID))
 		if err != nil {
 			// Профиль важнее флага: при сбое отдаём профиль без isSubscribed.
@@ -126,34 +126,34 @@ func (h *ProfileHandler) GetDetailProfile(c *gin.Context) {
 }
 
 func (h *ProfileHandler) UpdateMyProfile(c *gin.Context) {
-	userData, err := helper.GetUserInfo(c)
+	userData, err := pnlhelper.GetUserInfo(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	var req dto.ProfileUpdateRequest
 	if err := c.ShouldBind(&req); err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	var avatar *profileservice.AvatarUpload
 	fileHeader, err := c.FormFile("avatar")
 	if err != nil && !errors.Is(err, http.ErrMissingFile) {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	if fileHeader != nil {
 		f, err := fileHeader.Open()
 		if err != nil {
-			errorhandler.HandleError(c, err, h.logger)
+			pnlerrorhandler.HandleError(c, err, h.logger)
 			return
 		}
 		data, err := io.ReadAll(f)
 		f.Close()
 		if err != nil {
-			errorhandler.HandleError(c, err, h.logger)
+			pnlerrorhandler.HandleError(c, err, h.logger)
 			return
 		}
 		avatar = &profileservice.AvatarUpload{
@@ -169,7 +169,7 @@ func (h *ProfileHandler) UpdateMyProfile(c *gin.Context) {
 		Avatar:   avatar,
 	})
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -177,28 +177,28 @@ func (h *ProfileHandler) UpdateMyProfile(c *gin.Context) {
 }
 
 func (h *ProfileHandler) GetSettings(c *gin.Context) {
-	userData, err := helper.GetUserInfo(c)
+	userData, err := pnlhelper.GetUserInfo(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	prof, err := h.service.GetProfileSettings(c.Request.Context(), uint(userData.UserID))
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, dto.NewProfileSettingsResponse(prof))
 }
 
 func (h *ProfileHandler) UpdateSettings(c *gin.Context) {
-	userData, err := helper.GetUserInfo(c)
+	userData, err := pnlhelper.GetUserInfo(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	var req dto.UpdateProfileSettingsRequest
 	if err := c.ShouldBind(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlapperror.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -207,7 +207,7 @@ func (h *ProfileHandler) UpdateSettings(c *gin.Context) {
 		PrivateProfile: req.PrivateProfile,
 	})
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, dto.NewProfileSettingsResponse(prof))

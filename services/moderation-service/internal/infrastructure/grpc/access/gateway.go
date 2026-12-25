@@ -5,13 +5,13 @@ import (
 	"context"
 	"errors"
 
-	userclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/user"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/rbac"
+	pnluserclient "github.com/PinLightTeam/pnl-pkg/grpcclients/user"
+	pnlrbac "github.com/PinLightTeam/pnl-pkg/rbac"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/moderation-service/internal/domain/cases"
 )
 
 type UserAPI interface {
-	GetUserAccess(ctx context.Context, id int64) (*userclient.Access, error)
+	GetUserAccess(ctx context.Context, id int64) (*pnluserclient.Access, error)
 }
 
 // Gateway реализует cases.AccessGateway поверх UserService auth-бэкенда.
@@ -27,10 +27,10 @@ func (g *Gateway) IsModerator(ctx context.Context, userID uint) (bool, error) {
 	access, err := g.users.GetUserAccess(ctx, int64(userID))
 	switch {
 	case err == nil:
-		return rbac.IsModeratorOrHigher(access.Roles, access.IsSuperuser), nil
-	case errors.Is(err, userclient.ErrNotFound):
+		return pnlrbac.IsModeratorOrHigher(access.Roles, access.IsSuperuser), nil
+	case errors.Is(err, pnluserclient.ErrNotFound):
 		return false, nil
-	case errors.Is(err, userclient.ErrUnavailable):
+	case errors.Is(err, pnluserclient.ErrUnavailable):
 		return false, cases.ErrAccessUnavailable(err)
 	default:
 		return false, err
@@ -45,15 +45,15 @@ func (g *Gateway) CanReassign(ctx context.Context, actorID, currentID uint) (boo
 	}
 	actor, err := g.users.GetUserAccess(ctx, int64(actorID))
 	if err != nil {
-		if errors.Is(err, userclient.ErrNotFound) {
+		if errors.Is(err, pnluserclient.ErrNotFound) {
 			return false, nil
 		}
-		if errors.Is(err, userclient.ErrUnavailable) {
+		if errors.Is(err, pnluserclient.ErrUnavailable) {
 			return false, cases.ErrAccessUnavailable(err)
 		}
 		return false, err
 	}
-	if !rbac.IsModeratorOrHigher(actor.Roles, actor.IsSuperuser) {
+	if !pnlrbac.IsModeratorOrHigher(actor.Roles, actor.IsSuperuser) {
 		return false, nil
 	}
 	hasPermission := actor.IsSuperuser
@@ -68,12 +68,12 @@ func (g *Gateway) CanReassign(ctx context.Context, actorID, currentID uint) (boo
 	}
 	current, err := g.users.GetUserAccess(ctx, int64(currentID))
 	if err != nil {
-		if errors.Is(err, userclient.ErrUnavailable) {
+		if errors.Is(err, pnluserclient.ErrUnavailable) {
 			return false, cases.ErrAccessUnavailable(err)
 		}
 		// If the current moderator no longer exists, their rank cannot be
 		// compared safely; do not silently allow reassignment.
-		if errors.Is(err, userclient.ErrNotFound) {
+		if errors.Is(err, pnluserclient.ErrNotFound) {
 			return false, nil
 		}
 		return false, err

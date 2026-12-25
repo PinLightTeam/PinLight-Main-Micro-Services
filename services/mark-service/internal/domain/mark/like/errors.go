@@ -1,9 +1,9 @@
 package like
 
-import "github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+import pnlerror "github.com/PinLightTeam/pnl-pkg/errors"
 
 var (
 	AlreadyReacted = func(userID uint) error {
-		return apperror.NewConflictError("like", "user already like this object", userID)
+		return pnlerror.NewConflictError("like", "user already like this object", userID)
 	}
 )

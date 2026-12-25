@@ -6,7 +6,7 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/post"
 )
 
@@ -70,7 +70,7 @@ func (h *RetryDeliveryHandler) Handle(ctx context.Context, params post.Versioned
 			return err
 		}
 		result = p
-		return h.events.Enqueue(ctx, events.PostUpdated, p)
+		return h.events.Enqueue(ctx, pnlevents.PostUpdated, p)
 	})
 	if err != nil {
 		return nil, err

@@ -7,8 +7,8 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/producer"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
+	pnlproducer "github.com/PinLightTeam/pnl-pkg/transport/kafka/producer"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/app/use_cases/chat"
 )
 
@@ -24,12 +24,12 @@ const previewLimit = 160
 // Дублирует realtime-доставку через Socket.IO, а не заменяет её: сокет
 // обслуживает открытое приложение, Kafka — push тем, у кого оно закрыто.
 type ChatPublisher struct {
-	producer *producer.Producer
+	producer *pnlproducer.Producer
 	topic    string
 	logger   *zap.Logger
 }
 
-func NewChatPublisher(p *producer.Producer, topic string, logger *zap.Logger) chat.KafkaPublisher {
+func NewChatPublisher(p *pnlproducer.Producer, topic string, logger *zap.Logger) chat.KafkaPublisher {
 	return &ChatPublisher{producer: p, topic: topic, logger: logger}
 }
 
@@ -46,7 +46,7 @@ func (p *ChatPublisher) PublishMessageCreated(ctx context.Context, in chat.Messa
 		return nil
 	}
 
-	payload := events.ChatMessagePayload{
+	payload := pnlevents.ChatMessagePayload{
 		MessageID:    in.MessageID,
 		ChatID:       in.ChatID,
 		SenderID:     in.SenderID,
@@ -58,16 +58,16 @@ func (p *ChatPublisher) PublishMessageCreated(ctx context.Context, in chat.Messa
 	}
 
 	senderID := strconv.FormatUint(uint64(in.SenderID), 10)
-	meta := producer.EventMeta{
-		EventType: events.ChatMessageCreated,
+	meta := pnlproducer.EventMeta{
+		EventType: pnlevents.ChatMessageCreated,
 		UserID:    senderID,
 		SourceID:  strconv.FormatUint(uint64(in.ChatID), 10),
 		Timestamp: time.Now().Format(time.RFC3339),
 	}
 
-	if err := p.producer.PublishWithMeta(ctx, meta, events.NewChatMessageCreated(payload)); err != nil {
+	if err := p.producer.PublishWithMeta(ctx, meta, pnlevents.NewChatMessageCreated(payload)); err != nil {
 		p.logger.Error("failed to publish chat message event",
-			zap.String("event_type", events.ChatMessageCreated),
+			zap.String("event_type", pnlevents.ChatMessageCreated),
 			zap.Uint("chat_id", in.ChatID),
 			zap.Uint("message_id", in.MessageID),
 			zap.Error(err),
@@ -76,7 +76,7 @@ func (p *ChatPublisher) PublishMessageCreated(ctx context.Context, in chat.Messa
 	}
 
 	p.logger.Debug("published chat message event",
-		zap.String("event_type", events.ChatMessageCreated),
+		zap.String("event_type", pnlevents.ChatMessageCreated),
 		zap.String("topic", p.topic),
 		zap.Uint("chat_id", in.ChatID),
 		zap.Int("recipients", len(recipients)),

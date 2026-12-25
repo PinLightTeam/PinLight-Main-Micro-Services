@@ -3,7 +3,7 @@ package bug
 import (
 	"context"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/feedback-service/internal/domain/bug"
 	"go.uber.org/zap"
 )
@@ -26,7 +26,7 @@ func NewListBugHandler(srv ListGetter, logger *zap.Logger) *ListBugHandler {
 }
 
 type ListBugCommand struct {
-	Pagination pagination.Params
+	Pagination pnlpagination.Params
 	Tag        *string
 	Status     *string
 

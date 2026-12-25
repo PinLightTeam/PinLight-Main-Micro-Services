@@ -1,17 +1,17 @@
 package comment
 
-import "github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+import pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
 
 var (
 	ErrNotFound = func(id uint) error {
-		return apperror.NewNotFoundErrorByID("comment", id)
+		return pnlapperror.NewNotFoundErrorByID("comment", id)
 	}
 	// ErrConflict — комментарий уже снят либо восстанавливать нечего:
 	// исходный текст не сохранён. Состояние, а не плохой запрос.
 	ErrConflict = func(id uint, detail string) error {
-		return apperror.NewConflictError("commentId", detail, id)
+		return pnlapperror.NewConflictError("commentId", detail, id)
 	}
 	ErrCommentUnavailable = func(cause error) error {
-		return apperror.NewServiceUnavailableError("comment-service", cause)
+		return pnlapperror.NewServiceUnavailableError("comment-service", cause)
 	}
 )

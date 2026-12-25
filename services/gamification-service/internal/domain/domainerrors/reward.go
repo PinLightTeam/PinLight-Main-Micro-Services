@@ -1,9 +1,9 @@
 package domainerrors
 
-import "github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+import pnlerror "github.com/PinLightTeam/pnl-pkg/errors"
 
 var (
 	XPRewardNotFoundError = func(id uint) error {
-		return apperror.NewNotFoundErrorByID("xp_reward", id)
+		return pnlerror.NewNotFoundErrorByID("xp_reward", id)
 	}
 )

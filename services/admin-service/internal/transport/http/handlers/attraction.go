@@ -7,10 +7,10 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http/middleware"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/validation"
+	pnlvalidation "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
+	pnlhttperror "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlauth "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
 	attractioncases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/attraction"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/attraction"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/permission"
@@ -37,11 +37,11 @@ func NewAttractionHandler(g *gin.RouterGroup, deps AttractionHandlerDeps) {
 
 	r := g.Group("/attractions")
 	{
-		r.GET("", auth.RequirePermission(permission.AttractionRead), h.List)
-		r.GET("/:id", auth.RequirePermission(permission.AttractionRead), h.Get)
-		r.POST("", auth.RequirePermission(permission.AttractionManage), h.Create)
-		r.PATCH("/:id", auth.RequirePermission(permission.AttractionManage), h.Update)
-		r.DELETE("/:id", auth.RequirePermission(permission.AttractionManage), h.Delete)
+		r.GET("", pnlauth.RequirePermission(permission.AttractionRead), h.List)
+		r.GET("/:id", pnlauth.RequirePermission(permission.AttractionRead), h.Get)
+		r.POST("", pnlauth.RequirePermission(permission.AttractionManage), h.Create)
+		r.PATCH("/:id", pnlauth.RequirePermission(permission.AttractionManage), h.Update)
+		r.DELETE("/:id", pnlauth.RequirePermission(permission.AttractionManage), h.Delete)
 	}
 }
 
@@ -119,7 +119,7 @@ type updateAttractionBody struct {
 func (h *AttractionHandler) List(c *gin.Context) {
 	var query listAttractionsQuery
 	if err := c.ShouldBindQuery(&query); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -134,27 +134,27 @@ func (h *AttractionHandler) List(c *gin.Context) {
 		SortDesc: query.SortDesc,
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 
 	// Страница берётся из ответа mark-service, а не из запроса: там
 	// значения приведены к допустимым границам, и панель должна видеть
 	// те же, по которым реально сделана выборка.
-	params := pagination.Params{Page: page.Page, PageSize: page.PageSize}
-	c.JSON(http.StatusOK, pagination.NewResponse(mapAttractions(page.Items), params, page.Total))
+	params := pnlpagination.Params{Page: page.Page, PageSize: page.PageSize}
+	c.JSON(http.StatusOK, pnlpagination.NewResponse(mapAttractions(page.Items), params, page.Total))
 }
 
 func (h *AttractionHandler) Get(c *gin.Context) {
 	var uri attractionURI
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
 	item, err := h.useCase.Get.Handle(c.Request.Context(), uri.ID)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, mapAttractionDetail(item))
@@ -163,11 +163,11 @@ func (h *AttractionHandler) Get(c *gin.Context) {
 func (h *AttractionHandler) Create(c *gin.Context) {
 	var body createAttractionBody
 	if err := c.ShouldBindJSON(&body); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 	if err := validateSlides(body.Slides); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -182,7 +182,7 @@ func (h *AttractionHandler) Create(c *gin.Context) {
 		Slides:    toDomainSlides(body.Slides),
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusCreated, mapAttractionDetail(item))
@@ -191,18 +191,18 @@ func (h *AttractionHandler) Create(c *gin.Context) {
 func (h *AttractionHandler) Update(c *gin.Context) {
 	var uri attractionURI
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
 	var body updateAttractionBody
 	if err := c.ShouldBindJSON(&body); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 	if body.ReplaceSlides {
 		if err := validateSlides(body.Slides); err != nil {
-			validation.AbortWithBindingError(c, err)
+			pnlvalidation.AbortWithBindingError(c, err)
 			return
 		}
 	}
@@ -221,7 +221,7 @@ func (h *AttractionHandler) Update(c *gin.Context) {
 		Slides:        toDomainSlides(body.Slides),
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, mapAttractionDetail(item))
@@ -230,12 +230,12 @@ func (h *AttractionHandler) Update(c *gin.Context) {
 func (h *AttractionHandler) Delete(c *gin.Context) {
 	var uri attractionURI
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
 	if err := h.useCase.Delete.Handle(c.Request.Context(), uri.ID); err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	// 204: тело здесь ничего не добавит, удалять уже нечего.

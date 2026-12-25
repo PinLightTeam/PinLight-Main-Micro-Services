@@ -3,10 +3,10 @@ package attraction
 import (
 	"context"
 
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
 	srv "github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/attraction"
 )
 
@@ -22,7 +22,7 @@ type UpdateAttractionCommand struct {
 	City     *string
 	Category *string
 	Status   *string
-	Geom     *types.Point
+	Geom     *pnltypes.Point
 	Slides   *[]CreateSlideCommand
 }
 

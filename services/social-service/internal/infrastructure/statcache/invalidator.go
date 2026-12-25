@@ -11,7 +11,7 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http/middleware/cache"
+	pnlcache "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/cache"
 )
 
 // endpoint — закешированный ответ статистики: последний сегмент пути и
@@ -30,11 +30,11 @@ var dependentEndpoints = []endpoint{
 
 // Invalidator сбрасывает кеш статистики конкретных профилей.
 type Invalidator struct {
-	cache  cache.Cache
+	cache  pnlcache.Cache
 	logger *zap.Logger
 }
 
-func New(c cache.Cache, logger *zap.Logger) *Invalidator {
+func New(c pnlcache.Cache, logger *zap.Logger) *Invalidator {
 	return &Invalidator{cache: c, logger: logger}
 }
 
@@ -42,7 +42,7 @@ func New(c cache.Cache, logger *zap.Logger) *Invalidator {
 func (i *Invalidator) InvalidateProfiles(ctx context.Context, profileIDs ...uint) {
 	for _, id := range profileIDs {
 		for _, e := range dependentEndpoints {
-			key := cache.KeyForPath(e.prefix,
+			key := pnlcache.KeyForPath(e.prefix,
 				fmt.Sprintf("/api/v2/profile/%d/statistics/%s", id, e.path))
 
 			if err := i.cache.Delete(ctx, key); err != nil {

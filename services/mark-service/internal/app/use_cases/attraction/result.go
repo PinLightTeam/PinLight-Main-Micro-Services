@@ -3,9 +3,9 @@ package attraction
 import (
 	"time"
 
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"github.com/google/uuid"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
 	srv "github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/attraction"
 )
 
@@ -30,7 +30,7 @@ type AttractionResult struct {
 	City      string
 	Category  string
 	Status    string
-	Geom      types.Point
+	Geom      pnltypes.Point
 	Slides    []SlideResult
 	CreatedAt time.Time
 	UpdatedAt time.Time
@@ -42,7 +42,7 @@ type AttractionShortResult struct {
 	Slug     string
 	Name     string
 	Category string
-	Geom     types.Point
+	Geom     pnltypes.Point
 }
 
 func toAttractionShortResult(obj srv.Model) AttractionShortResult {

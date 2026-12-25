@@ -3,11 +3,11 @@ package mark
 import (
 	"time"
 
+	pnls3 "github.com/PinLightTeam/pnl-pkg/media/s3"
+	pnlimagevalidator "github.com/PinLightTeam/pnl-pkg/media/validator"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/mediavalidator"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/storage"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark/category"
 )
 
@@ -22,9 +22,9 @@ type CreateMarkParams struct {
 	CategoryId     uint
 	StartAt        time.Time
 	EndAt          *time.Time
-	Geom           types.Point
+	Geom           pnltypes.Point
 	Geohash        string
-	Photos         []mediavalidator.PhotoInput // Чистые данные: []byte + filename
+	Photos         []pnlimagevalidator.PhotoInput // Чистые данные: []byte + filename
 }
 
 type UpdateMarkParams struct {
@@ -33,20 +33,20 @@ type UpdateMarkParams struct {
 	EndAt          *time.Time
 
 	PhotosToDelete []string
-	Photos         []mediavalidator.PhotoInput
+	Photos         []pnlimagevalidator.PhotoInput
 }
 
 type Service struct {
 	markRepo     Repository
 	categoryRepo category.Repository
 
-	store  storage.Storage
+	store  pnls3.Storage
 	logger *zap.Logger
 }
 
 func NewService(
 	markRepo Repository, categoryRepo category.Repository,
-	store storage.Storage, logger *zap.Logger,
+	store pnls3.Storage, logger *zap.Logger,
 ) *Service {
 	return &Service{
 		markRepo:     markRepo,

@@ -23,10 +23,10 @@ import (
 	segmentio "github.com/segmentio/kafka-go"
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	pkgkafka "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/consumer"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlpkgkafka "github.com/PinLightTeam/pnl-pkg/transport/kafka"
+	pnlconsumer "github.com/PinLightTeam/pnl-pkg/transport/kafka/consumer"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/notification-service/internal/app/use_cases/notify"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/notification-service/internal/app/use_cases/push"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/notification-service/internal/domain/collapse"
@@ -70,12 +70,12 @@ func (h *Handler) WithModeration(notifier ModerationNotifier) *Handler {
 }
 
 func (h *Handler) handleModerationRejected(ctx context.Context, raw json.RawMessage, log *zap.Logger) error {
-	p, err := events.ParseModerationRejected(raw)
+	p, err := pnlevents.ParseModerationRejected(raw)
 	if err != nil {
-		return consumer.Skip(err)
+		return pnlconsumer.Skip(err)
 	}
 	if h.moderation == nil {
-		return consumer.Retryable(errors.New("moderation notifier is not configured"))
+		return pnlconsumer.Retryable(errors.New("moderation notifier is not configured"))
 	}
 	title := "Ваша метка не прошла модерацию"
 	if p.EntityType == "comment" {
@@ -83,7 +83,7 @@ func (h *Handler) handleModerationRejected(ctx context.Context, raw json.RawMess
 	}
 	// shortcut: Kafka replay may repeat this push; add per-device receipts when deduplication is required.
 	result, err := h.moderation.Handle(ctx, p.AuthorID, push.Push{Title: title, Body: preview(p.Verdict, 900), Data: map[string]string{
-		"type": events.ModerationRejected, "caseId": fmt.Sprint(p.CaseID), "entityType": p.EntityType, "entityId": fmt.Sprint(p.EntityID),
+		"type": pnlevents.ModerationRejected, "caseId": fmt.Sprint(p.CaseID), "entityType": p.EntityType, "entityId": fmt.Sprint(p.EntityID),
 	}})
 	if err == nil && result.Failed > 0 {
 		err = fmt.Errorf("%d moderation push deliveries failed", result.Failed)
@@ -93,21 +93,21 @@ func (h *Handler) handleModerationRejected(ctx context.Context, raw json.RawMess
 
 // HandleMessage разбирает сообщение и направляет его обработчику по типу.
 func (h *Handler) HandleMessage(ctx context.Context, msg segmentio.Message) error {
-	var raw events.RawEvent
+	var raw pnlevents.RawEvent
 	if err := json.Unmarshal(msg.Value, &raw); err != nil {
 		// Нечитаемое тело — не повод перечитывать сообщение: повтор разберёт
 		// его ровно так же. Коммитим и идём дальше.
-		return consumer.Skip(fmt.Errorf("unmarshal event: %w", err))
+		return pnlconsumer.Skip(fmt.Errorf("unmarshal event: %w", err))
 	}
 
 	// Тип берётся из тела, с откатом на headers: заголовки может потерять
 	// промежуточный компонент (mirror-maker, прокси), тело — нет.
 	eventType := raw.Type
 	if eventType == "" {
-		eventType = pkgkafka.ExtractMeta(msg).EventType
+		eventType = pnlpkgkafka.ExtractMeta(msg).EventType
 	}
 	if eventType == "" {
-		return consumer.Skip(errors.New("event type is missing in both body and headers"))
+		return pnlconsumer.Skip(errors.New("event type is missing in both body and headers"))
 	}
 
 	log := h.logger.With(
@@ -116,15 +116,15 @@ func (h *Handler) HandleMessage(ctx context.Context, msg segmentio.Message) erro
 	)
 
 	switch eventType {
-	case events.ModerationRejected:
+	case pnlevents.ModerationRejected:
 		return h.handleModerationRejected(ctx, raw.Payload, log)
-	case events.UserDeleted:
+	case pnlevents.UserDeleted:
 		return h.handleUserDeleted(ctx, msg, log)
-	case events.ChatMessageCreated:
+	case pnlevents.ChatMessageCreated:
 		return h.handleChatMessage(ctx, raw.Payload, log)
-	case events.CommentCreated:
+	case pnlevents.CommentCreated:
 		return h.handleComment(ctx, raw.Payload, log)
-	case events.SubscriptionCreated:
+	case pnlevents.SubscriptionCreated:
 		return h.handleSubscription(ctx, raw.Payload, log)
 	default:
 		// Топики общие: в них едут события, за которые уведомления не
@@ -136,15 +136,15 @@ func (h *Handler) HandleMessage(ctx context.Context, msg segmentio.Message) erro
 
 // handleUserDeleted удаляет push-токены удалённого аккаунта.
 func (h *Handler) handleUserDeleted(ctx context.Context, msg segmentio.Message, log *zap.Logger) error {
-	deleted, _, err := events.ParseUserDeleted(msg.Value)
+	deleted, _, err := pnlevents.ParseUserDeleted(msg.Value)
 	if err != nil {
-		return consumer.Skip(err)
+		return pnlconsumer.Skip(err)
 	}
 
 	if err := h.eraser.DeleteUser(ctx, deleted.UserID); err != nil {
 		log.Error("failed to delete device tokens, will retry",
 			zap.Uint("user_id", deleted.UserID), zap.Error(err))
-		return consumer.Retryable(err)
+		return pnlconsumer.Retryable(err)
 	}
 	return nil
 }
@@ -154,9 +154,9 @@ func (h *Handler) handleUserDeleted(ctx context.Context, msg segmentio.Message, 
 // Схлопывание идёт по чату: серия сообщений в одном чате — одна серия, а
 // параллельная переписка в другом чате свой пуш получает независимо.
 func (h *Handler) handleChatMessage(ctx context.Context, raw json.RawMessage, log *zap.Logger) error {
-	var payload events.ChatMessagePayload
+	var payload pnlevents.ChatMessagePayload
 	if err := json.Unmarshal(raw, &payload); err != nil {
-		return consumer.Skip(fmt.Errorf("unmarshal chat message payload: %w", err))
+		return pnlconsumer.Skip(fmt.Errorf("unmarshal chat message payload: %w", err))
 	}
 
 	if payload.ChatID == 0 || len(payload.RecipientIDs) == 0 {
@@ -215,9 +215,9 @@ func (h *Handler) handleChatMessage(ctx context.Context, raw json.RawMessage, lo
 // кладёт ownerId в событие комментария и не поднимает gRPC-ручку «метка по
 // id» — спросить его не у кого. См. docs/PLAN.md.
 func (h *Handler) handleComment(ctx context.Context, raw json.RawMessage, log *zap.Logger) error {
-	var payload events.CommentPayload
+	var payload pnlevents.CommentPayload
 	if err := json.Unmarshal(raw, &payload); err != nil {
-		return consumer.Skip(fmt.Errorf("unmarshal comment payload: %w", err))
+		return pnlconsumer.Skip(fmt.Errorf("unmarshal comment payload: %w", err))
 	}
 
 	if payload.EntityType != entityMark {
@@ -267,9 +267,9 @@ func (h *Handler) handleComment(ctx context.Context, raw json.RawMessage, log *z
 
 // handleSubscription уведомляет о новом подписчике.
 func (h *Handler) handleSubscription(ctx context.Context, raw json.RawMessage, log *zap.Logger) error {
-	var payload events.SubscriptionPayload
+	var payload pnlevents.SubscriptionPayload
 	if err := json.Unmarshal(raw, &payload); err != nil {
-		return consumer.Skip(fmt.Errorf("unmarshal subscription payload: %w", err))
+		return pnlconsumer.Skip(fmt.Errorf("unmarshal subscription payload: %w", err))
 	}
 
 	if payload.TargetID == 0 || payload.TargetID == payload.SubscriberID {
@@ -297,7 +297,7 @@ func (h *Handler) handleSubscription(ctx context.Context, raw json.RawMessage, l
 	return h.resolve(errorsOf(err), log, "subscription")
 }
 
-// resolve превращает ошибки отправки в вердикт для consumer.
+// resolve превращает ошибки отправки в вердикт для pnlconsumer.
 //
 // Отсутствие токенов — не ошибка доставки: у пользователя просто нет
 // зарегистрированного устройства, и повтор сообщения ничего не изменит.
@@ -322,12 +322,12 @@ func (h *Handler) resolve(errs []error, log *zap.Logger, kind string) error {
 		zap.Int("failed", len(real)),
 		zap.Error(real[0]),
 	)
-	return consumer.Retryable(errors.Join(real...))
+	return pnlconsumer.Retryable(errors.Join(real...))
 }
 
 // isNoTokens отличает «у пользователя нет устройств» от сбоя доставки.
 func isNoTokens(err error) bool {
-	var notFound *apperror.NotFoundError
+	var notFound *pnlapperror.NotFoundError
 	return errors.As(err, &notFound)
 }
 

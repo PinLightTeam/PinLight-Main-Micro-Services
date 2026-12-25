@@ -6,10 +6,10 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http/middleware"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/validation"
+	pnlvalidation "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
+	pnlhttperror "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlauth "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
 	markcases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/mark"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/mark"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/permission"
@@ -41,12 +41,12 @@ func NewMarkHandler(g *gin.RouterGroup, deps MarkHandlerDeps) {
 
 	r := g.Group("/marks")
 	{
-		r.GET("", auth.RequirePermission(permission.MarkRead), h.List)
-		r.GET("/:id", auth.RequirePermission(permission.MarkRead), h.Get)
-		r.PATCH("/:id", auth.RequirePermission(permission.MarkModerate), h.Update)
-		r.PATCH("/:id/content", auth.RequirePermission(permission.MarkManage), h.EditContent)
-		r.DELETE("/:id", auth.RequirePermission(permission.MarkModerate), h.Delete)
-		r.POST("/:id/restore", auth.RequirePermission(permission.MarkModerate), h.Restore)
+		r.GET("", pnlauth.RequirePermission(permission.MarkRead), h.List)
+		r.GET("/:id", pnlauth.RequirePermission(permission.MarkRead), h.Get)
+		r.PATCH("/:id", pnlauth.RequirePermission(permission.MarkModerate), h.Update)
+		r.PATCH("/:id/content", pnlauth.RequirePermission(permission.MarkManage), h.EditContent)
+		r.DELETE("/:id", pnlauth.RequirePermission(permission.MarkModerate), h.Delete)
+		r.POST("/:id/restore", pnlauth.RequirePermission(permission.MarkModerate), h.Restore)
 	}
 }
 
@@ -73,16 +73,16 @@ func (h *MarkHandler) EditContent(c *gin.Context) {
 		AdditionalInfo *string `json:"additionalInfo" binding:"required,max=5000"`
 	}
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 	item, err := h.useCase.Edit.Handle(c.Request.Context(), uri.ID, req.MarkName, *req.AdditionalInfo)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, mapMark(item))
@@ -112,7 +112,7 @@ type listMarksQuery struct {
 func (h *MarkHandler) List(c *gin.Context) {
 	var query listMarksQuery
 	if err := c.ShouldBindQuery(&query); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -130,27 +130,27 @@ func (h *MarkHandler) List(c *gin.Context) {
 		SortDesc:       query.SortDesc,
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 
 	// Страница берётся из ответа mark-service, а не из запроса: там
 	// значения приведены к допустимым границам, и панель должна видеть
 	// те же, по которым реально сделана выборка.
-	params := pagination.Params{Page: page.Page, PageSize: page.PageSize}
-	c.JSON(http.StatusOK, pagination.NewResponse(mapMarks(page.Items), params, page.Total))
+	params := pnlpagination.Params{Page: page.Page, PageSize: page.PageSize}
+	c.JSON(http.StatusOK, pnlpagination.NewResponse(mapMarks(page.Items), params, page.Total))
 }
 
 func (h *MarkHandler) Get(c *gin.Context) {
 	var uri markURI
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
 	item, err := h.useCase.Get.Handle(c.Request.Context(), uri.ID)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, mapMark(item))
@@ -160,19 +160,19 @@ func (h *MarkHandler) Get(c *gin.Context) {
 func (h *MarkHandler) Update(c *gin.Context) {
 	var uri markURI
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
 	var req updateMarkRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
 	item, err := h.useCase.SetHidden.Handle(c.Request.Context(), uri.ID, *req.IsHidden)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, mapMark(item))
@@ -183,12 +183,12 @@ func (h *MarkHandler) Update(c *gin.Context) {
 func (h *MarkHandler) Delete(c *gin.Context) {
 	var uri markURI
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
 	if err := h.useCase.Delete.Handle(c.Request.Context(), uri.ID); err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.Status(http.StatusNoContent)
@@ -199,13 +199,13 @@ func (h *MarkHandler) Delete(c *gin.Context) {
 func (h *MarkHandler) Restore(c *gin.Context) {
 	var uri markURI
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
 	item, err := h.useCase.Restore.Handle(c.Request.Context(), uri.ID)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, mapMark(item))

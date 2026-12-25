@@ -9,10 +9,10 @@ import (
 	"github.com/segmentio/kafka-go"
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	pkgkafka "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/consumer"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlpkgkafka "github.com/PinLightTeam/pnl-pkg/transport/kafka"
+	pnlconsumer "github.com/PinLightTeam/pnl-pkg/transport/kafka/consumer"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/moderation-service/internal/domain/cases"
 )
 
@@ -35,17 +35,17 @@ func NewHandler(caseService CaseCreator, logger *zap.Logger) *Handler {
 }
 
 func (h *Handler) HandleMessage(ctx context.Context, msg kafka.Message) error {
-	var event events.RawEvent
+	var event pnlevents.RawEvent
 	if err := json.Unmarshal(msg.Value, &event); err != nil {
-		return consumer.Skip(fmt.Errorf("unmarshal moderation event: %w", err))
+		return pnlconsumer.Skip(fmt.Errorf("unmarshal moderation event: %w", err))
 	}
 
 	eventType := event.Type
 	if eventType == "" {
-		eventType = pkgkafka.ExtractMeta(msg).EventType
+		eventType = pnlpkgkafka.ExtractMeta(msg).EventType
 	}
 	if eventType == "" {
-		return consumer.Skip(errors.New("moderation event type is missing"))
+		return pnlconsumer.Skip(errors.New("moderation event type is missing"))
 	}
 
 	var (
@@ -55,26 +55,26 @@ func (h *Handler) HandleMessage(ctx context.Context, msg kafka.Message) error {
 		snapshot   json.RawMessage
 	)
 	switch eventType {
-	case events.CommentCreated:
-		var payload events.CommentPayload
+	case pnlevents.CommentCreated:
+		var payload pnlevents.CommentPayload
 		if err := json.Unmarshal(event.Payload, &payload); err != nil {
-			return consumer.Skip(fmt.Errorf("unmarshal comment-created payload: %w", err))
+			return pnlconsumer.Skip(fmt.Errorf("unmarshal comment-created payload: %w", err))
 		}
 		if payload.CommentID == 0 || payload.UserID == 0 || payload.Content == "" {
-			return consumer.Skip(errors.New("comment-created payload is missing required fields"))
+			return pnlconsumer.Skip(errors.New("comment-created payload is missing required fields"))
 		}
 		entityType = commentEntityType
 		entityID = payload.CommentID
 		authorID = payload.UserID
 		snapshot = event.Payload
 
-	case events.MarkCreated, "mark.created":
-		var payload events.MarkPayload
+	case pnlevents.MarkCreated, "mark.created":
+		var payload pnlevents.MarkPayload
 		if err := json.Unmarshal(event.Payload, &payload); err != nil {
-			return consumer.Skip(fmt.Errorf("unmarshal mark-created payload: %w", err))
+			return pnlconsumer.Skip(fmt.Errorf("unmarshal mark-created payload: %w", err))
 		}
 		if payload.MarkID <= 0 || payload.OwnerID <= 0 {
-			return consumer.Skip(errors.New("mark-created payload is missing required fields"))
+			return pnlconsumer.Skip(errors.New("mark-created payload is missing required fields"))
 		}
 		entityType = markEntityType
 		entityID = uint(payload.MarkID)
@@ -91,7 +91,7 @@ func (h *Handler) HandleMessage(ctx context.Context, msg kafka.Message) error {
 	}
 
 	if event.ID == "" {
-		return consumer.Skip(errors.New("moderation event ID is missing"))
+		return pnlconsumer.Skip(errors.New("moderation event ID is missing"))
 	}
 
 	_, err := h.cases.Enqueue(ctx, cases.CreateCaseParams{
@@ -102,16 +102,16 @@ func (h *Handler) HandleMessage(ctx context.Context, msg kafka.Message) error {
 		SourceEventID: event.ID,
 	})
 	if err != nil {
-		var domainErr apperror.DomainError
+		var domainErr pnlapperror.DomainError
 		if errors.As(err, &domainErr) && domainErr.HTTPStatus() < 500 {
-			return consumer.Skip(err)
+			return pnlconsumer.Skip(err)
 		}
 		h.logger.Error("failed to create moderation queue item; message will be retried",
 			zap.String("event_id", event.ID),
 			zap.String("event_type", eventType),
 			zap.Error(err),
 		)
-		return consumer.Retryable(err)
+		return pnlconsumer.Retryable(err)
 	}
 
 	h.logger.Info("moderation queue item created",

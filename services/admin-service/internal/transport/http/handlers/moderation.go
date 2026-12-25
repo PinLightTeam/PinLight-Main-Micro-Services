@@ -8,10 +8,10 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
-	ctxhelper "github.com/RealTimeMap/RealTimeMap-backend/pkg/helpers/context"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http/middleware"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/validation"
+	pnlvalidation "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlhttperror "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlauth "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
+	pnlctxhelper "github.com/PinLightTeam/pnl-pkg/transport/http/requestctx"
 	moderationcases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/moderation"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/moderation"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/permission"
@@ -35,34 +35,34 @@ func NewModerationHandler(g *gin.RouterGroup, deps ModerationHandlerDeps) {
 
 	r := g.Group("/moderation/cases")
 	{
-		r.GET("", auth.RequirePermission(permission.ModerationRead), h.List)
-		r.GET("/:id", auth.RequirePermission(permission.ModerationRead), h.Get)
-		r.POST("/:id/assign", auth.RequirePermission(permission.ModerationAssign), h.Assign)
-		r.POST("/:id/take", auth.RequirePermission(permission.ModerationTake), h.review("pending"))
-		r.POST("/:id/confirm", auth.RequirePermission(permission.ModerationReview), h.review("confirmed"))
-		r.POST("/:id/reject", auth.RequirePermission(permission.ModerationReview), h.review("rejected"))
+		r.GET("", pnlauth.RequirePermission(permission.ModerationRead), h.List)
+		r.GET("/:id", pnlauth.RequirePermission(permission.ModerationRead), h.Get)
+		r.POST("/:id/assign", pnlauth.RequirePermission(permission.ModerationAssign), h.Assign)
+		r.POST("/:id/take", pnlauth.RequirePermission(permission.ModerationTake), h.review("pending"))
+		r.POST("/:id/confirm", pnlauth.RequirePermission(permission.ModerationReview), h.review("confirmed"))
+		r.POST("/:id/reject", pnlauth.RequirePermission(permission.ModerationReview), h.review("rejected"))
 	}
-	g.GET("/moderation/queue", auth.RequirePermission(permission.ModerationRead), h.ListQueue)
-	g.POST("/moderation/queue/:id/take", auth.RequirePermission(permission.ModerationTake), h.TakeQueue)
-	g.GET("/moderation/queue/:id/reports", auth.RequirePermission(permission.ModerationRead), h.reports(false))
-	g.GET("/moderation/cases/:id/reports", auth.RequirePermission(permission.ModerationRead), h.reports(true))
-	g.GET("/moderation/report-reasons", auth.RequirePermission(permission.ModerationRead), h.ListReportReasons)
-	g.POST("/moderation/report-reasons", auth.RequirePermission(permission.ModerationReview), h.CreateReportReason)
-	g.GET("/moderation/verdict-templates", auth.RequirePermission(permission.ModerationRead), h.ListVerdictTemplates)
-	g.POST("/moderation/verdict-templates", auth.RequirePermission(permission.ModerationReview), h.CreateVerdictTemplate)
-	g.GET("/moderation/report-reasons/:id", auth.RequirePermission(permission.ModerationRead), h.GetReportReason)
-	g.PATCH("/moderation/report-reasons/:id", auth.RequirePermission(permission.ModerationReview), h.UpdateReportReason)
-	g.DELETE("/moderation/report-reasons/:id", auth.RequirePermission(permission.ModerationReview), h.DeleteReportReason)
-	g.GET("/moderation/verdict-templates/:id", auth.RequirePermission(permission.ModerationRead), h.GetVerdictTemplate)
-	g.PATCH("/moderation/verdict-templates/:id", auth.RequirePermission(permission.ModerationReview), h.UpdateVerdictTemplate)
-	g.DELETE("/moderation/verdict-templates/:id", auth.RequirePermission(permission.ModerationReview), h.DeleteVerdictTemplate)
-	g.GET("/moderation/candidates", auth.RequirePermission(permission.ModerationAssign), h.Candidates)
+	g.GET("/moderation/queue", pnlauth.RequirePermission(permission.ModerationRead), h.ListQueue)
+	g.POST("/moderation/queue/:id/take", pnlauth.RequirePermission(permission.ModerationTake), h.TakeQueue)
+	g.GET("/moderation/queue/:id/reports", pnlauth.RequirePermission(permission.ModerationRead), h.reports(false))
+	g.GET("/moderation/cases/:id/reports", pnlauth.RequirePermission(permission.ModerationRead), h.reports(true))
+	g.GET("/moderation/report-reasons", pnlauth.RequirePermission(permission.ModerationRead), h.ListReportReasons)
+	g.POST("/moderation/report-reasons", pnlauth.RequirePermission(permission.ModerationReview), h.CreateReportReason)
+	g.GET("/moderation/verdict-templates", pnlauth.RequirePermission(permission.ModerationRead), h.ListVerdictTemplates)
+	g.POST("/moderation/verdict-templates", pnlauth.RequirePermission(permission.ModerationReview), h.CreateVerdictTemplate)
+	g.GET("/moderation/report-reasons/:id", pnlauth.RequirePermission(permission.ModerationRead), h.GetReportReason)
+	g.PATCH("/moderation/report-reasons/:id", pnlauth.RequirePermission(permission.ModerationReview), h.UpdateReportReason)
+	g.DELETE("/moderation/report-reasons/:id", pnlauth.RequirePermission(permission.ModerationReview), h.DeleteReportReason)
+	g.GET("/moderation/verdict-templates/:id", pnlauth.RequirePermission(permission.ModerationRead), h.GetVerdictTemplate)
+	g.PATCH("/moderation/verdict-templates/:id", pnlauth.RequirePermission(permission.ModerationReview), h.UpdateVerdictTemplate)
+	g.DELETE("/moderation/verdict-templates/:id", pnlauth.RequirePermission(permission.ModerationReview), h.DeleteVerdictTemplate)
+	g.GET("/moderation/candidates", pnlauth.RequirePermission(permission.ModerationAssign), h.Candidates)
 }
 
 func (h *ModerationHandler) ListReportReasons(c *gin.Context) {
 	items, err := h.useCase.Queue.ReportReasons(c.Request.Context())
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"items": items})
@@ -73,12 +73,12 @@ func (h *ModerationHandler) CreateReportReason(c *gin.Context) {
 		Title string `json:"title" binding:"required,max=120"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 	item, err := h.useCase.Queue.CreateReportReason(c.Request.Context(), req.Title)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusCreated, item)
@@ -96,11 +96,11 @@ func (h *ModerationHandler) reports(forCase bool) gin.HandlerFunc {
 		}
 		var query moderationPageQuery
 		if err := c.ShouldBindUri(&uri); err != nil {
-			validation.AbortWithBindingError(c, err)
+			pnlvalidation.AbortWithBindingError(c, err)
 			return
 		}
 		if err := c.ShouldBindQuery(&query); err != nil {
-			validation.AbortWithBindingError(c, err)
+			pnlvalidation.AbortWithBindingError(c, err)
 			return
 		}
 		var queueID, caseID uint
@@ -111,7 +111,7 @@ func (h *ModerationHandler) reports(forCase bool) gin.HandlerFunc {
 		}
 		page, err := h.useCase.Queue.Reports(c.Request.Context(), queueID, caseID, query.Page, query.PageSize)
 		if err != nil {
-			middleware.HandleError(c, err, h.logger)
+			pnlhttperror.HandleError(c, err, h.logger)
 			return
 		}
 		c.JSON(http.StatusOK, page)
@@ -121,12 +121,12 @@ func (h *ModerationHandler) reports(forCase bool) gin.HandlerFunc {
 func (h *ModerationHandler) ListVerdictTemplates(c *gin.Context) {
 	var query moderationPageQuery
 	if err := c.ShouldBindQuery(&query); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 	page, err := h.useCase.Queue.Templates(c.Request.Context(), query.Page, query.PageSize)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, page)
@@ -138,21 +138,21 @@ func (h *ModerationHandler) CreateVerdictTemplate(c *gin.Context) {
 		Text  string `json:"text" binding:"required,max=2000"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
-	actor, err := ctxhelper.GetUserID(c)
+	actor, err := pnlctxhelper.GetUserID(c)
 	if err != nil || actor <= 0 {
 		if err == nil {
 			c.AbortWithStatus(http.StatusUnauthorized)
 		} else {
-			middleware.HandleError(c, err, h.logger)
+			pnlhttperror.HandleError(c, err, h.logger)
 		}
 		return
 	}
 	item, err := h.useCase.Queue.CreateTemplate(c.Request.Context(), req.Title, req.Text, uint(actor))
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusCreated, item)
@@ -165,12 +165,12 @@ func (h *ModerationHandler) ListQueue(c *gin.Context) {
 		EntityType string `form:"entityType" binding:"omitempty,oneof=mark comment"`
 	}
 	if err := c.ShouldBindQuery(&query); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 	page, err := h.useCase.Queue.List(c.Request.Context(), moderation.ListParams{Page: query.Page, PageSize: query.PageSize, EntityType: query.EntityType})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	items := make([]ModerationQueueItemResponse, 0, len(page.Items))
@@ -183,17 +183,17 @@ func (h *ModerationHandler) ListQueue(c *gin.Context) {
 func (h *ModerationHandler) TakeQueue(c *gin.Context) {
 	var uri moderationCaseURI
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
-	actor, err := ctxhelper.GetUserID(c)
+	actor, err := pnlctxhelper.GetUserID(c)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	item, err := h.useCase.Queue.Take(c.Request.Context(), uri.ID, uint(actor))
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, mapModerationCase(item))
@@ -205,7 +205,7 @@ func (h *ModerationHandler) Candidates(c *gin.Context) {
 		Search string `form:"search" binding:"omitempty,max=100"`
 	}
 	if err := c.ShouldBindQuery(&query); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 	if query.Page == 0 {
@@ -213,7 +213,7 @@ func (h *ModerationHandler) Candidates(c *gin.Context) {
 	}
 	page, err := h.useCase.Candidates.Handle(c.Request.Context(), query.Search, query.Page)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, page)
@@ -223,7 +223,7 @@ func (h *ModerationHandler) review(status string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var uri moderationCaseURI
 		if err := c.ShouldBindUri(&uri); err != nil {
-			validation.AbortWithBindingError(c, err)
+			pnlvalidation.AbortWithBindingError(c, err)
 			return
 		}
 		var req struct {
@@ -231,18 +231,18 @@ func (h *ModerationHandler) review(status string) gin.HandlerFunc {
 		}
 		if status != "pending" {
 			if err := c.ShouldBindJSON(&req); err != nil && !(status == "confirmed" && errors.Is(err, io.EOF)) {
-				validation.AbortWithBindingError(c, err)
+				pnlvalidation.AbortWithBindingError(c, err)
 				return
 			}
 		}
-		actor, err := ctxhelper.GetUserID(c)
+		actor, err := pnlctxhelper.GetUserID(c)
 		if err != nil {
-			middleware.HandleError(c, err, h.logger)
+			pnlhttperror.HandleError(c, err, h.logger)
 			return
 		}
 		item, err := h.useCase.Review.Handle(c.Request.Context(), uri.ID, uint(actor), status, req.Verdict)
 		if err != nil {
-			middleware.HandleError(c, err, h.logger)
+			pnlhttperror.HandleError(c, err, h.logger)
 			return
 		}
 		c.JSON(http.StatusOK, mapModerationCase(item))
@@ -265,7 +265,7 @@ type listModerationCasesQuery struct {
 func (h *ModerationHandler) List(c *gin.Context) {
 	var query listModerationCasesQuery
 	if err := c.ShouldBindQuery(&query); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -276,7 +276,7 @@ func (h *ModerationHandler) List(c *gin.Context) {
 		EntityType: query.EntityType,
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -291,13 +291,13 @@ func (h *ModerationHandler) List(c *gin.Context) {
 func (h *ModerationHandler) Get(c *gin.Context) {
 	var uri moderationCaseURI
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
 	item, err := h.useCase.Get.Handle(c.Request.Context(), uri.ID)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, mapModerationCase(item))
@@ -312,27 +312,27 @@ type assignModerationCaseRequest struct {
 func (h *ModerationHandler) Assign(c *gin.Context) {
 	var uri moderationCaseURI
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
 	var req assignModerationCaseRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
 	// Назначающего берём из токена, а не из тела: иначе панель могла бы
 	// назвать кого угодно.
-	assignedBy, err := ctxhelper.GetUserID(c)
+	assignedBy, err := pnlctxhelper.GetUserID(c)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 
 	item, err := h.useCase.Assign.Handle(c.Request.Context(), uri.ID, req.ModeratorID, uint(assignedBy))
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, mapModerationCase(item))

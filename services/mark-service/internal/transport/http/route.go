@@ -6,19 +6,18 @@ import (
 	"mime/multipart"
 	"sync"
 
+	pnlerror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlimagevalidator "github.com/PinLightTeam/pnl-pkg/media/validator"
+	pnlhealth "github.com/PinLightTeam/pnl-pkg/transport/http/handlers"
+	pnlerrorhandler "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlmiddleware "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
+	pnlrequest "github.com/PinLightTeam/pnl-pkg/transport/http/requestctx"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"github.com/gin-gonic/gin"
 	"github.com/mmcloughlin/geohash"
 	"github.com/paulmach/orb"
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	helper "github.com/RealTimeMap/RealTimeMap-backend/pkg/helpers/context"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/mediavalidator"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	errorhandler "github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/error"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/validation"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app/use_cases/mark_action"
 	dto "github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/transport/http/dto/mark"
@@ -28,7 +27,7 @@ import (
 )
 
 func RegisterRoutes(g *gin.Engine, container *app.Container) {
-	api := g.Group("/api/v2", auth.NotBanned())
+	api := g.Group("/api/v2", pnlmiddleware.NotBanned())
 
 	// endpoints
 
@@ -48,14 +47,14 @@ func RegisterRoutes(g *gin.Engine, container *app.Container) {
 		Logger:   container.Logger,
 	})
 	// Health
-	health := http.HealthHandler("mark_action-service", container.DB)
+	health := pnlhealth.HealthHandler("mark_action-service", container.DB)
 	g.GET("/mark/health", health)
 
 	h := H{
 		create: container.MarkUseCases.CreateMark,
 		logger: container.Logger,
 	}
-	api.POST("/create-test", auth.AuthRequired(), h.CreateV2)
+	api.POST("/create-test", pnlmiddleware.AuthRequired(), h.CreateV2)
 	// SOCKET
 
 	g.GET("/socket.io/*any", gin.WrapH(container.Socket.HttpHandler()))
@@ -68,21 +67,21 @@ type H struct {
 }
 
 func (h *H) CreateV2(c *gin.Context) {
-	userInfo, err := helper.GetUserInfo(c)
+	userInfo, err := pnlrequest.GetUserInfo(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	var req dto.RequestMark
 	if err := c.ShouldBind(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlerror.AbortWithBindingError(c, err)
 		return
 	}
 
 	photos, err := processPhotoUploads(req.Photos)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -90,7 +89,7 @@ func (h *H) CreateV2(c *gin.Context) {
 	validData := mark_action.MarkCreateCommand{
 		MarkName:       req.MarkName,
 		AdditionalInfo: req.AdditionalInfo,
-		Geom:           types.Point{Point: orb.Point{req.Longitude, req.Latitude}},
+		Geom:           pnltypes.Point{Point: orb.Point{req.Longitude, req.Latitude}},
 		Geohash:        geohash.EncodeWithPrecision(req.Latitude, req.Longitude, 5),
 		CategoryId:     req.CategoryId,
 		StartAt:        req.StartAt,
@@ -101,7 +100,7 @@ func (h *H) CreateV2(c *gin.Context) {
 
 	mark, err := h.create.Handle(c.Request.Context(), validData)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	h.logger.Info("mark created", zap.Any("mark", mark))
@@ -115,14 +114,14 @@ const (
 
 var allowedMimeTypes = []string{"image/jpeg", "image/png", "image/webp"}
 
-func processPhotoUploads(fileHeaders []*multipart.FileHeader) ([]mediavalidator.PhotoInput, error) {
+func processPhotoUploads(fileHeaders []*multipart.FileHeader) ([]pnlimagevalidator.PhotoInput, error) {
 	if len(fileHeaders) == 0 {
 		return nil, nil
 	}
 
 	// Проверка количества
 	if len(fileHeaders) > maxPhotosPerMark {
-		return nil, apperror.NewFieldValidationError(
+		return nil, pnlerror.NewFieldValidationError(
 			"photos",
 			fmt.Sprintf("too many photos. Maximum allowed: %d, received: %d", maxPhotosPerMark, len(fileHeaders)),
 			"value_error.list.max_items",
@@ -140,9 +139,9 @@ func processPhotoUploads(fileHeaders []*multipart.FileHeader) ([]mediavalidator.
 }
 
 // readFilesParallel читает файлы параллельно и валидирует MIME type из реальных байтов
-func readFilesParallel(fileHeaders []*multipart.FileHeader) ([]mediavalidator.PhotoInput, error) {
+func readFilesParallel(fileHeaders []*multipart.FileHeader) ([]pnlimagevalidator.PhotoInput, error) {
 	type readResult struct {
-		photo mediavalidator.PhotoInput
+		photo pnlimagevalidator.PhotoInput
 		index int
 		err   error
 	}
@@ -177,7 +176,7 @@ func readFilesParallel(fileHeaders []*multipart.FileHeader) ([]mediavalidator.Ph
 	}
 
 	// Сортировка по индексу для сохранения порядка
-	photos := make([]mediavalidator.PhotoInput, len(fileHeaders))
+	photos := make([]pnlimagevalidator.PhotoInput, len(fileHeaders))
 	for _, r := range results {
 		photos[r.index] = r.photo
 	}
@@ -186,10 +185,10 @@ func readFilesParallel(fileHeaders []*multipart.FileHeader) ([]mediavalidator.Ph
 }
 
 // readSingleFile читает один файл и валидирует его
-func readSingleFile(index int, header *multipart.FileHeader) (mediavalidator.PhotoInput, error) {
+func readSingleFile(index int, header *multipart.FileHeader) (pnlimagevalidator.PhotoInput, error) {
 	// Проверка размера
 	if header.Size > maxFileSize {
-		return mediavalidator.PhotoInput{}, apperror.NewFieldValidationError(
+		return pnlimagevalidator.PhotoInput{}, pnlerror.NewFieldValidationError(
 			fmt.Sprintf("photos[%d]", index),
 			fmt.Sprintf("file size exceeds maximum allowed size of %d MB", maxFileSize/(1024*1024)),
 			"value_error.file.too_large",
@@ -200,7 +199,7 @@ func readSingleFile(index int, header *multipart.FileHeader) (mediavalidator.Pho
 	// Открыть файл
 	file, err := header.Open()
 	if err != nil {
-		return mediavalidator.PhotoInput{}, apperror.NewFieldValidationError(
+		return pnlimagevalidator.PhotoInput{}, pnlerror.NewFieldValidationError(
 			fmt.Sprintf("photos[%d]", index),
 			"failed to open uploaded file",
 			"value_error.file.open",
@@ -212,7 +211,7 @@ func readSingleFile(index int, header *multipart.FileHeader) (mediavalidator.Pho
 	// Читаем в память
 	data, err := io.ReadAll(file)
 	if err != nil {
-		return mediavalidator.PhotoInput{}, apperror.NewFieldValidationError(
+		return pnlimagevalidator.PhotoInput{}, pnlerror.NewFieldValidationError(
 			fmt.Sprintf("photos[%d]", index),
 			"failed to read uploaded file",
 			"value_error.file.read",
@@ -223,14 +222,14 @@ func readSingleFile(index int, header *multipart.FileHeader) (mediavalidator.Pho
 	// Валидация MIME type из реальных байтов (не из HTTP заголовка!)
 	mimeType := http2.DetectContentType(data)
 	if !isAllowedMimeType(mimeType) {
-		return mediavalidator.PhotoInput{}, apperror.NewInvalidMimeTypeError(
+		return pnlimagevalidator.PhotoInput{}, pnlerror.NewInvalidMimeTypeError(
 			fmt.Sprintf("photos[%d]", index),
 			allowedMimeTypes,
 			mimeType,
 		)
 	}
 
-	return mediavalidator.PhotoInput{
+	return pnlimagevalidator.PhotoInput{
 		Data:     data,
 		FileName: header.Filename,
 	}, nil

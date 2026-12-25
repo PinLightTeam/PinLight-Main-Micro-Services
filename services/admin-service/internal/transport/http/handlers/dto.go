@@ -4,8 +4,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
-	transport "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 	usercases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/user"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/attraction"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/category"
@@ -64,16 +63,22 @@ type UserDetailResponse struct {
 }
 
 func mapListItems(items []usercases.ListItem) []UserListItemResponse {
-	return transport.Map(items, func(i usercases.ListItem) UserListItemResponse {
-		return UserListItemResponse{UserResponse: mapUser(i.User), Ban: mapBan(i.Ban)}
-	})
+	out := make([]UserListItemResponse, len(items))
+	for idx, item := range items {
+		out[idx] = UserListItemResponse{UserResponse: mapUser(item.User), Ban: mapBan(item.Ban)}
+	}
+	return out
 }
 
 func mapDetail(r usercases.DetailResult) UserDetailResponse {
+	sessions := make([]SessionResponse, len(r.Sessions))
+	for i, session := range r.Sessions {
+		sessions[i] = mapSession(session)
+	}
 	return UserDetailResponse{
 		User:     mapUser(r.User),
 		Ban:      mapBan(r.Ban),
-		Sessions: transport.Map(r.Sessions, mapSession),
+		Sessions: sessions,
 	}
 }
 
@@ -174,6 +179,10 @@ type UserCardResponse struct {
 }
 
 func mapCard(c user.Card) UserCardResponse {
+	sessions := make([]SessionResponse, len(c.Sessions))
+	for i, session := range c.Sessions {
+		sessions[i] = mapSession(session)
+	}
 	stubbed := c.Stats.Stubbed
 	if stubbed == nil {
 		stubbed = []string{}
@@ -187,7 +196,7 @@ func mapCard(c user.Card) UserCardResponse {
 	return UserCardResponse{
 		User:     mapUser(c.User),
 		Ban:      mapBan(c.Ban),
-		Sessions: transport.Map(c.Sessions, mapSession),
+		Sessions: sessions,
 		Stats: CardStatsResponse{
 			PublicMarks:  c.Stats.PublicMarks,
 			Achievements: c.Stats.Achievements,
@@ -237,7 +246,11 @@ func mapCategory(c category.Category) CategoryResponse {
 }
 
 func mapCategories(items []category.Category) []CategoryResponse {
-	return transport.Map(items, mapCategory)
+	out := make([]CategoryResponse, len(items))
+	for i, item := range items {
+		out[i] = mapCategory(item)
+	}
+	return out
 }
 
 // --- Метки ---
@@ -332,18 +345,24 @@ func mapPhotos(items []mark.Photo) []PhotoResponse {
 	if len(items) == 0 {
 		return nil
 	}
-	return transport.Map(items, func(p mark.Photo) PhotoResponse {
-		return PhotoResponse{
+	out := make([]PhotoResponse, len(items))
+	for i, p := range items {
+		out[i] = PhotoResponse{
 			URL:      p.URL,
 			Width:    p.Width,
 			Height:   p.Height,
 			MimeType: p.MimeType,
 		}
-	})
+	}
+	return out
 }
 
 func mapMarks(items []mark.Mark) []MarkResponse {
-	return transport.Map(items, mapMark)
+	out := make([]MarkResponse, len(items))
+	for i, item := range items {
+		out[i] = mapMark(item)
+	}
+	return out
 }
 
 // AttractionResponse — достопримечательность для панели.
@@ -387,7 +406,11 @@ func mapAttraction(a attraction.Attraction) AttractionResponse {
 }
 
 func mapAttractions(items []attraction.Attraction) []AttractionResponse {
-	return transport.Map(items, mapAttraction)
+	out := make([]AttractionResponse, len(items))
+	for i, item := range items {
+		out[i] = mapAttraction(item)
+	}
+	return out
 }
 
 // SlideBlockResponse — блок слайда. Content отдаётся сырым JSON
@@ -497,7 +520,7 @@ type CommentResponse struct {
 
 // CommentsPageResponse — страница комментариев со сводкой по метке.
 //
-// Своя обёртка, а не pagination.NewResponse: к странице добавлены два
+// Своя обёртка, а не pnlpagination.NewResponse: к странице добавлены два
 // числа по всей сущности, которых в общем формате нет.
 type CommentsPageResponse struct {
 	Items    []CommentResponse `json:"items"`
@@ -541,7 +564,11 @@ func mapComment(c comment.Comment) CommentResponse {
 }
 
 func mapComments(items []comment.Comment) []CommentResponse {
-	return transport.Map(items, mapComment)
+	out := make([]CommentResponse, len(items))
+	for i, item := range items {
+		out[i] = mapComment(item)
+	}
+	return out
 }
 
 // --- Посты Telegram-канала ---
@@ -613,7 +640,7 @@ type PostCountsResponse struct {
 // PostsPageResponse — страница постов и счётчики вкладок одним ответом:
 // иначе панель делала бы второй запрос на каждую смену фильтра.
 type PostsPageResponse struct {
-	pagination.Response[PostResponse]
+	pnlpagination.Response[PostResponse]
 	Counts PostCountsResponse `json:"counts"`
 }
 
@@ -633,9 +660,11 @@ type PostButtonRequest struct {
 func mapButtons(rows [][]post.Button) [][]PostButtonRequest {
 	out := make([][]PostButtonRequest, 0, len(rows))
 	for _, row := range rows {
-		out = append(out, transport.Map(row, func(b post.Button) PostButtonRequest {
-			return PostButtonRequest(b)
-		}))
+		buttons := make([]PostButtonRequest, len(row))
+		for i, button := range row {
+			buttons[i] = PostButtonRequest(button)
+		}
+		out = append(out, buttons)
 	}
 	return out
 }
@@ -648,28 +677,30 @@ func mapDelivery(d post.Delivery) *PostDeliveryResponse {
 }
 
 func mapPost(p post.Post) PostResponse {
+	attachments := make([]PostAttachmentResponse, len(p.Attachments))
+	for i, a := range p.Attachments {
+		attachments[i] = PostAttachmentResponse{
+			ID:       a.ID,
+			Position: a.Position,
+			Kind:     string(a.Kind),
+			Source:   string(a.Source),
+			URL:      a.URL,
+			MimeType: a.MimeType,
+			FileName: a.FileName,
+			Size:     a.Size,
+			Width:    a.Width,
+			Height:   a.Height,
+		}
+	}
 	return PostResponse{
-		ID:      p.ID,
-		Version: p.Version,
-		Status:  string(p.Status),
-		Title:   p.Title,
-		Text:    p.Text,
-		Format:  string(p.Format.OrHTML()),
-		Buttons: mapButtons(p.Buttons),
-		Attachments: transport.Map(p.Attachments, func(a post.Attachment) PostAttachmentResponse {
-			return PostAttachmentResponse{
-				ID:       a.ID,
-				Position: a.Position,
-				Kind:     string(a.Kind),
-				Source:   string(a.Source),
-				URL:      a.URL,
-				MimeType: a.MimeType,
-				FileName: a.FileName,
-				Size:     a.Size,
-				Width:    a.Width,
-				Height:   a.Height,
-			}
-		}),
+		ID:          p.ID,
+		Version:     p.Version,
+		Status:      string(p.Status),
+		Title:       p.Title,
+		Text:        p.Text,
+		Format:      string(p.Format.OrHTML()),
+		Buttons:     mapButtons(p.Buttons),
+		Attachments: attachments,
 		Layout:      string(p.Layout.OrGroup()),
 		Delivery:    mapDelivery(p.Delivery),
 		Author:      PostActorResponse{ID: p.Author.ID, Name: p.Author.Name},
@@ -683,7 +714,11 @@ func mapPost(p post.Post) PostResponse {
 }
 
 func mapPosts(items []post.Post) []PostResponse {
-	return transport.Map(items, mapPost)
+	out := make([]PostResponse, len(items))
+	for i, item := range items {
+		out[i] = mapPost(item)
+	}
+	return out
 }
 
 func mapCounts(c post.Counts) PostCountsResponse {

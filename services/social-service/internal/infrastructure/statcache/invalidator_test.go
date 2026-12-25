@@ -10,7 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http/middleware/cache"
+	pnlcache "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/cache"
 )
 
 // TestInvalidateHitsCachedKeys — главная проверка: ключ, который удаляет
@@ -31,12 +31,12 @@ func TestInvalidateHitsCachedKeys(t *testing.T) {
 		paths[1]: "monthly_cache",
 	}
 
-	c := cache.NewMemoryCache()
+	c := pnlcache.NewMemoryCache()
 
 	// Прогреваем кеш через ту же middleware, что работает в проде.
 	for _, path := range paths {
 		router := gin.New()
-		router.GET(path, cache.Middleware(c, cache.Options{
+		router.GET(path, pnlcache.Middleware(c, pnlcache.Options{
 			TTL:    5 * time.Minute,
 			Prefix: prefixes[path],
 		}), func(ctx *gin.Context) {
@@ -54,7 +54,7 @@ func TestInvalidateHitsCachedKeys(t *testing.T) {
 	// Убеждаемся, что кеш действительно заполнен: иначе тест прошёл бы и при
 	// сломанном сбросе.
 	for _, path := range paths {
-		key := cache.KeyForPath(prefixes[path], path)
+		key := pnlcache.KeyForPath(prefixes[path], path)
 		if _, ok := c.Get(context.Background(), key); !ok {
 			t.Fatalf("после прогрева ключ %q пуст", key)
 		}
@@ -63,7 +63,7 @@ func TestInvalidateHitsCachedKeys(t *testing.T) {
 	New(c, zap.NewNop()).InvalidateProfiles(context.Background(), profileID)
 
 	for _, path := range paths {
-		key := cache.KeyForPath(prefixes[path], path)
+		key := pnlcache.KeyForPath(prefixes[path], path)
 		if _, ok := c.Get(context.Background(), key); ok {
 			t.Errorf("ключ %q остался в кеше после сброса", key)
 		}
@@ -73,10 +73,10 @@ func TestInvalidateHitsCachedKeys(t *testing.T) {
 // TestInvalidateOnlyTargetProfiles — сброс не должен задевать чужие профили:
 // иначе каждая подписка обнуляла бы кеш посторонним.
 func TestInvalidateOnlyTargetProfiles(t *testing.T) {
-	c := cache.NewMemoryCache()
+	c := pnlcache.NewMemoryCache()
 	ctx := context.Background()
 
-	other := cache.KeyForPath("summary_cache", "/api/v2/profile/99/statistics/summary")
+	other := pnlcache.KeyForPath("summary_cache", "/api/v2/profile/99/statistics/summary")
 	if err := c.Set(ctx, other, []byte("x"), time.Minute); err != nil {
 		t.Fatalf("Set: %v", err)
 	}

@@ -4,10 +4,10 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http/middleware"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/validation"
+	pnlvalidation "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
+	pnlhttperror "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlauth "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/user"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/permission"
 	"github.com/gin-gonic/gin"
@@ -33,18 +33,18 @@ func NewUserHandler(g *gin.RouterGroup, deps UserHandlerDeps) {
 	}
 	r := g.Group("/users")
 	{
-		r.GET("", auth.RequirePermission(permission.UserRead), h.List)
-		r.GET("/:id", auth.RequirePermission(permission.UserRead), h.Get)
-		r.GET("/:id/profile", auth.RequirePermission(permission.UserRead), h.GetProfile)
-		r.PATCH("/:id/profile", auth.RequirePermission(permission.UserManage), h.UpdateProfile)
+		r.GET("", pnlauth.RequirePermission(permission.UserRead), h.List)
+		r.GET("/:id", pnlauth.RequirePermission(permission.UserRead), h.Get)
+		r.GET("/:id/profile", pnlauth.RequirePermission(permission.UserRead), h.GetProfile)
+		r.PATCH("/:id/profile", pnlauth.RequirePermission(permission.UserManage), h.UpdateProfile)
 		// Карточка: профиль + статистика. Отдельный путь, чтобы список
 		// не платил за походы в mark-service и gamification.
-		r.GET("/:id/card", auth.RequirePermission(permission.UserRead), h.Card)
+		r.GET("/:id/card", pnlauth.RequirePermission(permission.UserRead), h.Card)
 	}
 }
 
 type UserListParams struct {
-	pagination.Params
+	pnlpagination.Params
 	Search      string `form:"search" binding:"omitempty,max=64"`
 	IsActive    *bool  `form:"isActive" binding:"omitempty"`
 	IsSuperuser *bool  `form:"isSuperuser" binding:"omitempty"`
@@ -53,7 +53,7 @@ type UserListParams struct {
 func (h *UserHandler) List(c *gin.Context) {
 	var req UserListParams
 	if err := c.ShouldBindQuery(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 	req.Defaults()
@@ -65,10 +65,10 @@ func (h *UserHandler) List(c *gin.Context) {
 		IsSuperuser: req.IsSuperuser,
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
-	c.JSON(http.StatusOK, pagination.NewResponse(mapListItems(res.Items), req.Params, res.Total))
+	c.JSON(http.StatusOK, pnlpagination.NewResponse(mapListItems(res.Items), req.Params, res.Total))
 }
 
 type UserURI struct {
@@ -78,12 +78,12 @@ type UserURI struct {
 func (h *UserHandler) GetProfile(c *gin.Context) {
 	var uri UserURI
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 	profile, err := h.useCase.UpdateProfile.Get(c.Request.Context(), uint(uri.ID))
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, profile)
@@ -96,15 +96,15 @@ func (h *UserHandler) UpdateProfile(c *gin.Context) {
 		Tag      string `json:"tag" binding:"required,max=64"`
 	}
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 	if err := h.useCase.UpdateProfile.Handle(c.Request.Context(), uint(uri.ID), req.Username, req.Tag); err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.Status(http.StatusNoContent)
@@ -113,13 +113,13 @@ func (h *UserHandler) UpdateProfile(c *gin.Context) {
 func (h *UserHandler) Get(c *gin.Context) {
 	var uri UserURI
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
 	res, err := h.useCase.Get.Handle(c.Request.Context(), user.GetUserQuery{UserID: uri.ID})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, mapDetail(res))
@@ -133,12 +133,12 @@ type CardQuery struct {
 func (h *UserHandler) Card(c *gin.Context) {
 	var uri UserURI
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 	var q CardQuery
 	if err := c.ShouldBindQuery(&q); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -147,7 +147,7 @@ func (h *UserHandler) Card(c *gin.Context) {
 		ActivityDays: q.ActivityDays,
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, mapCard(res))

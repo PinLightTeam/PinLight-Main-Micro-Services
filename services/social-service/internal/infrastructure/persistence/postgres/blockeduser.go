@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/txmanager"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+	pnltxmanager "github.com/PinLightTeam/pnl-pkg/infrastructure/database/txmanager"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/domainerrors"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/model"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/repository"
@@ -28,9 +28,9 @@ func NewPgBlockedUserRepository(db *gorm.DB, logger *zap.Logger) repository.Bloc
 }
 
 // dbCtx возвращает транзакцию из контекста (если сервис обернул вызов в
-// txmanager.WithTx) либо собственный пул.
+// pnltxmanager.WithTx) либо собственный пул.
 func (r *PgBlockedUserRepository) dbCtx(ctx context.Context) *gorm.DB {
-	return txmanager.DBFromCtx(ctx, r.db)
+	return pnltxmanager.DBFromCtx(ctx, r.db)
 }
 
 func (r *PgBlockedUserRepository) GetByID(ctx context.Context, userID uint, blockedUserID uint) (*model.BlockedUser, error) {
@@ -80,7 +80,7 @@ func (r *PgBlockedUserRepository) Unblock(ctx context.Context, data *model.Block
 	return err
 }
 
-func (r *PgBlockedUserRepository) GetBlockedUsers(ctx context.Context, userID uint, params pagination.Params) ([]uint, int64, error) {
+func (r *PgBlockedUserRepository) GetBlockedUsers(ctx context.Context, userID uint, params pnlpagination.Params) ([]uint, int64, error) {
 	var users []uint
 	var count int64
 	query := r.dbCtx(ctx).Model(&model.BlockedUser{}).

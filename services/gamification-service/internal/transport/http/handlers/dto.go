@@ -3,7 +3,7 @@ package handlers
 import (
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/utils"
+	pnlnumber "github.com/PinLightTeam/pnl-pkg/utils/numbers"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/model"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/repository"
 )
@@ -18,7 +18,7 @@ type NearestAchievementResponse struct {
 func ToNearestAchievementResponse(n repository.NearestAchievement) *NearestAchievementResponse {
 	var progress float64
 	if n.Threshold > 0 {
-		progress = utils.Percent(int64(n.Current), int64(n.Threshold))
+		progress = pnlnumber.Percent(int64(n.Current), int64(n.Threshold))
 	}
 	return &NearestAchievementResponse{
 		Achievement: ToAchievementResponse(&n.Achievement),

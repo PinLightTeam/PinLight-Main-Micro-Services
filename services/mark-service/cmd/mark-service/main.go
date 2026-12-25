@@ -1,18 +1,14 @@
 package main
 
 import (
-	"go.uber.org/zap"
-	"google.golang.org/grpc"
-
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/logger"
-	markstat "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/mark"
-	markadmin "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/markadmin"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/runner"
-	grpcserver "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/grpc"
-	httpserver "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/consumer"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/userdeleted"
+	pnldb "github.com/PinLightTeam/pnl-pkg/infrastructure/database"
+	pnllog "github.com/PinLightTeam/pnl-pkg/logger"
+	pnlrunner "github.com/PinLightTeam/pnl-pkg/runner"
+	pnlgrpc "github.com/PinLightTeam/pnl-pkg/transport/grpc"
+	pnlconsumer "github.com/PinLightTeam/pnl-pkg/transport/kafka/consumer"
+	pnluserdeleted "github.com/PinLightTeam/pnl-pkg/transport/kafka/userdeleted"
+	pnlmarkadmin "github.com/PinLightTeam/pnl-proto/pkg/pb/markadmin"
+	pnlmarkstat "github.com/PinLightTeam/pnl-proto/pkg/pb/markstat"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/config"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/attraction"
@@ -23,23 +19,21 @@ import (
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/personal"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/infrastructure/persistence/postgres"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/transport/http"
+	"go.uber.org/zap"
+	"google.golang.org/grpc"
+
+	pnlHttp "github.com/PinLightTeam/pnl-pkg/transport/http"
 )
 
 func main() {
 	cfg := config.MustLoad()
-	log := logger.MustNewByEnv(cfg.Env, "mark_action-service")
+	log := pnllog.MustNewByEnv(cfg.Env, "mark_action-service")
 	defer log.Sync()
 
 	log.Info("Starting Mark Service", zap.String("env", cfg.Env))
 
-	db := database.MustNew(database.Config{
-		Host:     cfg.Database.Host,
-		Port:     cfg.Database.Port,
-		User:     cfg.Database.User,
-		Password: cfg.Database.Password,
-		DBName:   cfg.Database.DBName,
-	}, log)
-	defer database.Close(db)
+	db := pnldb.MustNew(cfg.Database, log)
+	defer pnldb.Close(db)
 	err := db.AutoMigrate(
 		&like.Reaction{}, &mark.Mark{}, &category.Category{},
 		&participation.Participation{}, &participation.Participant{},
@@ -51,28 +45,28 @@ func main() {
 	}
 	container := app.MustContainer(cfg, db, log)
 
-	httpServer := httpserver.NewServer(cfg.Http, log)
+	httpServer := pnlHttp.NewServer(cfg.Http, log)
 	httpServer.Router().Static("/store", "./store")
 	http.RegisterRoutes(httpServer.Router(), container)
 
-	grpcServer, err := grpcserver.NewServer(cfg.GrpcServer, log, func(s *grpc.Server) {
-		markstat.RegisterMarkStatsServiceServer(s, container.MarkStatServer)
-		markadmin.RegisterCategoryAdminServiceServer(s, container.CategoryAdminServer)
-		markadmin.RegisterMarkAdminServiceServer(s, container.MarkAdminServer)
-		markadmin.RegisterAttractionAdminServiceServer(s, container.AttractionAdminServer)
+	grpcServer, err := pnlgrpc.NewServer(cfg.GrpcServer, log, func(s *grpc.Server) {
+		pnlmarkstat.RegisterMarkStatsServiceServer(s, container.MarkStatServer)
+		pnlmarkadmin.RegisterCategoryAdminServiceServer(s, container.CategoryAdminServer)
+		pnlmarkadmin.RegisterMarkAdminServiceServer(s, container.MarkAdminServer)
+		pnlmarkadmin.RegisterAttractionAdminServiceServer(s, container.AttractionAdminServer)
 	})
 	if err != nil {
 		log.Fatal("Failed to start Mark Service", zap.Error(err))
 	}
 
-	servers := []runner.Server{httpServer, grpcServer, container.UploadPool}
+	servers := []pnlrunner.Server{httpServer, grpcServer, container.UploadPool}
 	if cfg.Kafka.Enabled && len(cfg.Kafka.Brokers) > 0 && len(cfg.Kafka.Topics) > 0 {
-		servers = append(servers, consumer.New(
-			consumer.DefaultConfig().
+		servers = append(servers, pnlconsumer.New(
+			pnlconsumer.DefaultConfig().
 				WithBrokers(cfg.Kafka.Brokers...).
 				WithTopics(cfg.Kafka.Topics...).
 				WithGroupID(cfg.Kafka.GroupID),
-			userdeleted.Handler(postgres.NewPgAccountRepository(db), log),
+			pnluserdeleted.Handler(postgres.NewPgAccountRepository(db), log),
 			log,
 		))
 	} else {
@@ -81,7 +75,7 @@ func main() {
 		log.Warn("Kafka consumer disabled: user.deleted will not be processed")
 	}
 
-	if err := runner.Run(log, servers...); err != nil {
+	if err := pnlrunner.Run(log, servers...); err != nil {
 		log.Error("Server error", zap.Error(err))
 	}
 

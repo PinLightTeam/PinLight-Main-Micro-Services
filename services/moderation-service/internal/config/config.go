@@ -3,11 +3,11 @@ package config
 import (
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/commentadmin"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/markadmin"
-	pkgconfig "github.com/RealTimeMap/RealTimeMap-backend/pkg/config"
-	servergrpc "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/grpc"
-	httpserver "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
+	pnlpkgconfig "github.com/PinLightTeam/pnl-pkg/config"
+	pnlcommentadmin "github.com/PinLightTeam/pnl-pkg/grpcclients/commentadmin"
+	pnlmarkadmin "github.com/PinLightTeam/pnl-pkg/grpcclients/markadmin"
+	pnlservergrpc "github.com/PinLightTeam/pnl-pkg/transport/grpc"
+	pnlhttpserver "github.com/PinLightTeam/pnl-pkg/transport/http"
 )
 
 // AuthGRPC — UserService auth-бэкенда (Python, run_grpc.py): по нему
@@ -34,25 +34,25 @@ type Database struct {
 }
 
 type Config struct {
-	Env            string            `yaml:"env"`
-	Database       Database          `yaml:"database"`
-	HTTP           httpserver.Config `yaml:"http"`
-	TrustedProxies []string          `yaml:"trusted_proxies" env:"TRUSTED_PROXIES" env-separator:","`
-	Kafka          Kafka             `yaml:"kafka"`
+	Env            string               `yaml:"env"`
+	Database       Database             `yaml:"database"`
+	HTTP           pnlhttpserver.Config `yaml:"http"`
+	TrustedProxies []string             `yaml:"trusted_proxies" env:"TRUSTED_PROXIES" env-separator:","`
+	Kafka          Kafka                `yaml:"kafka"`
 	// MarkAdmin и CommentAdmin — gRPC владельцев контента: через них
 	// отклонённые метки скрываются, а комментарии снимаются. Пустой адрес
 	// отключает тип объекта: его отклонение вернёт 503.
-	MarkAdmin    markadmin.Config    `yaml:"markAdmin"`
-	CommentAdmin commentadmin.Config `yaml:"commentAdmin"`
+	MarkAdmin    pnlmarkadmin.Config    `yaml:"markAdmin"`
+	CommentAdmin pnlcommentadmin.Config `yaml:"commentAdmin"`
 	// Auth пуст — назначение тикетов отвечает 503: роль проверить не по чему.
 	Auth AuthGRPC `yaml:"auth"`
 	// GrpcServer — ModerationAdminService для admin-service. Порт 0 выключает его.
-	GrpcServer servergrpc.Config `yaml:"grpcServer"`
+	GrpcServer pnlservergrpc.Config `yaml:"grpcServer"`
 }
 
 func MustLoad() *Config {
-	return pkgconfig.MustLoad[Config](
-		pkgconfig.WithPaths(
+	return pnlpkgconfig.MustLoad[Config](
+		pnlpkgconfig.WithPaths(
 			"./config/config.yaml",
 		),
 	)

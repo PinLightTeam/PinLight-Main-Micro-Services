@@ -3,24 +3,23 @@ package personal
 import (
 	"context"
 
+	pnldbtx "github.com/PinLightTeam/pnl-pkg/infrastructure/database/txmanager"
+	pnls3 "github.com/PinLightTeam/pnl-pkg/media/s3"
+	pnlimagevalidator "github.com/PinLightTeam/pnl-pkg/media/validator"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"go.uber.org/zap"
-
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/txmanager"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/mediavalidator"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/storage"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
 )
 
 type Service struct {
 	repo         Repository
 	groupRepo    GroupRepository
 	revisionRepo RevisionRepository
-	store        storage.Storage
-	tx           txmanager.TxManager
+	store        pnls3.Storage
+	tx           pnldbtx.TxManager
 	logger       *zap.Logger
 }
 
-func NewService(repo Repository, groupRepo GroupRepository, revisionRepo RevisionRepository, tx txmanager.TxManager, store storage.Storage, logger *zap.Logger) *Service {
+func NewService(repo Repository, groupRepo GroupRepository, revisionRepo RevisionRepository, tx pnldbtx.TxManager, store pnls3.Storage, logger *zap.Logger) *Service {
 	return &Service{
 		repo:         repo,
 		groupRepo:    groupRepo,
@@ -33,16 +32,16 @@ func NewService(repo Repository, groupRepo GroupRepository, revisionRepo Revisio
 
 const maxPhotos int = 3
 
-func (s *Service) uploadPhotos(ctx context.Context, photos []mediavalidator.PhotoInput) (types.Photos, error) {
+func (s *Service) uploadPhotos(ctx context.Context, photos []pnlimagevalidator.PhotoInput) (pnltypes.Photos, error) {
 	// Подготовка файлов для загрузки
-	fileUploads := make([]storage.FileUpload, 0, len(photos))
+	fileUploads := make([]pnls3.FileUpload, 0, len(photos))
 
 	for _, photo := range photos {
-		fileUploads = append(fileUploads, storage.FileUpload{
+		fileUploads = append(fileUploads, pnls3.FileUpload{
 			Data: photo.Data,
-			Options: storage.UploadOptions{
+			Options: pnls3.UploadOptions{
 				FileName: photo.FileName,
-				Category: storage.CategoryMarkPhoto,
+				Category: pnls3.CategoryMarkPhoto,
 				MaxSize:  5 * 1024 * 1024, // 5MB
 				Optimize: false,           // Отключаем оптимизацию для ускорения
 			},

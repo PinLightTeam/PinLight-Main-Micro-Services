@@ -3,7 +3,7 @@
 # ===============================================
 # Stage 1: Base builder (кэширование зависимостей)
 # ===============================================
-FROM golang:1.26.10-alpine AS base-builder
+FROM golang:1.26.12-alpine AS base-builder
 
 RUN apk add --no-cache git gcc musl-dev
 
@@ -18,9 +18,6 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 # ===============================================
 FROM base-builder AS service-builder
 
-# Общие пакеты нужны целиком: сервис опирается на transport, database,
-# logger, runner и apperror.
-COPY pkg/ ./pkg/
 COPY services/smtp-service/ ./services/smtp-service/
 
 # Шаблоны писем встраиваются в бинарник через embed.FS, поэтому отдельно

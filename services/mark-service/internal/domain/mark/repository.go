@@ -3,14 +3,14 @@ package mark
 import (
 	"context"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 )
 
 type Repository interface {
 	Create(ctx context.Context, data *Mark) (*Mark, error)
 	TodayCreated(ctx context.Context, userID uint) (int64, error)
 	GetMarksInArea(ctx context.Context, filter Filter) ([]*Mark, error)
-	GetUserMarks(ctx context.Context, userID uint, params pagination.Params) ([]*Mark, int64, error)
+	GetUserMarks(ctx context.Context, userID uint, params pnlpagination.Params) ([]*Mark, int64, error)
 	GetMarksInCluster(ctx context.Context, filter Filter) ([]*Cluster, error)
 	GetRandomActiveMark(ctx context.Context) (Mark, error)
 	Exist(ctx context.Context, id uint) (bool, error)

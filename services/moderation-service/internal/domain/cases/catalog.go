@@ -6,12 +6,12 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
 )
 
 func validateCatalogID(id uint) error {
 	if id == 0 || uint64(id) > math.MaxUint32 {
-		return apperror.NewFieldValidationError("id", "must be a positive uint32", "value_error", id)
+		return pnlapperror.NewFieldValidationError("id", "must be a positive uint32", "value_error", id)
 	}
 	return nil
 }
@@ -29,7 +29,7 @@ func (s *QueueService) UpdateReportReason(ctx context.Context, id uint, title st
 	}
 	title = strings.TrimSpace(title)
 	if title == "" || utf8.RuneCountInString(title) > 120 {
-		return nil, apperror.NewFieldValidationError("title", "must contain 1 to 120 characters", "value_error", nil)
+		return nil, pnlapperror.NewFieldValidationError("title", "must contain 1 to 120 characters", "value_error", nil)
 	}
 	return s.repo.UpdateReportReason(ctx, id, title)
 }
@@ -54,10 +54,10 @@ func (s *QueueService) UpdateVerdictTemplate(ctx context.Context, id uint, title
 	}
 	title, text = strings.TrimSpace(title), strings.TrimSpace(text)
 	if title == "" || utf8.RuneCountInString(title) > 120 {
-		return nil, apperror.NewFieldValidationError("title", "must contain 1 to 120 characters", "value_error", nil)
+		return nil, pnlapperror.NewFieldValidationError("title", "must contain 1 to 120 characters", "value_error", nil)
 	}
 	if text == "" || utf8.RuneCountInString(text) > 2000 {
-		return nil, apperror.NewFieldValidationError("text", "must contain 1 to 2000 characters", "value_error", nil)
+		return nil, pnlapperror.NewFieldValidationError("text", "must contain 1 to 2000 characters", "value_error", nil)
 	}
 	return s.repo.UpdateVerdictTemplate(ctx, id, title, text)
 }

@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/logger"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/consumer"
+	pnllogger "github.com/PinLightTeam/pnl-pkg/logger"
+	pnlconsumer "github.com/PinLightTeam/pnl-pkg/transport/kafka/consumer"
 	segmentio "github.com/segmentio/kafka-go"
 )
 
@@ -27,7 +27,7 @@ func TestHandlerUserDeleted(t *testing.T) {
 
 	t.Run("удаляет письма на адрес из события", func(t *testing.T) {
 		enq, eraser := &recordingEnqueuer{}, &recordingEraser{}
-		h := NewHandler(enq, &stubUsers{}, eraser, "https://realtimemap.ru", logger.NewNop())
+		h := NewHandler(enq, &stubUsers{}, eraser, "https://realtimemap.ru", pnllogger.NewNop())
 
 		if err := h.HandleMessage(context.Background(), deleted); err != nil {
 			t.Fatalf("HandleMessage: %v", err)
@@ -42,20 +42,20 @@ func TestHandlerUserDeleted(t *testing.T) {
 
 	t.Run("сбой БД — повтор", func(t *testing.T) {
 		eraser := &recordingEraser{err: errors.New("db down")}
-		h := NewHandler(&recordingEnqueuer{}, &stubUsers{}, eraser, "https://realtimemap.ru", logger.NewNop())
+		h := NewHandler(&recordingEnqueuer{}, &stubUsers{}, eraser, "https://realtimemap.ru", pnllogger.NewNop())
 
-		if err := h.HandleMessage(context.Background(), deleted); !errors.Is(err, consumer.ErrRetryable) {
+		if err := h.HandleMessage(context.Background(), deleted); !errors.Is(err, pnlconsumer.ErrRetryable) {
 			t.Fatalf("err = %v, want retryable", err)
 		}
 	})
 
 	t.Run("без адреса — пропуск", func(t *testing.T) {
 		eraser := &recordingEraser{}
-		h := NewHandler(&recordingEnqueuer{}, &stubUsers{}, eraser, "https://realtimemap.ru", logger.NewNop())
+		h := NewHandler(&recordingEnqueuer{}, &stubUsers{}, eraser, "https://realtimemap.ru", pnllogger.NewNop())
 
 		err := h.HandleMessage(context.Background(), segmentio.Message{Value: []byte(
 			`{"type":"user.deleted","payload":{"user_id":42}}`)})
-		if !errors.Is(err, consumer.ErrSkip) {
+		if !errors.Is(err, pnlconsumer.ErrSkip) {
 			t.Fatalf("err = %v, want skip", err)
 		}
 		if len(eraser.emails) != 0 {

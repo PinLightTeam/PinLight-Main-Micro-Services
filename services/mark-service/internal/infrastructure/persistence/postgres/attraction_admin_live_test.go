@@ -12,6 +12,7 @@ import (
 	"os"
 	"testing"
 
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 	"gorm.io/driver/postgres"
@@ -20,7 +21,6 @@ import (
 
 	"github.com/paulmach/orb"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/attraction"
 )
 
@@ -75,7 +75,7 @@ func seed(t *testing.T, db *gorm.DB) {
 			Category: r.category,
 			Status:   r.status,
 			// Point хранится как [долгота, широта].
-			Geom: types.Point{Point: orb.Point{30.3, 59.9}},
+			Geom: pnltypes.Point{Point: orb.Point{30.3, 59.9}},
 		}
 		if err := db.Create(&obj).Error; err != nil {
 			t.Fatalf("вставка %s: %v", r.slug, err)

@@ -1,6 +1,20 @@
 {
   "endpoints": [
     {
+      "id": "auth-register-platform", "method": "POST", "path": "/api/v2/auth/register/platform", "summary": "Регистрация с учётом платформы",
+      "description": "Отдельный маршрут не меняет существующую регистрацию. Для web обязателен email, для ios и android — телефон в международном формате. Телефон не подтверждается автоматически. Регистрация без email отключена по умолчанию; её включение требует готовности восстановления доступа и клиентов. Локальный префикс может быть /api/v1.",
+      "tags": ["Авторизация"], "auth": false,
+      "requestBody": {"contentType": "json", "schema": [
+        {"name": "login", "type": "string", "required": true, "description": "Логин: до 32 латинских букв"},
+        {"name": "password", "type": "string", "required": true, "description": "Пароль, минимум 6 символов"},
+        {"name": "platform", "type": "string", "required": true, "enum": ["web", "ios", "android"]},
+        {"name": "email", "type": "string", "required": false, "description": "Обязателен для web"},
+        {"name": "phone", "type": "string", "required": false, "description": "Обязателен для ios и android; международный формат"}
+      ], "example": {"login": "Alice", "password": "examplePassword", "platform": "web", "email": "alice@example.com"}},
+      "responses": [{"statusCode": 201, "description": "Созданный пользователь"}, {"statusCode": 400, "description": "Занятый логин или контакт"}, {"statusCode": 503, "description": "Регистрация без email отключена"}],
+      "errors": ["validation-error"]
+    },
+    {
       "id": "auth-root", "method": "GET", "path": "/", "summary": "Переход к документации auth-сервиса",
       "description": "При прямом обращении к Python-сервису перенаправляет на /docs. Внешний шлюз может не маршрутизировать этот путь к auth-сервису.",
       "tags": ["Сервис"], "auth": false,

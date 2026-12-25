@@ -3,7 +3,7 @@ package mark
 import (
 	"context"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 )
 
 // GetMarksInArea получение меток в области карты
@@ -35,7 +35,7 @@ func (s *Service) GetDetailMark(ctx context.Context, markID uint) (*Mark, error)
 	return mark, nil
 }
 
-func (s *Service) GetUserMarks(ctx context.Context, userID uint, paginationParams pagination.Params) ([]*Mark, int64, error) {
+func (s *Service) GetUserMarks(ctx context.Context, userID uint, paginationParams pnlpagination.Params) ([]*Mark, int64, error) {
 	paginationParams.Defaults()
 	objs, count, err := s.markRepo.GetUserMarks(ctx, userID, paginationParams)
 	if err != nil {

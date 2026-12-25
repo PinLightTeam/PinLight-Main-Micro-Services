@@ -3,8 +3,8 @@ package mark
 import (
 	"context"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/mediavalidator"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
+	pnlimagevalidator "github.com/PinLightTeam/pnl-pkg/media/validator"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 )
 
 func (s *Service) UpdateMark(ctx context.Context, input UpdateMarkParams, userID, markID uint) (*Mark, error) {
@@ -39,7 +39,7 @@ func (s *Service) UpdateMark(ctx context.Context, input UpdateMarkParams, userID
 // 1. Убирает ссылки на удаляемые фото из массива (байты в бакете остаются)
 // 2. Загружает новые фото в storage
 // 3. Возвращает обновленный массив фотографий
-func (s *Service) updatePhotos(ctx context.Context, currentPhotos types.Photos, newPhotos []mediavalidator.PhotoInput, photosToDelete []string, maxPhotos int) (types.Photos, error) {
+func (s *Service) updatePhotos(ctx context.Context, currentPhotos pnltypes.Photos, newPhotos []pnlimagevalidator.PhotoInput, photosToDelete []string, maxPhotos int) (pnltypes.Photos, error) {
 	// 1. Создаем map для быстрого поиска удаляемых фото (по URL)
 	deleteMap := make(map[string]bool, len(photosToDelete))
 	for _, url := range photosToDelete {
@@ -51,7 +51,7 @@ func (s *Service) updatePhotos(ctx context.Context, currentPhotos types.Photos, 
 	// Байты из бакета не удаляются: ключ content-addressed, поэтому одно и то
 	// же фото в двух метках имеет один ключ, и удаление здесь стёрло бы файл
 	// во второй метке. Мусор чистит будущий GC, см. .scratch/storage-rewrite.
-	var keptPhotos types.Photos
+	var keptPhotos pnltypes.Photos
 	for _, photo := range currentPhotos {
 		if !deleteMap[photo.URL] {
 			keptPhotos = append(keptPhotos, photo)
@@ -59,7 +59,7 @@ func (s *Service) updatePhotos(ctx context.Context, currentPhotos types.Photos, 
 	}
 
 	// 3. Загружаем новые фото в storage
-	var uploadedPhotos types.Photos
+	var uploadedPhotos pnltypes.Photos
 	if len(newPhotos) > 0 {
 		var err error
 		uploadedPhotos, err = s.uploadPhotos(ctx, newPhotos)

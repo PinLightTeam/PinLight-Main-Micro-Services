@@ -4,15 +4,15 @@ import (
 	"context"
 	"testing"
 
+	pnlerror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
+	pnlmarkadmin "github.com/PinLightTeam/pnl-proto/pkg/pb/markadmin"
 	"github.com/google/uuid"
 	"github.com/paulmach/orb"
 	"go.uber.org/zap"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	pb "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/markadmin"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app/use_cases/attraction_admin"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/attraction"
 )
@@ -55,7 +55,7 @@ func (f *fakeWriter) Delete(_ context.Context, id uuid.UUID) error {
 	return f.err
 }
 
-func writeClient(t *testing.T, w *fakeWriter) pb.AttractionAdminServiceClient {
+func writeClient(t *testing.T, w *fakeWriter) pnlmarkadmin.AttractionAdminServiceClient {
 	t.Helper()
 	log := zap.NewNop()
 	return dial(t, NewHandler(&attraction_admin.Application{
@@ -70,18 +70,18 @@ func TestCreateAttraction(t *testing.T) {
 	writer := &fakeWriter{obj: attraction.Model{
 		ID: id, Slug: "new-place", Name: "Новое место",
 		Status: attraction.StatusDraft,
-		Geom:   types.Point{Point: orb.Point{30.0, 60.0}},
+		Geom:   pnltypes.Point{Point: orb.Point{30.0, 60.0}},
 	}}
 	client := writeClient(t, writer)
 
 	t.Run("поля и слайды доезжают до доменного сервиса", func(t *testing.T) {
-		_, err := client.CreateAttraction(ctx(t), &pb.CreateAttractionRequest{
+		_, err := client.CreateAttraction(ctx(t), &pnlmarkadmin.CreateAttractionRequest{
 			Slug: "new-place", Name: "Новое место", City: "Сургут", Category: "Парки",
 			Publish:  true,
 			Latitude: 61.25, Longitude: 73.4,
-			Slides: []*pb.SlideInput{{
+			Slides: []*pnlmarkadmin.SlideInput{{
 				Position: 0, DurationMs: 5000,
-				Blocks: []*pb.SlideBlockInput{{
+				Blocks: []*pnlmarkadmin.SlideBlockInput{{
 					Position: 0, BlockType: "static",
 					Content: `{"text":"Привет"}`,
 				}},
@@ -115,11 +115,11 @@ func TestCreateAttraction(t *testing.T) {
 	t.Run("негодный JSON в блоке — InvalidArgument", func(t *testing.T) {
 		writer.called = false
 
-		_, err := client.CreateAttraction(ctx(t), &pb.CreateAttractionRequest{
+		_, err := client.CreateAttraction(ctx(t), &pnlmarkadmin.CreateAttractionRequest{
 			Slug: "x", Name: "x", City: "x", Category: "x",
-			Slides: []*pb.SlideInput{{
+			Slides: []*pnlmarkadmin.SlideInput{{
 				Position: 0, DurationMs: 1000,
-				Blocks: []*pb.SlideBlockInput{{Content: `{сломано`}},
+				Blocks: []*pnlmarkadmin.SlideBlockInput{{Content: `{сломано`}},
 			}},
 		})
 		if status.Code(err) != codes.InvalidArgument {
@@ -134,7 +134,7 @@ func TestCreateAttraction(t *testing.T) {
 		writer.err = attraction.ErrAlreadyExist("new-place")
 		t.Cleanup(func() { writer.err = nil })
 
-		_, err := client.CreateAttraction(ctx(t), &pb.CreateAttractionRequest{
+		_, err := client.CreateAttraction(ctx(t), &pnlmarkadmin.CreateAttractionRequest{
 			Slug: "new-place", Name: "x", City: "x", Category: "x",
 		})
 		if status.Code(err) != codes.AlreadyExists {
@@ -148,13 +148,13 @@ func TestUpdateAttraction(t *testing.T) {
 	writer := &fakeWriter{obj: attraction.Model{
 		ID: id, Slug: "place", Name: "Место",
 		Status: attraction.StatusPublished,
-		Geom:   types.Point{Point: orb.Point{30.0, 60.0}},
+		Geom:   pnltypes.Point{Point: orb.Point{30.0, 60.0}},
 	}}
 	client := writeClient(t, writer)
 
 	t.Run("не присланные поля остаются nil", func(t *testing.T) {
 		name := "Другое имя"
-		_, err := client.UpdateAttraction(ctx(t), &pb.UpdateAttractionRequest{
+		_, err := client.UpdateAttraction(ctx(t), &pnlmarkadmin.UpdateAttractionRequest{
 			Id: id.String(), Name: &name,
 		})
 		if err != nil {
@@ -176,7 +176,7 @@ func TestUpdateAttraction(t *testing.T) {
 	})
 
 	t.Run("replaceSlides=true с пустым списком удаляет все слайды", func(t *testing.T) {
-		_, err := client.UpdateAttraction(ctx(t), &pb.UpdateAttractionRequest{
+		_, err := client.UpdateAttraction(ctx(t), &pnlmarkadmin.UpdateAttractionRequest{
 			Id: id.String(), ReplaceSlides: true,
 		})
 		if err != nil {
@@ -192,7 +192,7 @@ func TestUpdateAttraction(t *testing.T) {
 
 	t.Run("одна координата из двух отвергается", func(t *testing.T) {
 		lat := 61.25
-		_, err := client.UpdateAttraction(ctx(t), &pb.UpdateAttractionRequest{
+		_, err := client.UpdateAttraction(ctx(t), &pnlmarkadmin.UpdateAttractionRequest{
 			Id: id.String(), Latitude: &lat,
 		})
 		if status.Code(err) != codes.InvalidArgument {
@@ -202,7 +202,7 @@ func TestUpdateAttraction(t *testing.T) {
 
 	t.Run("пара координат проходит", func(t *testing.T) {
 		lat, lon := 61.25, 73.4
-		_, err := client.UpdateAttraction(ctx(t), &pb.UpdateAttractionRequest{
+		_, err := client.UpdateAttraction(ctx(t), &pnlmarkadmin.UpdateAttractionRequest{
 			Id: id.String(), Latitude: &lat, Longitude: &lon,
 		})
 		if err != nil {
@@ -215,11 +215,11 @@ func TestUpdateAttraction(t *testing.T) {
 	})
 
 	t.Run("отсутствующий объект — NotFound", func(t *testing.T) {
-		writer.err = apperror.NewNotFoundErrorByID("attraction", id)
+		writer.err = pnlerror.NewNotFoundErrorByID("attraction", id)
 		t.Cleanup(func() { writer.err = nil })
 
 		name := "x"
-		_, err := client.UpdateAttraction(ctx(t), &pb.UpdateAttractionRequest{
+		_, err := client.UpdateAttraction(ctx(t), &pnlmarkadmin.UpdateAttractionRequest{
 			Id: id.String(), Name: &name,
 		})
 		if status.Code(err) != codes.NotFound {
@@ -234,7 +234,7 @@ func TestDeleteAttraction(t *testing.T) {
 	client := writeClient(t, writer)
 
 	t.Run("id доезжает до сервиса", func(t *testing.T) {
-		res, err := client.DeleteAttraction(ctx(t), &pb.DeleteAttractionRequest{Id: id.String()})
+		res, err := client.DeleteAttraction(ctx(t), &pnlmarkadmin.DeleteAttractionRequest{Id: id.String()})
 		if err != nil {
 			t.Fatalf("вызов: %v", err)
 		}
@@ -249,7 +249,7 @@ func TestDeleteAttraction(t *testing.T) {
 	t.Run("негодный uuid не доходит до сервиса", func(t *testing.T) {
 		writer.gotDelete, writer.called = uuid.Nil, false
 
-		_, err := client.DeleteAttraction(ctx(t), &pb.DeleteAttractionRequest{Id: "не-uuid"})
+		_, err := client.DeleteAttraction(ctx(t), &pnlmarkadmin.DeleteAttractionRequest{Id: "не-uuid"})
 		if status.Code(err) != codes.InvalidArgument {
 			t.Fatalf("код = %s, ждали InvalidArgument", status.Code(err))
 		}

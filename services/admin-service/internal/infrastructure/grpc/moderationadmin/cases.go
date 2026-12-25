@@ -7,22 +7,22 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	client "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/moderationadmin"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlclient "github.com/PinLightTeam/pnl-pkg/grpcclients/moderationadmin"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/moderation"
 )
 
 // Cases адаптирует общий клиент к порту use case.
 type Cases struct {
-	client *client.Client
+	client *pnlclient.Client
 }
 
-func NewCases(c *client.Client) *Cases {
+func NewCases(c *pnlclient.Client) *Cases {
 	return &Cases{client: c}
 }
 
 func (c *Cases) ListQueue(ctx context.Context, params moderation.ListParams) (moderation.QueuePage, error) {
-	page, err := c.client.ListQueue(ctx, client.ListParams{Page: params.Page, PageSize: params.PageSize, EntityType: params.EntityType})
+	page, err := c.client.ListQueue(ctx, pnlclient.ListParams{Page: params.Page, PageSize: params.PageSize, EntityType: params.EntityType})
 	if err != nil {
 		return moderation.QueuePage{}, wrapErr(err, 0, 0)
 	}
@@ -73,8 +73,8 @@ func (c *Cases) ListReportReasons(ctx context.Context) ([]moderation.ReportReaso
 func (c *Cases) CreateReportReason(ctx context.Context, title string) (moderation.ReportReason, error) {
 	item, err := c.client.CreateReportReason(ctx, title)
 	if err != nil {
-		if errors.Is(err, client.ErrInvalidRequest) {
-			return moderation.ReportReason{}, apperror.NewFieldValidationError("title", detail(err, client.ErrInvalidRequest), "value_error", nil)
+		if errors.Is(err, pnlclient.ErrInvalidRequest) {
+			return moderation.ReportReason{}, pnlapperror.NewFieldValidationError("title", detail(err, pnlclient.ErrInvalidRequest), "value_error", nil)
 		}
 		return moderation.ReportReason{}, wrapErr(err, 0, 0)
 	}
@@ -96,8 +96,8 @@ func (c *Cases) ListVerdictTemplates(ctx context.Context, page, pageSize int) (m
 func (c *Cases) CreateVerdictTemplate(ctx context.Context, title, text string, actor uint) (moderation.VerdictTemplate, error) {
 	item, err := c.client.CreateVerdictTemplate(ctx, title, text, actor)
 	if err != nil {
-		if errors.Is(err, client.ErrInvalidRequest) {
-			return moderation.VerdictTemplate{}, apperror.NewFieldValidationError("template", detail(err, client.ErrInvalidRequest), "value_error", nil)
+		if errors.Is(err, pnlclient.ErrInvalidRequest) {
+			return moderation.VerdictTemplate{}, pnlapperror.NewFieldValidationError("template", detail(err, pnlclient.ErrInvalidRequest), "value_error", nil)
 		}
 		return moderation.VerdictTemplate{}, wrapErr(err, 0, 0)
 	}
@@ -105,7 +105,7 @@ func (c *Cases) CreateVerdictTemplate(ctx context.Context, title, text string, a
 }
 
 func (c *Cases) List(ctx context.Context, params moderation.ListParams) (moderation.Page, error) {
-	page, err := c.client.ListCases(ctx, client.ListParams{
+	page, err := c.client.ListCases(ctx, pnlclient.ListParams{
 		Page:       params.Page,
 		PageSize:   params.PageSize,
 		Status:     params.Status,
@@ -147,15 +147,15 @@ func (c *Cases) Assign(ctx context.Context, id, moderatorID, assignedBy uint) (m
 func (c *Cases) Review(ctx context.Context, id, moderatorID uint, status, verdict string) (moderation.Case, error) {
 	item, err := c.client.ReviewCase(ctx, id, moderatorID, status, verdict)
 	if err != nil {
-		if errors.Is(err, client.ErrInvalidRequest) {
-			return moderation.Case{}, apperror.NewFieldValidationError("case", detail(err, client.ErrInvalidRequest), "value_error", id)
+		if errors.Is(err, pnlclient.ErrInvalidRequest) {
+			return moderation.Case{}, pnlapperror.NewFieldValidationError("case", detail(err, pnlclient.ErrInvalidRequest), "value_error", id)
 		}
 		return moderation.Case{}, wrapErr(err, id, moderatorID)
 	}
 	return toDomain(item), nil
 }
 
-func toDomain(src client.Case) moderation.Case {
+func toDomain(src pnlclient.Case) moderation.Case {
 	return moderation.Case{
 		ID:          src.ID,
 		EntityType:  src.EntityType,
@@ -176,15 +176,15 @@ func wrapErr(err error, id, moderatorID uint) error {
 	switch {
 	case err == nil:
 		return nil
-	case errors.Is(err, client.ErrCaseNotFound):
+	case errors.Is(err, pnlclient.ErrCaseNotFound):
 		return moderation.ErrNotFound(id)
-	case errors.Is(err, client.ErrCaseConflict):
-		return moderation.ErrConflict(id, detail(err, client.ErrCaseConflict))
-	case errors.Is(err, client.ErrInvalidRequest):
-		return moderation.ErrInvalidAssignee(moderatorID, detail(err, client.ErrInvalidRequest))
-	case errors.Is(err, client.ErrForbidden):
-		return apperror.NewForbiddenError(detail(err, client.ErrForbidden))
-	case errors.Is(err, client.ErrServiceUnavailable):
+	case errors.Is(err, pnlclient.ErrCaseConflict):
+		return moderation.ErrConflict(id, detail(err, pnlclient.ErrCaseConflict))
+	case errors.Is(err, pnlclient.ErrInvalidRequest):
+		return moderation.ErrInvalidAssignee(moderatorID, detail(err, pnlclient.ErrInvalidRequest))
+	case errors.Is(err, pnlclient.ErrForbidden):
+		return pnlapperror.NewForbiddenError(detail(err, pnlclient.ErrForbidden))
+	case errors.Is(err, pnlclient.ErrServiceUnavailable):
 		return moderation.ErrModerationUnavailable(err)
 	default:
 		return err

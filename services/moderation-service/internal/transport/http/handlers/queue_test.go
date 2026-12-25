@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
+	pnlauth "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/moderation-service/internal/domain/cases"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
@@ -47,7 +47,7 @@ func TestReportEndpointValidatesAndUsesAuthenticatedIdentity(t *testing.T) {
 			svc := &queueStub{}
 			r := gin.New()
 			require.NoError(t, r.SetTrustedProxies(nil))
-			NewQueueHandler(r.Group("/api/v2/moderation", auth.NotBanned()), svc, zap.NewNop())
+			NewQueueHandler(r.Group("/api/v2/moderation", pnlauth.NotBanned()), svc, zap.NewNop())
 			req := httptest.NewRequest(http.MethodPost, "/api/v2/moderation/reports", strings.NewReader(tc.body))
 			req.Header.Set("Content-Type", "application/json")
 			req.Header.Set("X-User-ID", tc.user)

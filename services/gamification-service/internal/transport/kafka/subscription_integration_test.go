@@ -4,10 +4,9 @@ import (
 	"testing"
 	"time"
 
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
+	pnlproducer "github.com/PinLightTeam/pnl-pkg/transport/kafka/producer"
 	segmentio "github.com/segmentio/kafka-go"
-
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/producer"
 )
 
 // TestSubscriptionEventResolvesSubscriber фиксирует, КОГО gamification-service
@@ -30,15 +29,15 @@ func TestSubscriptionEventResolvesSubscriber(t *testing.T) {
 
 	// Мета собирается ровно так, как это делает social-service:
 	// UserID = подписавшийся, SourceID = адресат подписки.
-	meta := producer.EventMeta{
-		EventType: events.SubscriptionCreated,
+	meta := pnlproducer.EventMeta{
+		EventType: pnlevents.SubscriptionCreated,
 		UserID:    "1005",
 		SourceID:  "9005",
 		Timestamp: time.Now().Format(time.RFC3339),
 	}
 
 	from := tailOffset(t, topic)
-	publish(t, topic, meta, events.NewSubscriptionCreated(events.SubscriptionPayload{
+	publish(t, topic, meta, pnlevents.NewSubscriptionCreated(pnlevents.SubscriptionPayload{
 		SubscriberID:   subscriberID,
 		TargetID:       targetID,
 		SubscriberName: "integration test",

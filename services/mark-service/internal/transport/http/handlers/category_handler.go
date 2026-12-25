@@ -3,16 +3,14 @@ package handlers
 import (
 	"net/http"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	errorhandler "github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/error"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/validation"
+	pnlerror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlerrorhandler "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlmiddleware "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app/use_cases/category"
 	dto "github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/transport/http/dto/category"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
-
-var allowedTypes = [4]string{"image/jpeg", "image/png", "image/webp", "image/svg+xml"}
 
 type CategoryHandler struct {
 	useCase *category.Application
@@ -28,8 +26,8 @@ func InitCategoryHandler(g *gin.RouterGroup, useCase *category.Application, logg
 	categoryGroup := g.Group("/category")
 	{
 		// Support both with and without trailing slash
-		categoryGroup.POST("", auth.AdminOnly(), handler.CreateCategory)
-		categoryGroup.POST("/", auth.AdminOnly(), handler.CreateCategory)
+		categoryGroup.POST("", pnlmiddleware.AdminOnly(), handler.CreateCategory)
+		categoryGroup.POST("/", pnlmiddleware.AdminOnly(), handler.CreateCategory)
 		categoryGroup.GET("/all", handler.GetCategories)
 	}
 }
@@ -39,7 +37,7 @@ func (h *CategoryHandler) CreateCategory(c *gin.Context) {
 
 	// 1. Валидация структуры запроса (binding tags)
 	if err := c.ShouldBind(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlerror.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -51,7 +49,7 @@ func (h *CategoryHandler) CreateCategory(c *gin.Context) {
 	})
 	if err != nil {
 		// 5. Обработка ошибок от сервисного слоя
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -64,7 +62,7 @@ func (h *CategoryHandler) GetCategories(c *gin.Context) {
 	res, err := h.useCase.Get.Handle(c.Request.Context())
 	if err != nil {
 		h.logger.Error("get categories", zap.Error(err))
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 

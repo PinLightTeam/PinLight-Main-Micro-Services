@@ -9,16 +9,16 @@ import (
 	"context"
 	"time"
 
-	markclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/stats/mark"
+	pnlmarkclient "github.com/PinLightTeam/pnl-pkg/grpcclients/stats/mark"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/user"
 )
 
 // Marks адаптирует общий клиент MarkStatsService к порту use case.
 type Marks struct {
-	client *markclient.Client
+	client *pnlmarkclient.Client
 }
 
-func NewMarks(client *markclient.Client) *Marks {
+func NewMarks(client *pnlmarkclient.Client) *Marks {
 	return &Marks{client: client}
 }
 

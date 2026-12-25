@@ -3,20 +3,20 @@ package domainerrors
 import (
 	"fmt"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+	pnlerror "github.com/PinLightTeam/pnl-pkg/errors"
 )
 
 // Mark validation errors
 var (
 	ErrMarkNotFound = func(id int) error {
-		return apperror.NewNotFoundErrorByID("mark_action", id)
+		return pnlerror.NewNotFoundErrorByID("mark_action", id)
 	}
 	ErrMarkNameRequired = func() error {
-		return apperror.NewRequiredError("markName")
+		return pnlerror.NewRequiredError("markName")
 	}
 
 	ErrMarkNameTooShort = func(name string) error {
-		return apperror.NewFieldValidationError(
+		return pnlerror.NewFieldValidationError(
 			"markName",
 			"must be at least 3 characters",
 			"value_error.any_str.min_length",
@@ -25,11 +25,11 @@ var (
 	}
 
 	ErrMarkNameTooLong = func(name string) error {
-		return apperror.NewTooLongError("markName", 100, name)
+		return pnlerror.NewTooLongError("markName", 100, name)
 	}
 
 	ErrInvalidDuration = func(duration int) error {
-		return apperror.NewFieldValidationError(
+		return pnlerror.NewFieldValidationError(
 			"duration",
 			"must be one of: 12, 24, 36, 48 hours",
 			"value_error.invalid_choice",
@@ -38,7 +38,7 @@ var (
 	}
 
 	ErrStartAtTooOld = func(maxDays int) error {
-		return apperror.NewFieldValidationError(
+		return pnlerror.NewFieldValidationError(
 			"startAt",
 			fmt.Sprintf("cannot be more than %d days in the past", maxDays),
 			"value_error.date.past_limit",
@@ -47,7 +47,7 @@ var (
 	}
 
 	ErrStartAtTooFuture = func(maxDays int) error {
-		return apperror.NewFieldValidationError(
+		return pnlerror.NewFieldValidationError(
 			"startAt",
 			fmt.Sprintf("cannot be more than %d days in the future", maxDays),
 			"value_error.date.future_limit",
@@ -56,11 +56,11 @@ var (
 	}
 
 	ErrPhotosRequired = func() error {
-		return apperror.NewRequiredError("photos")
+		return pnlerror.NewRequiredError("photos")
 	}
 
 	ErrTooManyPhotos = func(count, max int) error {
-		return apperror.NewFieldValidationError(
+		return pnlerror.NewFieldValidationError(
 			"photos",
 			fmt.Sprintf("maximum %d photos allowed, got %d", max, count),
 			"value_error.list.max_length",
@@ -69,7 +69,7 @@ var (
 	}
 
 	ErrPhotoInvalidMimeType = func(index int, mimeType string) error {
-		return apperror.NewFieldValidationError(
+		return pnlerror.NewFieldValidationError(
 			fmt.Sprintf("photos[%d]", index),
 			"must be image/jpeg, image/png, or image/webp",
 			"value_error.mime_type",
@@ -78,7 +78,7 @@ var (
 	}
 
 	ErrPhotoInvalidImage = func(index int) error {
-		return apperror.NewFieldValidationError(
+		return pnlerror.NewFieldValidationError(
 			fmt.Sprintf("photos[%d]", index),
 			"file is not a valid image",
 			"value_error.image",
@@ -87,7 +87,7 @@ var (
 	}
 
 	ErrCategoryNotActive = func(categoryId uint) error {
-		return apperror.NewFieldValidationError(
+		return pnlerror.NewFieldValidationError(
 			"categoryId",
 			"category is not active",
 			"value_error.category.inactive",
@@ -95,7 +95,7 @@ var (
 		)
 	}
 	ErrLikeAlreadySet = func() error {
-		return apperror.NewConflictError("like", "like for this mark_action already set", "")
+		return pnlerror.NewConflictError("like", "like for this mark_action already set", "")
 	}
 )
 
@@ -103,7 +103,7 @@ var (
 
 var (
 	ErrDailyMarkLimitExceeded = func(limit int) error {
-		return apperror.NewConflictError(
+		return pnlerror.NewConflictError(
 			"userId",
 			fmt.Sprintf("daily mark_action creation limit exceeded (%d marks per day)", limit),
 			nil,

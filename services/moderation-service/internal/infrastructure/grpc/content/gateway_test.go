@@ -7,46 +7,46 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	commentclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/commentadmin"
-	markclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/markadmin"
+	pnlcommentclient "github.com/PinLightTeam/pnl-pkg/grpcclients/commentadmin"
+	pnlmarkclient "github.com/PinLightTeam/pnl-pkg/grpcclients/markadmin"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/moderation-service/internal/domain/cases"
 )
 
 type fakeMarks struct {
-	item   *markclient.Mark
+	item   *pnlmarkclient.Mark
 	id     uint
 	hidden bool
 	err    error
 }
 
-func (f *fakeMarks) GetMark(_ context.Context, id uint) (markclient.Mark, error) {
+func (f *fakeMarks) GetMark(_ context.Context, id uint) (pnlmarkclient.Mark, error) {
 	if f.item != nil {
 		return *f.item, f.err
 	}
-	return markclient.Mark{ID: id, UserID: 7}, f.err
+	return pnlmarkclient.Mark{ID: id, UserID: 7}, f.err
 }
 
-func (f *fakeMarks) SetMarkHidden(_ context.Context, id uint, hidden bool) (markclient.Mark, error) {
+func (f *fakeMarks) SetMarkHidden(_ context.Context, id uint, hidden bool) (pnlmarkclient.Mark, error) {
 	f.id, f.hidden = id, hidden
-	return markclient.Mark{}, f.err
+	return pnlmarkclient.Mark{}, f.err
 }
 
 type fakeComments struct {
-	item            *commentclient.Comment
+	item            *pnlcommentclient.Comment
 	id, moderatorID uint
 	err             error
 }
 
-func (f *fakeComments) GetComment(_ context.Context, id uint) (commentclient.Comment, error) {
+func (f *fakeComments) GetComment(_ context.Context, id uint) (pnlcommentclient.Comment, error) {
 	if f.item != nil {
 		return *f.item, f.err
 	}
-	return commentclient.Comment{ID: id, Status: "active", Author: commentclient.Author{ID: 8}}, f.err
+	return pnlcommentclient.Comment{ID: id, Status: "active", Author: pnlcommentclient.Author{ID: 8}}, f.err
 }
 
-func (f *fakeComments) RemoveComment(_ context.Context, id, moderatorID uint) (commentclient.Comment, error) {
+func (f *fakeComments) RemoveComment(_ context.Context, id, moderatorID uint) (pnlcommentclient.Comment, error) {
 	f.id, f.moderatorID = id, moderatorID
-	return commentclient.Comment{}, f.err
+	return pnlcommentclient.Comment{}, f.err
 }
 
 func TestDeactivateMarkHidesIt(t *testing.T) {
@@ -69,8 +69,8 @@ func TestDeactivateCommentPassesModerator(t *testing.T) {
 
 func TestDeactivateTreatsGoneContentAsDone(t *testing.T) {
 	g := NewGateway(
-		&fakeMarks{err: markclient.ErrMarkNotFound},
-		&fakeComments{err: commentclient.ErrCommentConflict},
+		&fakeMarks{err: pnlmarkclient.ErrMarkNotFound},
+		&fakeComments{err: pnlcommentclient.ErrCommentConflict},
 	)
 
 	require.NoError(t, g.Deactivate(context.Background(), cases.EntityMark, 1, 7))
@@ -78,7 +78,7 @@ func TestDeactivateTreatsGoneContentAsDone(t *testing.T) {
 }
 
 func TestDeactivateMapsUnavailableAndUnknown(t *testing.T) {
-	g := NewGateway(&fakeMarks{err: markclient.ErrServiceUnavailable}, nil)
+	g := NewGateway(&fakeMarks{err: pnlmarkclient.ErrServiceUnavailable}, nil)
 
 	err := g.Deactivate(context.Background(), cases.EntityMark, 1, 7)
 	require.Error(t, err)
@@ -86,5 +86,5 @@ func TestDeactivateMapsUnavailableAndUnknown(t *testing.T) {
 
 	require.Error(t, g.Deactivate(context.Background(), cases.EntityComment, 1, 7), "comments client not configured")
 	require.Error(t, g.Deactivate(context.Background(), "unknown", 1, 7))
-	require.False(t, errors.Is(g.Deactivate(context.Background(), "unknown", 1, 7), markclient.ErrServiceUnavailable))
+	require.False(t, errors.Is(g.Deactivate(context.Background(), "unknown", 1, 7), pnlmarkclient.ErrServiceUnavailable))
 }

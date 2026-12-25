@@ -1,9 +1,9 @@
 package domainerrors
 
-import "github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+import pnlerror "github.com/PinLightTeam/pnl-pkg/errors"
 
 var (
 	ErrLevelNotFount = func(level uint) error {
-		return apperror.NewNotFoundError("levels", "level", level)
+		return pnlerror.NewNotFoundError("levels", "level", level)
 	}
 )

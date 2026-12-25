@@ -5,7 +5,7 @@
 # Сборка:
 #   docker build --build-arg SERVICE=mark-service -f build/Dockerfile .
 # ==========================================================
-ARG GO_VERSION=1.26.10
+ARG GO_VERSION=1.26.12
 ARG ALPINE_VERSION=3.22
 
 # ==========================================================

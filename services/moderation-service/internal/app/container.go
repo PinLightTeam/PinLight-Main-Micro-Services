@@ -1,15 +1,15 @@
 package app
 
 import (
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/producer"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/topic"
+	pnlproducer "github.com/PinLightTeam/pnl-pkg/transport/kafka/producer"
+	pnltopic "github.com/PinLightTeam/pnl-pkg/transport/kafka/topic"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/moderation-service/internal/worker/notifications"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
 
-	commentclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/commentadmin"
-	markclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/markadmin"
-	userclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/user"
+	pnlcommentclient "github.com/PinLightTeam/pnl-pkg/grpcclients/commentadmin"
+	pnlmarkclient "github.com/PinLightTeam/pnl-pkg/grpcclients/markadmin"
+	pnluserclient "github.com/PinLightTeam/pnl-pkg/grpcclients/user"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/moderation-service/internal/config"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/moderation-service/internal/domain/cases"
 	grpcaccess "github.com/RealTimeMap/RealTimeMap-backend/services/moderation-service/internal/infrastructure/grpc/access"
@@ -24,11 +24,11 @@ type Container struct {
 	CaseSrv           *cases.Services
 	QueueSrv          *cases.QueueService
 	NotificationRelay *notifications.Relay
-	Publisher         *producer.Producer
+	Publisher         *pnlproducer.Producer
 
-	markClient    *markclient.Client
-	commentClient *commentclient.Client
-	userClient    *userclient.Client
+	markClient    *pnlmarkclient.Client
+	commentClient *pnlcommentclient.Client
+	userClient    *pnluserclient.Client
 }
 
 func MustContainer(cfg *config.Config, db *gorm.DB, log *zap.Logger) *Container {
@@ -41,7 +41,7 @@ func MustContainer(cfg *config.Config, db *gorm.DB, log *zap.Logger) *Container 
 		comments grpccontent.CommentAPI
 	)
 	if cfg.MarkAdmin.Address != "" {
-		client, err := markclient.NewClient(cfg.MarkAdmin)
+		client, err := pnlmarkclient.NewClient(cfg.MarkAdmin)
 		if err != nil {
 			log.Fatal("Failed to create mark-service gRPC client", zap.Error(err))
 		}
@@ -51,7 +51,7 @@ func MustContainer(cfg *config.Config, db *gorm.DB, log *zap.Logger) *Container 
 		log.Warn("markAdmin address is empty: rejecting marks will fail with 503")
 	}
 	if cfg.CommentAdmin.Address != "" {
-		client, err := commentclient.NewClient(cfg.CommentAdmin)
+		client, err := pnlcommentclient.NewClient(cfg.CommentAdmin)
 		if err != nil {
 			log.Fatal("Failed to create comment-service gRPC client", zap.Error(err))
 		}
@@ -65,7 +65,7 @@ func MustContainer(cfg *config.Config, db *gorm.DB, log *zap.Logger) *Container 
 	var opts []cases.Option
 	var access cases.AccessGateway
 	if cfg.Auth.Address != "" {
-		client, err := userclient.NewClient(&userclient.Config{
+		client, err := pnluserclient.NewClient(&pnluserclient.Config{
 			Address: cfg.Auth.Address,
 			Timeout: cfg.Auth.Timeout,
 		})
@@ -87,7 +87,7 @@ func MustContainer(cfg *config.Config, db *gorm.DB, log *zap.Logger) *Container 
 	c.CaseSrv = cases.NewServices(caseRepo, content, log, opts...)
 	c.QueueSrv = cases.NewQueueService(postgres.NewQueueRepository(db), content, access)
 	if cfg.Kafka.Enabled && len(cfg.Kafka.Brokers) > 0 {
-		c.Publisher = producer.New(producer.DefaultConfig().WithBrokers(cfg.Kafka.Brokers...).WithTopic(topic.ModerationEvents), producer.WithLogger(log))
+		c.Publisher = pnlproducer.New(pnlproducer.DefaultConfig().WithBrokers(cfg.Kafka.Brokers...).WithTopic(pnltopic.ModerationEvents), pnlproducer.WithLogger(log))
 		c.NotificationRelay = notifications.NewRelay(postgres.NewNotificationStore(db), c.Publisher, log)
 	} else {
 		log.Warn("Kafka disabled: rejection notifications stay in the database until Kafka is enabled")

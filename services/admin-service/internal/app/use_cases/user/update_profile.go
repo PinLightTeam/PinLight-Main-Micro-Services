@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
 )
 
 type ProfileEditor interface {
@@ -27,18 +27,18 @@ func NewUpdateProfileHandler(editor ProfileEditor) *UpdateProfileHandler {
 
 func (h *UpdateProfileHandler) Get(ctx context.Context, id uint) (Profile, error) {
 	if h.editor == nil {
-		return Profile{}, apperror.NewServiceUnavailableError("social-service", errors.New("profile service is not configured"))
+		return Profile{}, pnlapperror.NewServiceUnavailableError("social-service", errors.New("profile service is not configured"))
 	}
 	return h.editor.GetProfile(ctx, id)
 }
 
 func (h *UpdateProfileHandler) Handle(ctx context.Context, id uint, username, tag string) error {
 	if h.editor == nil {
-		return apperror.NewServiceUnavailableError("social-service", errors.New("profile service is not configured"))
+		return pnlapperror.NewServiceUnavailableError("social-service", errors.New("profile service is not configured"))
 	}
 	username, tag = strings.TrimSpace(username), strings.TrimSpace(tag)
 	if username == "" || tag == "" {
-		return apperror.NewFieldValidationError("profile", "username and tag are required", "value_error", nil)
+		return pnlapperror.NewFieldValidationError("profile", "username and tag are required", "value_error", nil)
 	}
 	return h.editor.UpdateProfile(ctx, id, username, tag)
 }

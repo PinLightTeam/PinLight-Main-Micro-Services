@@ -1,24 +1,24 @@
 package domainerrors
 
-import "github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+import pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
 
 var (
 	ProfileNotFound = func(id uint) error {
-		return apperror.NewNotFoundError("profile", "user_id", id)
+		return pnlapperror.NewNotFoundError("profile", "user_id", id)
 	}
 	ProfileAlreadyExists = func(id uint) error {
-		return apperror.NewConflictError("profile", "user_id", id)
+		return pnlapperror.NewConflictError("profile", "user_id", id)
 	}
 	TagAlreadyTaken = func(tag string) error {
-		return apperror.NewConflictError("profile", "tag", tag)
+		return pnlapperror.NewConflictError("profile", "tag", tag)
 	}
 	ProgressServiceUnavailable = func(err error) error {
-		return apperror.NewServiceUnavailableError("gamification-service", err)
+		return pnlapperror.NewServiceUnavailableError("gamification-service", err)
 	}
 	MarkServiceUnavailable = func(err error) error {
-		return apperror.NewServiceUnavailableError("mark_action-service", err)
+		return pnlapperror.NewServiceUnavailableError("mark_action-service", err)
 	}
 	DateValidationErr = func(field, message string, value interface{}) error {
-		return apperror.NewFieldValidationError(field, message, "value_error", value)
+		return pnlapperror.NewFieldValidationError(field, message, "value_error", value)
 	}
 )

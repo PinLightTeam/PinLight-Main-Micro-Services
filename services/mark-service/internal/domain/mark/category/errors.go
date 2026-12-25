@@ -3,26 +3,26 @@ package category
 import (
 	"fmt"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+	pnlerror "github.com/PinLightTeam/pnl-pkg/errors"
 )
 
 // Category validation domainerrors
 var (
 	ErrCategoryNameRequired = func() error {
-		return apperror.NewRequiredError("categoryName")
+		return pnlerror.NewRequiredError("categoryName")
 	}
 
 	ErrCategoryNameTooLong = func(name string) error {
-		return apperror.NewTooLongError("categoryName", 64, name)
+		return pnlerror.NewTooLongError("categoryName", 64, name)
 	}
 
 	ErrCategoryAlreadyExists = func(name string) error {
-		return apperror.NewAlreadyExistsError("categoryName", name)
+		return pnlerror.NewAlreadyExistsError("categoryName", name)
 	}
 
 	// Категорию с метками не удаляем: ссылки остались бы битыми.
 	ErrCategoryInUse = func(id uint, marks int64) error {
-		return apperror.NewConflictError(
+		return pnlerror.NewConflictError(
 			"categoryId",
 			fmt.Sprintf("категория используется в %d метках", marks),
 			id,
@@ -30,23 +30,23 @@ var (
 	}
 
 	ErrCategoryColorRequired = func() error {
-		return apperror.NewRequiredError("color")
+		return pnlerror.NewRequiredError("color")
 	}
 
 	ErrCategoryColorInvalid = func(color string) error {
-		return apperror.NewInvalidFormatError("color", "hex (#RRGGBB)", color)
+		return pnlerror.NewInvalidFormatError("color", "hex (#RRGGBB)", color)
 	}
 
 	ErrCategoryIconRequired = func() error {
-		return apperror.NewRequiredError("icon")
+		return pnlerror.NewRequiredError("icon")
 	}
 
 	ErrCategoryIconInvalid = func() error {
-		return apperror.NewInvalidImageError("icon")
+		return pnlerror.NewInvalidImageError("icon")
 	}
 
 	ErrCategoryIconMimeType = func(mimeType string) error {
-		return apperror.NewInvalidMimeTypeError(
+		return pnlerror.NewInvalidMimeTypeError(
 			"icon",
 			[]string{"image/jpeg", "image/png", "image/webp", "image/svg+xml"},
 			mimeType,
@@ -54,7 +54,7 @@ var (
 	}
 
 	ErrCategoryNotFound = func(value any) error {
-		return apperror.NewNotFoundError("category", "categoryId", value)
+		return pnlerror.NewNotFoundError("category", "categoryId", value)
 	}
 )
 
@@ -62,7 +62,7 @@ var (
 
 var (
 	ErrCannotDeleteActiveCategory = func(categoryName string, markCount int) error {
-		return apperror.NewConflictError(
+		return pnlerror.NewConflictError(
 			"categoryId",
 			fmt.Sprintf("cannot delete category '%s' with %d active marks", categoryName, markCount),
 			nil,
@@ -73,14 +73,14 @@ var (
 // Infrastructure domainerrors
 var (
 	ErrDatabaseQuery = func(operation string, cause error) error {
-		return apperror.WrapInternalError(
+		return pnlerror.WrapInternalError(
 			fmt.Sprintf("database %s failed", operation),
 			cause,
 		)
 	}
 
 	ErrStorageOperation = func(operation string, cause error) error {
-		return apperror.WrapInternalError(
+		return pnlerror.WrapInternalError(
 			fmt.Sprintf("storage %s failed", operation),
 			cause,
 		)

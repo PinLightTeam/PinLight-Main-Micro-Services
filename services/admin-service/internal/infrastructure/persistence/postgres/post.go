@@ -9,7 +9,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/txmanager"
+	pnltxmanager "github.com/PinLightTeam/pnl-pkg/infrastructure/database/txmanager"
 	postcases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/post"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/post"
 )
@@ -23,7 +23,7 @@ func NewPosts(db *gorm.DB) postcases.Repository {
 }
 
 func (r *Posts) conn(ctx context.Context) *gorm.DB {
-	return txmanager.DBFromCtx(ctx, r.db)
+	return pnltxmanager.DBFromCtx(ctx, r.db)
 }
 
 func withAttachments(db *gorm.DB) *gorm.DB {

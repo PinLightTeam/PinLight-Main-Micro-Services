@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"sync"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/mediavalidator"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlmediavalidator "github.com/PinLightTeam/pnl-pkg/media/validator"
 )
 
 const (
@@ -20,14 +20,14 @@ var allowedMimeTypes = []string{"image/jpeg", "image/png", "image/webp"}
 
 // processPhotoUploads читает файлы в память параллельно и валидирует их
 // Возвращает чистые данные []PhotoInput для передачи в Service Layer (Clean Architecture)
-func processPhotoUploads(fileHeaders []*multipart.FileHeader) ([]mediavalidator.PhotoInput, error) {
+func processPhotoUploads(fileHeaders []*multipart.FileHeader) ([]pnlmediavalidator.PhotoInput, error) {
 	if len(fileHeaders) == 0 {
 		return nil, nil
 	}
 
 	// Проверка количества
 	if len(fileHeaders) > maxPhotosPerMark {
-		return nil, apperror.NewFieldValidationError(
+		return nil, pnlapperror.NewFieldValidationError(
 			"photos",
 			fmt.Sprintf("too many photos. Maximum allowed: %d, received: %d", maxPhotosPerMark, len(fileHeaders)),
 			"value_error.list.max_items",
@@ -45,9 +45,9 @@ func processPhotoUploads(fileHeaders []*multipart.FileHeader) ([]mediavalidator.
 }
 
 // readFilesParallel читает файлы параллельно и валидирует MIME type из реальных байтов
-func readFilesParallel(fileHeaders []*multipart.FileHeader) ([]mediavalidator.PhotoInput, error) {
+func readFilesParallel(fileHeaders []*multipart.FileHeader) ([]pnlmediavalidator.PhotoInput, error) {
 	type readResult struct {
-		photo mediavalidator.PhotoInput
+		photo pnlmediavalidator.PhotoInput
 		index int
 		err   error
 	}
@@ -82,7 +82,7 @@ func readFilesParallel(fileHeaders []*multipart.FileHeader) ([]mediavalidator.Ph
 	}
 
 	// Сортировка по индексу для сохранения порядка
-	photos := make([]mediavalidator.PhotoInput, len(fileHeaders))
+	photos := make([]pnlmediavalidator.PhotoInput, len(fileHeaders))
 	for _, r := range results {
 		photos[r.index] = r.photo
 	}
@@ -91,10 +91,10 @@ func readFilesParallel(fileHeaders []*multipart.FileHeader) ([]mediavalidator.Ph
 }
 
 // readSingleFile читает один файл и валидирует его
-func readSingleFile(index int, header *multipart.FileHeader) (mediavalidator.PhotoInput, error) {
+func readSingleFile(index int, header *multipart.FileHeader) (pnlmediavalidator.PhotoInput, error) {
 	// Проверка размера
 	if header.Size > maxFileSize {
-		return mediavalidator.PhotoInput{}, apperror.NewFieldValidationError(
+		return pnlmediavalidator.PhotoInput{}, pnlapperror.NewFieldValidationError(
 			fmt.Sprintf("photos[%d]", index),
 			fmt.Sprintf("file size exceeds maximum allowed size of %d MB", maxFileSize/(1024*1024)),
 			"value_error.file.too_large",
@@ -105,7 +105,7 @@ func readSingleFile(index int, header *multipart.FileHeader) (mediavalidator.Pho
 	// Открыть файл
 	file, err := header.Open()
 	if err != nil {
-		return mediavalidator.PhotoInput{}, apperror.NewFieldValidationError(
+		return pnlmediavalidator.PhotoInput{}, pnlapperror.NewFieldValidationError(
 			fmt.Sprintf("photos[%d]", index),
 			"failed to open uploaded file",
 			"value_error.file.open",
@@ -117,7 +117,7 @@ func readSingleFile(index int, header *multipart.FileHeader) (mediavalidator.Pho
 	// Читаем в память
 	data, err := io.ReadAll(file)
 	if err != nil {
-		return mediavalidator.PhotoInput{}, apperror.NewFieldValidationError(
+		return pnlmediavalidator.PhotoInput{}, pnlapperror.NewFieldValidationError(
 			fmt.Sprintf("photos[%d]", index),
 			"failed to read uploaded file",
 			"value_error.file.read",
@@ -128,14 +128,14 @@ func readSingleFile(index int, header *multipart.FileHeader) (mediavalidator.Pho
 	// Валидация MIME type из реальных байтов (не из HTTP заголовка!)
 	mimeType := http.DetectContentType(data)
 	if !isAllowedMimeType(mimeType) {
-		return mediavalidator.PhotoInput{}, apperror.NewInvalidMimeTypeError(
+		return pnlmediavalidator.PhotoInput{}, pnlapperror.NewInvalidMimeTypeError(
 			fmt.Sprintf("photos[%d]", index),
 			allowedMimeTypes,
 			mimeType,
 		)
 	}
 
-	return mediavalidator.PhotoInput{
+	return pnlmediavalidator.PhotoInput{
 		Data:     data,
 		FileName: header.Filename,
 	}, nil

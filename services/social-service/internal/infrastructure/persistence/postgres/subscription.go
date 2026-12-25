@@ -3,8 +3,8 @@ package postgres
 import (
 	"context"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/txmanager"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+	pnltxmanager "github.com/PinLightTeam/pnl-pkg/infrastructure/database/txmanager"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/model"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/repository"
 	"go.uber.org/zap"
@@ -26,9 +26,9 @@ func NewPgSubscriptionRepository(db *gorm.DB, logger *zap.Logger) repository.Sub
 }
 
 // dbCtx возвращает транзакцию из контекста (если сервис обернул вызов в
-// txmanager.WithTx) либо собственный пул.
+// pnltxmanager.WithTx) либо собственный пул.
 func (r *PgSubscriptionRepository) dbCtx(ctx context.Context) *gorm.DB {
-	return txmanager.DBFromCtx(ctx, r.db)
+	return pnltxmanager.DBFromCtx(ctx, r.db)
 }
 
 // Subscribe создаёт подписку. Повторная подписка не считается ошибкой на уровне
@@ -68,12 +68,12 @@ func (r *PgSubscriptionRepository) Exists(ctx context.Context, subscriberID, tar
 }
 
 // GetSubscriptions профили, на которые подписан userID.
-func (r *PgSubscriptionRepository) GetSubscriptions(ctx context.Context, userID uint, params pagination.Params) ([]uint, int64, error) {
+func (r *PgSubscriptionRepository) GetSubscriptions(ctx context.Context, userID uint, params pnlpagination.Params) ([]uint, int64, error) {
 	return r.pluckPage(ctx, "subscriber_id = ?", userID, "target_id", params)
 }
 
 // GetSubscribers профили, подписанные на userID.
-func (r *PgSubscriptionRepository) GetSubscribers(ctx context.Context, userID uint, params pagination.Params) ([]uint, int64, error) {
+func (r *PgSubscriptionRepository) GetSubscribers(ctx context.Context, userID uint, params pnlpagination.Params) ([]uint, int64, error) {
 	return r.pluckPage(ctx, "target_id = ?", userID, "subscriber_id", params)
 }
 
@@ -107,7 +107,7 @@ func (r *PgSubscriptionRepository) pluckPage(
 	where string,
 	userID uint,
 	column string,
-	params pagination.Params,
+	params pnlpagination.Params,
 ) ([]uint, int64, error) {
 	var (
 		ids   []uint

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/consumer"
+	pnlconsumer "github.com/PinLightTeam/pnl-pkg/transport/kafka/consumer"
 	"github.com/segmentio/kafka-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -38,7 +38,7 @@ func TestHandleMessageUserDeleted(t *testing.T) {
 		h := NewHandler(nil, &fakeEraser{err: errors.New("db down")}, zap.NewNop())
 
 		err := h.HandleMessage(context.Background(), msg)
-		assert.ErrorIs(t, err, consumer.ErrRetryable)
+		assert.ErrorIs(t, err, pnlconsumer.ErrRetryable)
 	})
 
 	t.Run("без user_id — пропуск, удалять некого", func(t *testing.T) {
@@ -47,7 +47,7 @@ func TestHandleMessageUserDeleted(t *testing.T) {
 
 		err := h.HandleMessage(context.Background(), kafka.Message{Value: []byte(
 			`{"type":"user.deleted","payload":{"email":"a@b.c"}}`)})
-		assert.ErrorIs(t, err, consumer.ErrSkip)
+		assert.ErrorIs(t, err, pnlconsumer.ErrSkip)
 		assert.Empty(t, eraser.calls)
 	})
 }

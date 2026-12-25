@@ -7,7 +7,7 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/notification-service/internal/domain/notification"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/notification-service/internal/domain/token"
 )
@@ -46,7 +46,7 @@ func (h *BroadcastHandler) Start(ctx context.Context, p Push) (int64, error) {
 	}
 
 	if !h.running.CompareAndSwap(false, true) {
-		return 0, apperror.NewConflictError("broadcast", "broadcast is already in progress", nil)
+		return 0, pnlapperror.NewConflictError("broadcast", "broadcast is already in progress", nil)
 	}
 
 	devices, err := h.source.CountEnabled(ctx)

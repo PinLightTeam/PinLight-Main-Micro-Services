@@ -3,24 +3,24 @@ package category
 import (
 	"fmt"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
 )
 
 var (
 	ErrNotFound = func(id uint) error {
-		return apperror.NewNotFoundErrorByID("category", id)
+		return pnlapperror.NewNotFoundErrorByID("category", id)
 	}
 	ErrMarkUnavailable = func(cause error) error {
-		return apperror.NewServiceUnavailableError("mark-service", cause)
+		return pnlapperror.NewServiceUnavailableError("mark-service", cause)
 	}
 	// Категорию с метками удалить нельзя — её выключают через isActive.
 	ErrInUse = func(id uint, detail string) error {
-		return apperror.NewConflictError("categoryId", detail, id)
+		return pnlapperror.NewConflictError("categoryId", detail, id)
 	}
 	ErrAlreadyExists = func(name string) error {
-		return apperror.NewAlreadyExistsError("categoryName", name)
+		return pnlapperror.NewAlreadyExistsError("categoryName", name)
 	}
 	ErrInvalid = func(detail string) error {
-		return apperror.NewInvalidFormatError("category", "valid category", fmt.Sprint(detail))
+		return pnlapperror.NewInvalidFormatError("category", "valid category", fmt.Sprint(detail))
 	}
 )

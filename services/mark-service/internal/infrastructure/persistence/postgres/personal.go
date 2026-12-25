@@ -4,10 +4,10 @@ import (
 	"context"
 	"errors"
 
+	pnldbtx "github.com/PinLightTeam/pnl-pkg/infrastructure/database/txmanager"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/txmanager"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/personal"
 )
 
@@ -25,9 +25,9 @@ func NewPgPersonalMarkRepository(db *gorm.DB, logger *zap.Logger) personal.Repos
 }
 
 // dbCtx возвращает транзакцию из контекста (если сервис обернул вызов в
-// txmanager.WithTx) либо собственный пул.
+// pnldbtx.WithTx) либо собственный пул.
 func (r *PgPersonalMarkRepository) dbCtx(ctx context.Context) *gorm.DB {
-	return txmanager.DBFromCtx(ctx, r.db)
+	return pnldbtx.DBFromCtx(ctx, r.db)
 }
 
 func (r *PgPersonalMarkRepository) Create(ctx context.Context, obj *personal.Model) error {

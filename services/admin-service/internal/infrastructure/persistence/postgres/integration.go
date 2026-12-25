@@ -9,8 +9,8 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/txmanager"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
+	pnltxmanager "github.com/PinLightTeam/pnl-pkg/infrastructure/database/txmanager"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
 	integrationcases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/integration"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/integration"
 )
@@ -51,7 +51,7 @@ func NewIntegrations(db *gorm.DB, secrets Secrets) integrationcases.Repository {
 }
 
 func (r *Integrations) conn(ctx context.Context) *gorm.DB {
-	return txmanager.DBFromCtx(ctx, r.db).WithContext(ctx)
+	return pnltxmanager.DBFromCtx(ctx, r.db).WithContext(ctx)
 }
 
 func (r *Integrations) GetTelegram(ctx context.Context) (*integration.Telegram, error) {
@@ -127,16 +127,16 @@ func NewIntegrationEvents(db *gorm.DB, topic string) integrationcases.Events {
 }
 
 func (e *IntegrationEvents) EnqueueIntegration(ctx context.Context, kind string, version uint, configured bool) error {
-	body, err := json.Marshal(events.NewIntegrationEvent(events.IntegrationPayload{
+	body, err := json.Marshal(pnlevents.NewIntegrationEvent(pnlevents.IntegrationPayload{
 		Kind: kind, Version: version, Configured: configured,
 	}))
 	if err != nil {
 		return err
 	}
-	return txmanager.DBFromCtx(ctx, e.db).Create(&outboxRecord{
+	return pnltxmanager.DBFromCtx(ctx, e.db).Create(&outboxRecord{
 		Topic:     e.topic,
 		Key:       "integration:" + kind,
-		EventType: events.IntegrationUpdated,
+		EventType: pnlevents.IntegrationUpdated,
 		SourceID:  kind,
 		Payload:   body,
 	}).Error

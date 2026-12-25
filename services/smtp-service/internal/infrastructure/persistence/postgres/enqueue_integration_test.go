@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/logger"
+	pnllogger "github.com/PinLightTeam/pnl-pkg/logger"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/domain/email"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/domain/template"
 	"github.com/google/uuid"
@@ -36,7 +36,7 @@ func setupEmailService(t *testing.T) (*email.Service, email.Repository, string) 
 	t.Helper()
 
 	repo, events, _, run := setupRepo(t)
-	log := logger.NewNop()
+	log := pnllogger.NewNop()
 	svc := email.NewService(repo, events, template.NewRenderer(fixedProvider{}), 5, log)
 
 	return svc, repo, run

@@ -3,18 +3,17 @@ package personal
 import (
 	"context"
 
+	pnlimagevalidator "github.com/PinLightTeam/pnl-pkg/media/validator"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
+	pnlslice "github.com/PinLightTeam/pnl-pkg/utils/slice"
 	"github.com/google/uuid"
-
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/mediavalidator"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/utils"
 )
 
 // UpdatePersonalMarkParams — частичное обновление: nil-поле означает "не трогать".
 // Скалярные поля приходят указателями именно поэтому: пустой Title и снятый
 // IsVisible иначе неотличимы от отсутствующего поля.
 type UpdatePersonalMarkParams struct {
-	Geom *types.Point
+	Geom *pnltypes.Point
 
 	Title       *string
 	Description *string
@@ -28,7 +27,7 @@ type UpdatePersonalMarkParams struct {
 
 	// PhotosToDelete — URL существующих фото, ссылки на которые надо убрать.
 	PhotosToDelete []string
-	Photos         []mediavalidator.PhotoInput
+	Photos         []pnlimagevalidator.PhotoInput
 }
 
 func (s *Service) Update(ctx context.Context, params UpdatePersonalMarkParams, markID, userID uint) (*Model, error) {
@@ -47,7 +46,7 @@ func (s *Service) Update(ctx context.Context, params UpdatePersonalMarkParams, m
 		return nil, err
 	}
 
-	validIds := utils.UniqueValues(params.GroupsIds)
+	validIds := pnlslice.UniqueValues(params.GroupsIds)
 
 	err = s.tx.WithTx(ctx, func(txCtx context.Context) error {
 		var groups []*Group
@@ -115,16 +114,16 @@ func applyUpdates(obj *Model, params UpdatePersonalMarkParams) {
 // второй метке.
 func (s *Service) updatePhotos(
 	ctx context.Context,
-	current types.Photos,
-	newPhotos []mediavalidator.PhotoInput,
+	current pnltypes.Photos,
+	newPhotos []pnlimagevalidator.PhotoInput,
 	photosToDelete []string,
-) (types.Photos, error) {
+) (pnltypes.Photos, error) {
 	deleteMap := make(map[string]struct{}, len(photosToDelete))
 	for _, url := range photosToDelete {
 		deleteMap[url] = struct{}{}
 	}
 
-	kept := make(types.Photos, 0, len(current))
+	kept := make(pnltypes.Photos, 0, len(current))
 	for _, photo := range current {
 		if _, drop := deleteMap[photo.URL]; !drop {
 			kept = append(kept, photo)

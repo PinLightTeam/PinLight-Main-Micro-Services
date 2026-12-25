@@ -3,7 +3,7 @@ package bug
 import (
 	"context"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/feedback-service/internal/domain/bug"
 	"go.uber.org/zap"
 )
@@ -71,7 +71,7 @@ func (h *CreatorBugHandler) Handle(ctx context.Context, cmd CreateBugCommand) er
 	}
 
 	created := *obj
-	publishAsync(h.logger, events.BugCreated, func(ctx context.Context) error {
+	publishAsync(h.logger, pnlevents.BugCreated, func(ctx context.Context) error {
 		return h.publisher.PublishBugCreated(ctx, &created)
 	})
 	return nil

@@ -3,8 +3,8 @@ package http
 import (
 	"github.com/gin-gonic/gin"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
+	pnlhttp "github.com/PinLightTeam/pnl-pkg/transport/http/handlers"
+	pnlauth "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/app"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/transport/http/handlers"
 )
@@ -12,7 +12,7 @@ import (
 func RegisterRoutes(g *gin.Engine, container *app.Container) {
 	api := g.Group("/api/v2")
 
-	profile := api.Group("/profile", auth.NotBanned())
+	profile := api.Group("/profile", pnlauth.NotBanned())
 
 	// Основные роуты под профиль
 	handlers.RegisterProfileHandler(profile, handlers.ProfileDeps{
@@ -54,6 +54,6 @@ func RegisterRoutes(g *gin.Engine, container *app.Container) {
 	g.GET("/socket.io/*any", socketHandler)
 	g.POST("/socket.io/*any", socketHandler)
 
-	health := http.HealthHandler("social-service", container.DB)
+	health := pnlhttp.HealthHandler("social-service", container.DB)
 	g.GET("/social/health", health)
 }

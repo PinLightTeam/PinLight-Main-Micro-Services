@@ -4,21 +4,21 @@ import (
 	"context"
 	"errors"
 
-	client "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/markadmin"
+	pnlclient "github.com/PinLightTeam/pnl-pkg/grpcclients/markadmin"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/attraction"
 )
 
 // Attractions адаптирует общий клиент к порту use case.
 type Attractions struct {
-	client *client.Client
+	client *pnlclient.Client
 }
 
-func NewAttractions(c *client.Client) *Attractions {
+func NewAttractions(c *pnlclient.Client) *Attractions {
 	return &Attractions{client: c}
 }
 
 func (a *Attractions) List(ctx context.Context, params attraction.ListParams) (attraction.Page, error) {
-	page, err := a.client.ListAttractions(ctx, client.ListAttractionsParams{
+	page, err := a.client.ListAttractions(ctx, pnlclient.ListAttractionsParams{
 		Page:     params.Page,
 		PageSize: params.PageSize,
 		Search:   params.Search,
@@ -54,7 +54,7 @@ func (a *Attractions) Get(ctx context.Context, id string) (attraction.Detail, er
 }
 
 func (a *Attractions) Create(ctx context.Context, params attraction.CreateParams) (attraction.Detail, error) {
-	item, err := a.client.CreateAttraction(ctx, client.CreateAttraction{
+	item, err := a.client.CreateAttraction(ctx, pnlclient.CreateAttraction{
 		Slug:      params.Slug,
 		Name:      params.Name,
 		City:      params.City,
@@ -75,7 +75,7 @@ func (a *Attractions) Update(
 	id string,
 	params attraction.UpdateParams,
 ) (attraction.Detail, error) {
-	item, err := a.client.UpdateAttraction(ctx, id, client.UpdateAttraction{
+	item, err := a.client.UpdateAttraction(ctx, id, pnlclient.UpdateAttraction{
 		Slug:     params.Slug,
 		Name:     params.Name,
 		City:     params.City,
@@ -101,7 +101,7 @@ func (a *Attractions) Delete(ctx context.Context, id string) error {
 	return nil
 }
 
-func toAttractionDomain(src client.Attraction) attraction.Attraction {
+func toAttractionDomain(src pnlclient.Attraction) attraction.Attraction {
 	return attraction.Attraction{
 		ID:       src.ID,
 		Slug:     src.Slug,
@@ -120,7 +120,7 @@ func toAttractionDomain(src client.Attraction) attraction.Attraction {
 	}
 }
 
-func toDetailDomain(src client.AttractionDetail) attraction.Detail {
+func toDetailDomain(src pnlclient.AttractionDetail) attraction.Detail {
 	slides := make([]attraction.Slide, 0, len(src.Slides))
 	for _, slide := range src.Slides {
 		blocks := make([]attraction.SlideBlock, 0, len(slide.Blocks))
@@ -143,18 +143,18 @@ func toDetailDomain(src client.AttractionDetail) attraction.Detail {
 	return attraction.Detail{Attraction: toAttractionDomain(src.Attraction), Slides: slides}
 }
 
-func toSlideInputs(slides []attraction.SlideInput) []client.SlideInput {
-	out := make([]client.SlideInput, 0, len(slides))
+func toSlideInputs(slides []attraction.SlideInput) []pnlclient.SlideInput {
+	out := make([]pnlclient.SlideInput, 0, len(slides))
 	for _, slide := range slides {
-		blocks := make([]client.SlideBlockInput, 0, len(slide.Blocks))
+		blocks := make([]pnlclient.SlideBlockInput, 0, len(slide.Blocks))
 		for _, block := range slide.Blocks {
-			blocks = append(blocks, client.SlideBlockInput{
+			blocks = append(blocks, pnlclient.SlideBlockInput{
 				Position:  block.Position,
 				BlockType: block.BlockType,
 				Content:   block.Content,
 			})
 		}
-		out = append(out, client.SlideInput{
+		out = append(out, pnlclient.SlideInput{
 			Position:   slide.Position,
 			DurationMs: slide.DurationMs,
 			Blocks:     blocks,
@@ -169,15 +169,15 @@ func wrapAttractionErr(err error, id string) error {
 	switch {
 	case err == nil:
 		return nil
-	case errors.Is(err, client.ErrAttractionNotFound):
+	case errors.Is(err, pnlclient.ErrAttractionNotFound):
 		return attraction.ErrNotFound(id)
-	case errors.Is(err, client.ErrAttractionSlugTaken):
+	case errors.Is(err, pnlclient.ErrAttractionSlugTaken):
 		return attraction.ErrSlugTaken(id)
 	// Без этой ветки отказ проверки уезжал бы в default и доходил
 	// до панели как 500 вместо внятного «поле заполнено неверно».
-	case errors.Is(err, client.ErrInvalidRequest):
-		return attraction.ErrInvalid(detail(err, client.ErrInvalidRequest))
-	case errors.Is(err, client.ErrServiceUnavailable):
+	case errors.Is(err, pnlclient.ErrInvalidRequest):
+		return attraction.ErrInvalid(detail(err, pnlclient.ErrInvalidRequest))
+	case errors.Is(err, pnlclient.ErrServiceUnavailable):
 		return attraction.ErrUnavailable(err)
 	default:
 		return err

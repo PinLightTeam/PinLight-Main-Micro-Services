@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+	pnlerror "github.com/PinLightTeam/pnl-pkg/errors"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark"
 	"github.com/stretchr/testify/require"
 )
@@ -38,7 +38,7 @@ func TestEditContent(t *testing.T) {
 	require.Equal(t, "Описание", updated.AdditionalInfo)
 
 	_, err = handler.Handle(context.Background(), 1, "  ", "Описание")
-	var domainErr apperror.DomainError
+	var domainErr pnlerror.DomainError
 	require.ErrorAs(t, err, &domainErr)
 	require.Equal(t, 422, domainErr.HTTPStatus())
 	require.Equal(t, 1, fake.calls)

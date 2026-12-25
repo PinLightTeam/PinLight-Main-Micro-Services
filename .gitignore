@@ -135,3 +135,9 @@ serviceAccountKey*.json
 
 # Локальные пробросы портов (админка SeaweedFS и т.п.)
 /docker-compose.override.yml
+
+tmp
+.zed
+.claude
+.codex
+tools

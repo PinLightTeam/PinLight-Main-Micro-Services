@@ -3,14 +3,13 @@ package mark
 import (
 	"context"
 
+	pnlrequest "github.com/PinLightTeam/pnl-pkg/transport/http/requestctx"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"go.uber.org/zap"
-
-	ctxHelper "github.com/RealTimeMap/RealTimeMap-backend/pkg/helpers/context"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
 )
 
 // Create Создание новой метки
-func (s *Service) Create(ctx context.Context, user ctxHelper.UserInput, input CreateMarkParams) (*Mark, error) {
+func (s *Service) Create(ctx context.Context, user pnlrequest.UserInput, input CreateMarkParams) (*Mark, error) {
 	// Метка без явного EndAt считается временной. Признак фиксируется до
 	// валидации: validateDate проставляет дефолтный EndAt, после неё отличить
 	// такую метку от метки с EndAt от клиента уже нельзя.
@@ -22,7 +21,7 @@ func (s *Service) Create(ctx context.Context, user ctxHelper.UserInput, input Cr
 	}
 
 	// 2. Загрузка фото в storage (если есть)
-	var photos types.Photos
+	var photos pnltypes.Photos
 	if len(input.Photos) > 0 {
 		uploadedPhotos, err := s.uploadPhotos(ctx, input.Photos)
 		if err != nil {
@@ -58,9 +57,6 @@ func (s *Service) Create(ctx context.Context, user ctxHelper.UserInput, input Cr
 	if err != nil {
 		return nil, err
 	}
-
-	//// Асинхронная отправка события в Kafka (не блокируем ответ клиенту)
-	//go s.shared.sendCreateEvent(context.Background(), mark_action) TODO добавить провайдер для KAFKA
 
 	return mark, nil
 }

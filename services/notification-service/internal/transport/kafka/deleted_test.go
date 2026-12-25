@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/consumer"
+	pnlconsumer "github.com/PinLightTeam/pnl-pkg/transport/kafka/consumer"
 	segmentio "github.com/segmentio/kafka-go"
 	"go.uber.org/zap"
 )
@@ -43,7 +43,7 @@ func TestHandleUserDeleted(t *testing.T) {
 	t.Run("сбой БД — повтор", func(t *testing.T) {
 		h := NewHandler(&notifierStub{}, &stubEraser{err: errors.New("db down")}, zap.NewNop())
 
-		if err := h.HandleMessage(context.Background(), msg); !errors.Is(err, consumer.ErrRetryable) {
+		if err := h.HandleMessage(context.Background(), msg); !errors.Is(err, pnlconsumer.ErrRetryable) {
 			t.Fatalf("err = %v, want retryable", err)
 		}
 	})

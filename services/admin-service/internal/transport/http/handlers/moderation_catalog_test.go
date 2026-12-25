@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
 	usecases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/moderation"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/moderation"
 	"github.com/gin-gonic/gin"
@@ -104,7 +104,7 @@ func TestModerationCatalogRoutes(t *testing.T) {
 			})
 		}
 		for _, method := range []string{"GET", "PATCH", "DELETE"} {
-			provider := &catalogProviderStub{err: apperror.NewNotFoundErrorByID(resource, 9)}
+			provider := &catalogProviderStub{err: pnlapperror.NewNotFoundErrorByID(resource, 9)}
 			r := gin.New()
 			NewModerationHandler(r.Group("/api/v2/admin"), ModerationHandlerDeps{UseCase: &usecases.Application{Queue: usecases.NewQueueHandler(provider)}, Logger: zap.NewNop()})
 			req := httptest.NewRequest(method, "/api/v2/admin/moderation/"+resource+"/9", strings.NewReader(`{"title":"t","text":"x"}`))

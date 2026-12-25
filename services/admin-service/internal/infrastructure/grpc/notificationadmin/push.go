@@ -7,16 +7,16 @@ import (
 	"errors"
 	"strings"
 
-	client "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/notificationadmin"
+	pnlclient "github.com/PinLightTeam/pnl-pkg/grpcclients/notificationadmin"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/push"
 )
 
 // Pushes адаптирует общий клиент к порту use case.
 type Pushes struct {
-	client *client.Client
+	client *pnlclient.Client
 }
 
-func NewPushes(c *client.Client) *Pushes {
+func NewPushes(c *pnlclient.Client) *Pushes {
 	return &Pushes{client: c}
 }
 
@@ -41,21 +41,21 @@ func (p *Pushes) Broadcast(ctx context.Context, msg push.Push) (int, error) {
 	return devices, nil
 }
 
-func toClient(p push.Push) client.Push {
-	return client.Push{Title: p.Title, Body: p.Body, Data: p.Data}
+func toClient(p push.Push) pnlclient.Push {
+	return pnlclient.Push{Title: p.Title, Body: p.Body, Data: p.Data}
 }
 
 // wrapErr переводит ошибки клиента в доменные: по ним транспорт
 // выбирает HTTP-код.
 func wrapErr(err error, userID uint) error {
 	switch {
-	case errors.Is(err, client.ErrNoDevices):
+	case errors.Is(err, pnlclient.ErrNoDevices):
 		return push.ErrNoDevices(userID)
-	case errors.Is(err, client.ErrBroadcastInProgress):
-		return push.ErrBroadcastInProgress(detail(err, client.ErrBroadcastInProgress))
-	case errors.Is(err, client.ErrInvalidRequest):
-		return push.ErrInvalidPush(detail(err, client.ErrInvalidRequest))
-	case errors.Is(err, client.ErrServiceUnavailable):
+	case errors.Is(err, pnlclient.ErrBroadcastInProgress):
+		return push.ErrBroadcastInProgress(detail(err, pnlclient.ErrBroadcastInProgress))
+	case errors.Is(err, pnlclient.ErrInvalidRequest):
+		return push.ErrInvalidPush(detail(err, pnlclient.ErrInvalidRequest))
+	case errors.Is(err, pnlclient.ErrServiceUnavailable):
 		return push.ErrNotificationUnavailable(err)
 	default:
 		return err

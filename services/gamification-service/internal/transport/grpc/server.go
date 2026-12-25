@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"net"
 
-	pb "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/gamification"
+	pnlpb "github.com/PinLightTeam/pnl-proto/pkg/pb/gamification"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
 )
@@ -24,7 +24,7 @@ func NewServer(handler *Handler, port int, logger *zap.Logger) (*Server, error) 
 	grpcServer := grpc.NewServer()
 
 	// Register the ProgressService
-	pb.RegisterProgressServiceServer(grpcServer, handler)
+	pnlpb.RegisterProgressServiceServer(grpcServer, handler)
 
 	//// Enable reflection for debugging tools like grpcurl
 	//reflection.Register(grpcServer)

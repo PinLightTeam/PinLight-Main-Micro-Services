@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
 	"github.com/segmentio/kafka-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -24,14 +24,14 @@ func TestDecodeEvent(t *testing.T) {
 			name: "конверт: тип из type, payload из вложенного объекта",
 			msg: kafka.Message{Value: []byte(
 				`{"type":"user.updated","payload":{"user_id":7,"is_admin":true}}`)},
-			wantType:  events.UserUpdated,
+			wantType:  pnlevents.UserUpdated,
 			wantAdmin: true,
 		},
 		{
 			name: "плоский формат: тип из event_type, payload — само тело",
 			msg: kafka.Message{Value: []byte(
 				`{"event_type":"user.updated","user_id":7,"is_admin":true}`)},
-			wantType:  events.UserUpdated,
+			wantType:  pnlevents.UserUpdated,
 			wantAdmin: true,
 		},
 		{
@@ -40,7 +40,7 @@ func TestDecodeEvent(t *testing.T) {
 				Value:   []byte(`{"user_id":7,"is_admin":true}`),
 				Headers: []kafka.Header{{Key: "event_type", Value: []byte("user.updated")}},
 			},
-			wantType:  events.UserUpdated,
+			wantType:  pnlevents.UserUpdated,
 			wantAdmin: true,
 		},
 	}

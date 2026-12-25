@@ -4,10 +4,10 @@ import (
 	"context"
 	"errors"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	profileclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/profile"
-	userclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/user"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/rbac"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlprofileclient "github.com/PinLightTeam/pnl-pkg/grpcclients/profile"
+	pnluserclient "github.com/PinLightTeam/pnl-pkg/grpcclients/user"
+	pnlrbac "github.com/PinLightTeam/pnl-pkg/rbac"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/user"
 )
 
@@ -16,11 +16,11 @@ type candidateUsers interface {
 }
 
 type candidateAccess interface {
-	GetUserAccess(context.Context, int64) (*userclient.Access, error)
+	GetUserAccess(context.Context, int64) (*pnluserclient.Access, error)
 }
 
 type candidateProfiles interface {
-	GetUserProfileByIDs(context.Context, []uint) ([]*profileclient.UserProfile, error)
+	GetUserProfileByIDs(context.Context, []uint) ([]*pnlprofileclient.UserProfile, error)
 }
 
 type Candidate struct {
@@ -47,7 +47,7 @@ func NewCandidatesHandler(users candidateUsers, access candidateAccess, profiles
 
 func (h *CandidatesHandler) Handle(ctx context.Context, search string, page int) (CandidatePage, error) {
 	if h.profiles == nil {
-		return CandidatePage{}, apperror.NewServiceUnavailableError("social-service", errors.New("profile service is not configured"))
+		return CandidatePage{}, pnlapperror.NewServiceUnavailableError("social-service", errors.New("profile service is not configured"))
 	}
 	const batchSize = 50
 	active := true
@@ -59,9 +59,9 @@ func (h *CandidatesHandler) Handle(ctx context.Context, search string, page int)
 	for _, u := range users.Items {
 		access, err := h.access.GetUserAccess(ctx, u.ID)
 		if err != nil {
-			return CandidatePage{}, apperror.NewServiceUnavailableError("auth-service", err)
+			return CandidatePage{}, pnlapperror.NewServiceUnavailableError("auth-service", err)
 		}
-		if rbac.IsModeratorOrHigher(access.Roles, access.IsSuperuser) {
+		if pnlrbac.IsModeratorOrHigher(access.Roles, access.IsSuperuser) {
 			ids = append(ids, uint(u.ID))
 		}
 	}
@@ -69,7 +69,7 @@ func (h *CandidatesHandler) Handle(ctx context.Context, search string, page int)
 	if len(ids) > 0 {
 		profiles, err := h.profiles.GetUserProfileByIDs(ctx, ids)
 		if err != nil {
-			return CandidatePage{}, apperror.NewServiceUnavailableError("social-service", err)
+			return CandidatePage{}, pnlapperror.NewServiceUnavailableError("social-service", err)
 		}
 		allowed := make(map[uint]bool, len(ids))
 		for _, id := range ids {

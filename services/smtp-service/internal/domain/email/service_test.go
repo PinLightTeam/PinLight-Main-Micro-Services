@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/logger"
+	pnllogger "github.com/PinLightTeam/pnl-pkg/logger"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/domain/template"
 	"github.com/google/uuid"
 )
@@ -158,7 +158,7 @@ func newService(t *testing.T) (*Service, *fakeRepo, *fakeEvents) {
 		},
 	}}
 
-	return NewService(repo, events, template.NewRenderer(provider), 5, logger.NewNop()), repo, events
+	return NewService(repo, events, template.NewRenderer(provider), 5, pnllogger.NewNop()), repo, events
 }
 
 func welcomeInput() EnqueueInput {
@@ -487,7 +487,7 @@ func TestEnqueueSurvivesEventFailure(t *testing.T) {
 	provider := stubTemplates{templates: map[string]template.Template{
 		"welcome": {ID: "welcome", Version: 1, Subject: "Привет", HTML: "<p>hi</p>"},
 	}}
-	svc := NewService(repo, events, template.NewRenderer(provider), 5, logger.NewNop())
+	svc := NewService(repo, events, template.NewRenderer(provider), 5, pnllogger.NewNop())
 
 	if _, err := svc.Enqueue(context.Background(), welcomeInput()); err != nil {
 		t.Errorf("enqueue failed because of event logging: %v", err)

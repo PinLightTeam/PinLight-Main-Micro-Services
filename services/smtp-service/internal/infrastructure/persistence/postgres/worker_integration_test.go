@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/logger"
+	pnllogger "github.com/PinLightTeam/pnl-pkg/logger"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/domain/email"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/worker"
 	"github.com/google/uuid"
@@ -105,7 +105,7 @@ func newTestPool(repo email.Repository, events email.EventRepository, sender ema
 
 	return worker.NewPool(cfg, repo, events, nil,
 		func() (email.Sender, error) { return sender, nil },
-		logger.NewNop())
+		pnllogger.NewNop())
 }
 
 func seedQueued(t *testing.T, repo email.Repository, run, key, to string) uuid.UUID {
@@ -328,7 +328,7 @@ func TestIntegrationReaperReleasesStuckEmails(t *testing.T) {
 	db.Exec(`UPDATE emails SET status = ?, locked_until = ?, worker_id = ?, attempt = 1 WHERE id = ?`,
 		email.StatusProcessing, time.Now().Add(-10*time.Minute), "dead-worker", stuck)
 
-	reaper := worker.NewReaper(20*time.Millisecond, repo, logger.NewNop())
+	reaper := worker.NewReaper(20*time.Millisecond, repo, pnllogger.NewNop())
 
 	done := make(chan error, 1)
 	go func() { done <- reaper.Run() }()

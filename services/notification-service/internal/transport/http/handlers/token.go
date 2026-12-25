@@ -6,10 +6,10 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
-	ctxhelper "github.com/RealTimeMap/RealTimeMap-backend/pkg/helpers/context"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	errorhandler "github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/error"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/validation"
+	pnlvalidation "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlerrorhandler "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlauth "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
+	pnlctxhelper "github.com/PinLightTeam/pnl-pkg/transport/http/requestctx"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/notification-service/internal/domain/token"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/notification-service/internal/transport/http/dto"
 )
@@ -33,27 +33,27 @@ func InitTokenHandler(g *gin.RouterGroup, deps TokenDeps) {
 	}
 	r := g.Group("/tokens")
 	{
-		r.POST("", auth.AuthRequired(), h.Create)
-		r.PATCH("/me", auth.AuthRequired(), h.UpdateSettings)
-		r.DELETE("/me", auth.AuthRequired(), h.Delete)
+		r.POST("", pnlauth.AuthRequired(), h.Create)
+		r.PATCH("/me", pnlauth.AuthRequired(), h.UpdateSettings)
+		r.DELETE("/me", pnlauth.AuthRequired(), h.Delete)
 	}
 }
 
 func (h *tokenHandler) Create(c *gin.Context) {
-	userID, err := ctxhelper.GetUserID(c)
+	userID, err := pnlctxhelper.GetUserID(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	var req dto.CreateTokenRequest
 	if err := c.ShouldBind(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
 	if err := h.service.Register(c.Request.Context(), req.ToParams(uint(userID))); err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -63,20 +63,20 @@ func (h *tokenHandler) Create(c *gin.Context) {
 // Delete удаляет текущее устройство — клиент вызывает его перед выходом из
 // аккаунта.
 func (h *tokenHandler) Delete(c *gin.Context) {
-	userID, err := ctxhelper.GetUserID(c)
+	userID, err := pnlctxhelper.GetUserID(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	var req dto.DeleteTokenRequest
 	if err := c.ShouldBindQuery(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
 	if err := h.service.Unregister(c.Request.Context(), uint(userID), req.DeviceID); err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -85,21 +85,21 @@ func (h *tokenHandler) Delete(c *gin.Context) {
 
 // UpdateSettings меняет настройки уведомлений устройства, с которого пришёл
 func (h *tokenHandler) UpdateSettings(c *gin.Context) {
-	userID, err := ctxhelper.GetUserID(c)
+	userID, err := pnlctxhelper.GetUserID(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	var req dto.UpdateSettingsRequest
 	if err := c.ShouldBind(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
 	device, err := h.service.UpdateSettings(c.Request.Context(), req.ToParams(uint(userID)))
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 

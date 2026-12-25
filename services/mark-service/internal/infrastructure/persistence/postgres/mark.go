@@ -6,14 +6,14 @@ import (
 	"math"
 	"time"
 
+	pnllog "github.com/PinLightTeam/pnl-pkg/logger"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"github.com/paulmach/orb"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/logger/sl"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark"
 )
 
@@ -34,19 +34,19 @@ func NewMarkRepositoryV2(db *gorm.DB, logger *zap.Logger) mark.Repository {
 }
 
 func (r *MarkRepository) Create(ctx context.Context, data *mark.Mark) (*mark.Mark, error) {
-	r.log.Info("create mark_action in: ", sl.String("layer", r.layer))
+	r.log.Info("create mark_action in: ", pnllog.String("layer", r.layer))
 
 	// Создаем запись
 	err := r.db.WithContext(ctx).Create(data).Error
 	if err != nil {
-		r.log.Error("create mark_action err: ", sl.String("layer", r.layer), zap.Error(err))
+		r.log.Error("create mark_action err: ", pnllog.String("layer", r.layer), zap.Error(err))
 		return nil, err
 	}
 
 	// Загружаем связанную Category для возврата полного объекта
 	err = r.db.WithContext(ctx).Preload("Category").First(data, data.ID).Error
 	if err != nil {
-		r.log.Error("failed to preload category: ", sl.String("layer", r.layer), zap.Error(err))
+		r.log.Error("failed to preload category: ", pnllog.String("layer", r.layer), zap.Error(err))
 		return nil, err
 	}
 
@@ -58,32 +58,32 @@ func (r *MarkRepository) Update(ctx context.Context, id uint, obj *mark.Mark) (*
 
 	err := r.db.WithContext(ctx).Model(&mark.Mark{}).Where("id = ?", id).Save(obj).Error
 	if err != nil {
-		r.log.Error("update_mark_by_id err: ", sl.String("layer", r.layer), zap.Error(err))
+		r.log.Error("update_mark_by_id err: ", pnllog.String("layer", r.layer), zap.Error(err))
 		return nil, err
 	}
 	return obj, nil
 }
 
 func (r *MarkRepository) GetByID(ctx context.Context, id uint) (*mark.Mark, error) {
-	r.log.Info("get_mark_by_id", sl.String("layer", r.layer))
+	r.log.Info("get_mark_by_id", pnllog.String("layer", r.layer))
 	var obj *mark.Mark
 	err := r.db.WithContext(ctx).Model(&mark.Mark{}).Preload("Category").Where("id = ? AND deleted_at IS NULL", id).First(&obj).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, mark.ErrMarkNotFound(id)
 		}
-		r.log.Error("get_mark_by_id err: ", sl.String("layer", r.layer), zap.Error(err))
+		r.log.Error("get_mark_by_id err: ", pnllog.String("layer", r.layer), zap.Error(err))
 		return nil, err
 	}
 	return obj, nil
 }
 
 func (r *MarkRepository) Delete(ctx context.Context, id uint) error {
-	r.log.Info("delete_mark_by_id", sl.String("layer", r.layer))
+	r.log.Info("delete_mark_by_id", pnllog.String("layer", r.layer))
 
 	result := r.db.WithContext(ctx).Delete(&mark.Mark{}, id)
 	if result.Error != nil {
-		r.log.Error("delete_mark_by_id err: ", sl.String("layer", r.layer), zap.Error(result.Error))
+		r.log.Error("delete_mark_by_id err: ", pnllog.String("layer", r.layer), zap.Error(result.Error))
 		return result.Error
 	}
 
@@ -171,7 +171,7 @@ func (r *MarkRepository) GetMarksInCluster(ctx context.Context, filter mark.Filt
 	clusters := make([]*mark.Cluster, len(results))
 	for i, result := range results {
 		clusters[i] = &mark.Cluster{
-			Center: types.Point{
+			Center: pnltypes.Point{
 				Point: orb.Point{result.CenterLon, result.CenterLat},
 			},
 			Count: result.Count,
@@ -180,7 +180,7 @@ func (r *MarkRepository) GetMarksInCluster(ctx context.Context, filter mark.Filt
 	return clusters, nil
 }
 
-func (r *MarkRepository) GetUserMarks(ctx context.Context, userID uint, params pagination.Params) ([]*mark.Mark, int64, error) {
+func (r *MarkRepository) GetUserMarks(ctx context.Context, userID uint, params pnlpagination.Params) ([]*mark.Mark, int64, error) {
 	r.log.Info("GetUserMarks", zap.Uint("user_id", userID))
 	var marks []*mark.Mark
 	var count int64
@@ -199,7 +199,7 @@ func (r *MarkRepository) GetUserMarks(ctx context.Context, userID uint, params p
 }
 
 func (r *MarkRepository) Exist(ctx context.Context, id uint) (bool, error) {
-	r.log.Info("check_exist_mark_by_id", sl.String("layer", r.layer))
+	r.log.Info("check_exist_mark_by_id", pnllog.String("layer", r.layer))
 	var exists bool
 	err := r.db.WithContext(ctx).
 		Model(&mark.Mark{}).
@@ -212,7 +212,7 @@ func (r *MarkRepository) Exist(ctx context.Context, id uint) (bool, error) {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return false, mark.ErrMarkNotFound(id)
 		}
-		r.log.Error("check_exist_mark_by_id err: ", sl.String("layer", r.layer), zap.Error(err))
+		r.log.Error("check_exist_mark_by_id err: ", pnllog.String("layer", r.layer), zap.Error(err))
 		return false, err
 	}
 	return exists, nil
@@ -247,7 +247,7 @@ func (r *MarkRepository) GetRandomActiveMark(ctx context.Context) (mark.Mark, er
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return mark.Mark{}, mark.ErrNoActiveMarks()
 		}
-		r.log.Error("get_random_active_mark err: ", sl.String("layer", r.layer), zap.Error(err))
+		r.log.Error("get_random_active_mark err: ", pnllog.String("layer", r.layer), zap.Error(err))
 		return mark.Mark{}, err
 	}
 	return obj, nil

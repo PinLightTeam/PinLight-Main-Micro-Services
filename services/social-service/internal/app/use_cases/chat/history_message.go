@@ -3,7 +3,7 @@ package chat
 import (
 	"context"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/utils"
+	pnlslice "github.com/PinLightTeam/pnl-pkg/utils/slice"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/chat"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/chat/message"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/chat/services"
@@ -73,7 +73,7 @@ func (h *ChatHistoryHandler) loadSenderProfiles(ctx context.Context, messages []
 	for _, m := range messages {
 		ids = append(ids, m.SenderID)
 	}
-	ids = utils.UniqueValues(ids)
+	ids = pnlslice.UniqueValues(ids)
 
 	profiles := make(map[uint]*model.Profile, len(ids))
 	if len(ids) == 0 {

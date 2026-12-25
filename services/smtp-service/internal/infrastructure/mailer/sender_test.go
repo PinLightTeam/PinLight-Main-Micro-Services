@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/logger"
+	pnllogger "github.com/PinLightTeam/pnl-pkg/logger"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/domain/email"
 )
 
@@ -190,7 +190,7 @@ func newTestSender(t *testing.T, s *fakeSMTP, tune func(*Config)) email.Sender {
 		tune(&cfg)
 	}
 
-	sender, err := NewSender(cfg, logger.NewNop())
+	sender, err := NewSender(cfg, pnllogger.NewNop())
 	if err != nil {
 		t.Fatalf("new sender: %v", err)
 	}
@@ -375,7 +375,7 @@ func TestSenderUnreachableServerIsTransient(t *testing.T) {
 		From:          "noreply@realtimemap.ru",
 		Timeout:       time.Second,
 		AllowInsecure: true,
-	}, logger.NewNop())
+	}, pnllogger.NewNop())
 	if err != nil {
 		t.Fatalf("new sender: %v", err)
 	}
@@ -408,10 +408,10 @@ func TestSenderInvalidRecipientIsPermanent(t *testing.T) {
 }
 
 func TestNewSenderValidatesConfig(t *testing.T) {
-	if _, err := NewSender(Config{From: "a@b.c"}, logger.NewNop()); err == nil {
+	if _, err := NewSender(Config{From: "a@b.c"}, pnllogger.NewNop()); err == nil {
 		t.Error("empty host accepted")
 	}
-	if _, err := NewSender(Config{Host: "smtp.example.com"}, logger.NewNop()); err == nil {
+	if _, err := NewSender(Config{Host: "smtp.example.com"}, pnllogger.NewNop()); err == nil {
 		t.Error("empty from address accepted")
 	}
 }
@@ -428,7 +428,7 @@ func TestNewSenderDefaultsFromToUsername(t *testing.T) {
 		Username:      "service@yandex.ru",
 		Timeout:       3 * time.Second,
 		AllowInsecure: true,
-	}, logger.NewNop())
+	}, pnllogger.NewNop())
 	if err != nil {
 		t.Fatalf("new sender: %v", err)
 	}

@@ -6,6 +6,9 @@ import (
 	"testing"
 	"time"
 
+	pnlerror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
+	pnlmarkadmin "github.com/PinLightTeam/pnl-proto/pkg/pb/markadmin"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
@@ -14,9 +17,6 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/grpc/test/bufconn"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	pb "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/markadmin"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app/use_cases/attraction_admin"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/attraction"
 
@@ -66,12 +66,12 @@ func (f *fakeGetter) GetByID(_ context.Context, id uuid.UUID) (attraction.Model,
 
 // dial поднимает настоящий gRPC поверх bufconn: так проверяется и сериализация
 // optional-полей, которую подмена интерфейса обошла бы стороной.
-func dial(t *testing.T, h *Handler) pb.AttractionAdminServiceClient {
+func dial(t *testing.T, h *Handler) pnlmarkadmin.AttractionAdminServiceClient {
 	t.Helper()
 
 	lis := bufconn.Listen(1024 * 1024)
 	srv := grpc.NewServer()
-	pb.RegisterAttractionAdminServiceServer(srv, h)
+	pnlmarkadmin.RegisterAttractionAdminServiceServer(srv, h)
 
 	go func() {
 		if err := srv.Serve(lis); err != nil {
@@ -94,7 +94,7 @@ func dial(t *testing.T, h *Handler) pb.AttractionAdminServiceClient {
 		srv.Stop()
 	})
 
-	return pb.NewAttractionAdminServiceClient(conn)
+	return pnlmarkadmin.NewAttractionAdminServiceClient(conn)
 }
 
 func ctx(t *testing.T) context.Context {
@@ -118,7 +118,7 @@ func TestListAttractions(t *testing.T) {
 					City:      "Санкт-Петербург",
 					Category:  "Музей",
 					Status:    attraction.StatusPublished,
-					Geom:      types.Point{Point: orb.Point{30.3146, 59.9398}},
+					Geom:      pnltypes.Point{Point: orb.Point{30.3146, 59.9398}},
 					CreatedAt: created,
 					UpdatedAt: created,
 				},
@@ -133,7 +133,7 @@ func TestListAttractions(t *testing.T) {
 	}, log))
 
 	t.Run("поля доезжают до клиента целиком", func(t *testing.T) {
-		res, err := client.ListAttractions(ctx(t), &pb.ListAttractionsRequest{Page: 1, PageSize: 20})
+		res, err := client.ListAttractions(ctx(t), &pnlmarkadmin.ListAttractionsRequest{Page: 1, PageSize: 20})
 		if err != nil {
 			t.Fatalf("вызов: %v", err)
 		}
@@ -170,7 +170,7 @@ func TestListAttractions(t *testing.T) {
 		search, city, category, st := "двор", "Санкт-Петербург", "Музей", "draft"
 		sortBy, desc := "slides", true
 
-		_, err := client.ListAttractions(ctx(t), &pb.ListAttractionsRequest{
+		_, err := client.ListAttractions(ctx(t), &pnlmarkadmin.ListAttractionsRequest{
 			Page: 2, PageSize: 10,
 			Search: &search, City: &city, Category: &category, Status: &st,
 			SortBy: &sortBy, SortDesc: &desc,
@@ -194,7 +194,7 @@ func TestListAttractions(t *testing.T) {
 	})
 
 	t.Run("не присланные фильтры остаются пустыми", func(t *testing.T) {
-		_, err := client.ListAttractions(ctx(t), &pb.ListAttractionsRequest{Page: 1, PageSize: 20})
+		_, err := client.ListAttractions(ctx(t), &pnlmarkadmin.ListAttractionsRequest{Page: 1, PageSize: 20})
 		if err != nil {
 			t.Fatalf("вызов: %v", err)
 		}
@@ -205,7 +205,7 @@ func TestListAttractions(t *testing.T) {
 
 	t.Run("негодный статус — InvalidArgument, а не Internal", func(t *testing.T) {
 		bad := "deleted"
-		_, err := client.ListAttractions(ctx(t), &pb.ListAttractionsRequest{
+		_, err := client.ListAttractions(ctx(t), &pnlmarkadmin.ListAttractionsRequest{
 			Page: 1, PageSize: 20, Status: &bad,
 		})
 		if status.Code(err) != codes.InvalidArgument {
@@ -218,7 +218,7 @@ func TestListAttractions(t *testing.T) {
 		reader.err = attraction.ErrUnknownSortField(bad)
 		t.Cleanup(func() { reader.err = nil })
 
-		_, err := client.ListAttractions(ctx(t), &pb.ListAttractionsRequest{
+		_, err := client.ListAttractions(ctx(t), &pnlmarkadmin.ListAttractionsRequest{
 			Page: 1, PageSize: 20, SortBy: &bad,
 		})
 		if status.Code(err) != codes.InvalidArgument {
@@ -237,7 +237,7 @@ func TestGetAttraction(t *testing.T) {
 			Slug:   "isaac",
 			Name:   "Исаакиевский собор",
 			Status: attraction.StatusDraft,
-			Geom:   types.Point{Point: orb.Point{30.3061, 59.9342}},
+			Geom:   pnltypes.Point{Point: orb.Point{30.3061, 59.9342}},
 			// Два слайда: число должно посчитаться из связи.
 			Slides: []attraction.Slide{{Position: 0, DurationMs: 5000}, {Position: 1, DurationMs: 7000}},
 		},
@@ -248,7 +248,7 @@ func TestGetAttraction(t *testing.T) {
 	}, log))
 
 	t.Run("черновик отдаётся, число слайдов считается", func(t *testing.T) {
-		got, err := client.GetAttraction(ctx(t), &pb.GetAttractionRequest{Id: id.String()})
+		got, err := client.GetAttraction(ctx(t), &pnlmarkadmin.GetAttractionRequest{Id: id.String()})
 		if err != nil {
 			t.Fatalf("вызов: %v", err)
 		}
@@ -271,7 +271,7 @@ func TestGetAttraction(t *testing.T) {
 	t.Run("негодный uuid не доходит до сценария", func(t *testing.T) {
 		getter.gotID = uuid.Nil
 
-		_, err := client.GetAttraction(ctx(t), &pb.GetAttractionRequest{Id: "не-uuid"})
+		_, err := client.GetAttraction(ctx(t), &pnlmarkadmin.GetAttractionRequest{Id: "не-uuid"})
 		if status.Code(err) != codes.InvalidArgument {
 			t.Fatalf("код = %s, ждали InvalidArgument", status.Code(err))
 		}
@@ -281,10 +281,10 @@ func TestGetAttraction(t *testing.T) {
 	})
 
 	t.Run("отсутствующий объект — NotFound", func(t *testing.T) {
-		getter.err = apperror.NewNotFoundErrorByID("attraction", id)
+		getter.err = pnlerror.NewNotFoundErrorByID("attraction", id)
 		t.Cleanup(func() { getter.err = nil })
 
-		_, err := client.GetAttraction(ctx(t), &pb.GetAttractionRequest{Id: id.String()})
+		_, err := client.GetAttraction(ctx(t), &pnlmarkadmin.GetAttractionRequest{Id: id.String()})
 		if status.Code(err) != codes.NotFound {
 			t.Fatalf("код = %s, ждали NotFound", status.Code(err))
 		}

@@ -3,11 +3,11 @@ package bug
 import (
 	"context"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 )
 
 type Filter struct {
-	Pagination pagination.Params
+	Pagination pnlpagination.Params
 	Status     *Status
 	Tag        *Tag
 

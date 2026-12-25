@@ -13,12 +13,12 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	ctxhelper "github.com/RealTimeMap/RealTimeMap-backend/pkg/helpers/context"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http/middleware"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/validation"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
+	pnlhttperror "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlauth "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
+	pnlctxhelper "github.com/PinLightTeam/pnl-pkg/transport/http/requestctx"
+
 	postcases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/post"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/post"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/permission"
@@ -55,14 +55,14 @@ func NewPostHandler(g *gin.RouterGroup, deps PostHandlerDeps) {
 
 	r := g.Group("/posts")
 	{
-		r.GET("", auth.RequirePermission(permission.PostRead), h.List)
-		r.GET("/:id", auth.RequirePermission(permission.PostRead), h.Get)
-		r.POST("", auth.RequirePermission(permission.PostManage), h.Create)
-		r.PATCH("/:id", auth.RequirePermission(permission.PostManage), h.Update)
-		r.DELETE("/:id", auth.RequirePermission(permission.PostManage), h.Delete)
-		r.POST("/:id/publish", auth.RequirePermission(permission.PostPublish), h.Publish)
-		r.POST("/:id/unschedule", auth.RequirePermission(permission.PostPublish), h.Unschedule)
-		r.POST("/:id/retry-delivery", auth.RequirePermission(permission.PostPublish), h.RetryDelivery)
+		r.GET("", pnlauth.RequirePermission(permission.PostRead), h.List)
+		r.GET("/:id", pnlauth.RequirePermission(permission.PostRead), h.Get)
+		r.POST("", pnlauth.RequirePermission(permission.PostManage), h.Create)
+		r.PATCH("/:id", pnlauth.RequirePermission(permission.PostManage), h.Update)
+		r.DELETE("/:id", pnlauth.RequirePermission(permission.PostManage), h.Delete)
+		r.POST("/:id/publish", pnlauth.RequirePermission(permission.PostPublish), h.Publish)
+		r.POST("/:id/unschedule", pnlauth.RequirePermission(permission.PostPublish), h.Unschedule)
+		r.POST("/:id/retry-delivery", pnlauth.RequirePermission(permission.PostPublish), h.RetryDelivery)
 	}
 }
 
@@ -94,12 +94,12 @@ type deletePostQuery struct {
 func (h *PostHandler) List(c *gin.Context) {
 	var query listPostsQuery
 	if err := c.ShouldBindQuery(&query); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlapperror.AbortWithBindingError(c, err)
 		return
 	}
 
-	params := pagination.Params{Page: query.Page, PageSize: query.PageSize}
-	params.ApplyDefaults(pagination.NewConfig(25, 1, 100))
+	params := pnlpagination.Params{Page: query.Page, PageSize: query.PageSize}
+	params.ApplyDefaults(pnlpagination.NewConfig(25, 1, 100))
 
 	page, err := h.useCase.List.Handle(c.Request.Context(), post.ListParams{
 		Page:     params.Page,
@@ -108,11 +108,11 @@ func (h *PostHandler) List(c *gin.Context) {
 		Search:   query.Search,
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, PostsPageResponse{
-		Response: pagination.NewResponse(mapPosts(page.Items), params, page.Total),
+		Response: pnlpagination.NewResponse(mapPosts(page.Items), params, page.Total),
 		Counts:   mapCounts(page.Counts),
 	})
 }
@@ -120,13 +120,13 @@ func (h *PostHandler) List(c *gin.Context) {
 func (h *PostHandler) Get(c *gin.Context) {
 	var uri postURI
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlapperror.AbortWithBindingError(c, err)
 		return
 	}
 
 	p, err := h.useCase.Get.Handle(c.Request.Context(), uri.ID)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, mapPost(*p))
@@ -137,17 +137,17 @@ func (h *PostHandler) Get(c *gin.Context) {
 func (h *PostHandler) Create(c *gin.Context) {
 	form, err := h.parseForm(c)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	author, err := actor(c)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	order, err := parseOrder(form)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -155,17 +155,17 @@ func (h *PostHandler) Create(c *gin.Context) {
 	text, _ := formValue(form, "text")
 	layout, err := formLayout(form)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	format, err := formFormat(form)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	buttons, _, err := formButtons(form)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -181,7 +181,7 @@ func (h *PostHandler) Create(c *gin.Context) {
 		Layout:  layout,
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusCreated, mapPost(*p))
@@ -200,12 +200,12 @@ func (h *PostHandler) Create(c *gin.Context) {
 func (h *PostHandler) Update(c *gin.Context) {
 	var uri postURI
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlapperror.AbortWithBindingError(c, err)
 		return
 	}
 	form, err := h.parseForm(c)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -218,47 +218,47 @@ func (h *PostHandler) Update(c *gin.Context) {
 		params.Text = &v
 	}
 	if layout, err := formLayout(form); err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	} else if layout != "" {
 		params.Layout = &layout
 	}
 	if format, err := formFormat(form); err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	} else if format != "" {
 		params.Format = &format
 	}
 	if buttons, ok, err := formButtons(form); err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	} else if ok {
 		params.Buttons = &buttons
 	}
 	if params.Version, err = formUint(form, "version"); err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	if v, ok := formValue(form, "replaceAttachments"); ok {
 		params.ReplaceAttachments, err = strconv.ParseBool(v)
 		if err != nil {
-			middleware.HandleError(c, invalidField("replaceAttachments", v), h.logger)
+			pnlhttperror.HandleError(c, invalidField("replaceAttachments", v), h.logger)
 			return
 		}
 	}
 	if params.Order, err = parseOrder(form); err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	// Новые вложения без replaceAttachments потерялись бы молча.
 	if (len(params.Files) > 0 || len(params.URLs) > 0) && !params.ReplaceAttachments {
-		middleware.HandleError(c, invalidField("replaceAttachments", "new attachments require replaceAttachments=true"), h.logger)
+		pnlhttperror.HandleError(c, invalidField("replaceAttachments", "new attachments require replaceAttachments=true"), h.logger)
 		return
 	}
 
 	p, err := h.useCase.Update.Handle(c.Request.Context(), params)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, mapPost(*p))
@@ -268,20 +268,20 @@ func (h *PostHandler) Update(c *gin.Context) {
 func (h *PostHandler) Publish(c *gin.Context) {
 	var uri postURI
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlapperror.AbortWithBindingError(c, err)
 		return
 	}
 	// Тело необязательное: без version публикуется текущая версия.
 	var body publishPostBody
 	if c.Request.ContentLength > 0 {
 		if err := c.ShouldBindJSON(&body); err != nil {
-			validation.AbortWithBindingError(c, err)
+			pnlapperror.AbortWithBindingError(c, err)
 			return
 		}
 	}
 	by, err := actor(c)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -292,7 +292,7 @@ func (h *PostHandler) Publish(c *gin.Context) {
 		ScheduledAt: body.ScheduledAt,
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, mapPost(*p))
@@ -301,20 +301,20 @@ func (h *PostHandler) Publish(c *gin.Context) {
 func (h *PostHandler) Unschedule(c *gin.Context) {
 	var uri postURI
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlapperror.AbortWithBindingError(c, err)
 		return
 	}
 	var body versionBody
 	if c.Request.ContentLength > 0 {
 		if err := c.ShouldBindJSON(&body); err != nil {
-			validation.AbortWithBindingError(c, err)
+			pnlapperror.AbortWithBindingError(c, err)
 			return
 		}
 	}
 
 	p, err := h.useCase.Unschedule.Handle(c.Request.Context(), post.VersionedParams{ID: uri.ID, Version: body.Version})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, mapPost(*p))
@@ -324,20 +324,20 @@ func (h *PostHandler) Unschedule(c *gin.Context) {
 func (h *PostHandler) RetryDelivery(c *gin.Context) {
 	var uri postURI
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlapperror.AbortWithBindingError(c, err)
 		return
 	}
 	var body versionBody
 	if c.Request.ContentLength > 0 {
 		if err := c.ShouldBindJSON(&body); err != nil {
-			validation.AbortWithBindingError(c, err)
+			pnlapperror.AbortWithBindingError(c, err)
 			return
 		}
 	}
 
 	p, err := h.useCase.RetryDelivery.Handle(c.Request.Context(), post.VersionedParams{ID: uri.ID, Version: body.Version})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, mapPost(*p))
@@ -347,27 +347,27 @@ func (h *PostHandler) RetryDelivery(c *gin.Context) {
 func (h *PostHandler) Delete(c *gin.Context) {
 	var uri postURI
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlapperror.AbortWithBindingError(c, err)
 		return
 	}
 	var query deletePostQuery
 	if err := c.ShouldBindQuery(&query); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlapperror.AbortWithBindingError(c, err)
 		return
 	}
 
 	err := h.useCase.Delete.Handle(c.Request.Context(), post.VersionedParams{ID: uri.ID, Version: query.Version})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.Status(http.StatusNoContent)
 }
 
 // actor — кто действует: id из токена, имя из заголовка gateway. Имя
-// хранится в посте, чтобы список показывал автора без похода в auth.
+// хранится в посте, чтобы список показывал автора без похода в pnlauth.
 func actor(c *gin.Context) (post.Actor, error) {
-	id, err := ctxhelper.GetUserID(c)
+	id, err := pnlctxhelper.GetUserID(c)
 	if err != nil {
 		return post.Actor{}, err
 	}
@@ -379,10 +379,10 @@ func (h *PostHandler) parseForm(c *gin.Context) (*multipart.Form, error) {
 	if err := c.Request.ParseMultipartForm(multipartMemory); err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
-			return nil, apperror.NewFieldValidationError("files",
+			return nil, pnlapperror.NewFieldValidationError("files",
 				"request is too large", "file_too_large", tooLarge.Limit)
 		}
-		return nil, apperror.NewInvalidFormatError("body", "multipart/form-data", err.Error())
+		return nil, pnlapperror.NewInvalidFormatError("body", "multipart/form-data", err.Error())
 	}
 	return c.Request.MultipartForm, nil
 }
@@ -510,5 +510,5 @@ func parseSlot(v string) (post.Slot, error) {
 }
 
 func invalidField(field string, value string) error {
-	return apperror.NewInvalidFormatError(field, "valid value", value)
+	return pnlapperror.NewInvalidFormatError(field, "valid value", value)
 }

@@ -3,13 +3,13 @@ package main
 import (
 	"context"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/logger"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/gamification"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/runner"
-	grpcserver "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/grpc"
-	httpserver "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/consumer"
+	pnldb "github.com/PinLightTeam/pnl-pkg/infrastructure/database"
+	pnllog "github.com/PinLightTeam/pnl-pkg/logger"
+	pnlrunner "github.com/PinLightTeam/pnl-pkg/runner"
+	pnlgrpc "github.com/PinLightTeam/pnl-pkg/transport/grpc"
+	pnlhttp "github.com/PinLightTeam/pnl-pkg/transport/http"
+	pnlconsumer "github.com/PinLightTeam/pnl-pkg/transport/kafka/consumer"
+	pnlgamification "github.com/PinLightTeam/pnl-proto/pkg/pb/gamification"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/app"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/config"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/model"
@@ -22,20 +22,14 @@ import (
 
 func main() {
 	cfg := config.MustLoad()
-	log := logger.MustNewByEnv(cfg.Env, "gamification-service")
+	log := pnllog.MustNewByEnv(cfg.Env, "gamification-service")
 	defer log.Sync()
 
 	log.Info("Starting Gamification Service", zap.String("env", cfg.Env))
 
 	// Database
-	db := database.MustNew(database.Config{
-		Host:     cfg.Database.Host,
-		Port:     cfg.Database.Port,
-		User:     cfg.Database.User,
-		Password: cfg.Database.Password,
-		DBName:   cfg.Database.DBName,
-	}, log)
-	defer database.Close(db)
+	db := pnldb.MustNew(cfg.Database, log)
+	defer pnldb.Close(db)
 	db.AutoMigrate(&model.Level{}, &model.UserProgress{}, &model.Achievement{}, &model.UserAchievement{}, &model.XPReward{}, &model.EventRule{}, &model.XPOperation{}, &model.UserAchievementCount{})
 
 	// Без правил начисления и достижений consumer читает события впустую:
@@ -49,13 +43,13 @@ func main() {
 	container := app.NewContainer(cfg, db, log)
 
 	// HTTP Server
-	httpServer := httpserver.NewServer(cfg.HTTP, log)
-	httpServer.Router().Static("/store", "./store")
+	httpServer := pnlhttp.NewServer(cfg.HTTP, log)
+	//httpServer.Router().Static("/store", "./store") // prepare for remove TODO
 	httptransport.RegisterRoutes(httpServer.Router(), container)
 
 	// gRPC Server
-	grpcServer, err := grpcserver.NewServer(cfg.GRPC, container.Logger, func(s *grpc.Server) {
-		gamification.RegisterProgressServiceServer(s, container.ProgressGrpcHandler)
+	grpcServer, err := pnlgrpc.NewServer(cfg.GRPC, container.Logger, func(s *grpc.Server) {
+		pnlgamification.RegisterProgressServiceServer(s, container.ProgressGrpcHandler)
 	})
 	if err != nil {
 		log.Fatal("failed to init gRPC server", zap.Error(err))
@@ -63,8 +57,8 @@ func main() {
 
 	// Kafka Consumer
 	kafkaHandler := kafkatransport.NewHandler(container.EventGamificationService, container.AchievementService, container.ProgressRepo, container.AccountRepo, log)
-	kafkaConsumer := consumer.New(
-		consumer.DefaultConfig().
+	kafkaConsumer := pnlconsumer.New(
+		pnlconsumer.DefaultConfig().
 			WithBrokers(cfg.Kafka.Brokers...).
 			WithTopics(cfg.Kafka.Topics...).
 			WithGroupID(cfg.Kafka.GroupID),
@@ -72,7 +66,7 @@ func main() {
 		log,
 	)
 
-	if err := runner.Run(log, httpServer, grpcServer, kafkaConsumer); err != nil {
+	if err := pnlrunner.Run(log, httpServer, grpcServer, kafkaConsumer); err != nil {
 		log.Fatal("Failed to start gamification service", zap.Error(err))
 	}
 

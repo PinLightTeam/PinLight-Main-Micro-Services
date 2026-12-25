@@ -3,21 +3,13 @@ package config
 import (
 	"time"
 
-	pkgconfig "github.com/RealTimeMap/RealTimeMap-backend/pkg/config"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/redis"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/storage"
-	servergrpc "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/grpc"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
+	pnlconfig "github.com/PinLightTeam/pnl-pkg/config"
+	pnldb "github.com/PinLightTeam/pnl-pkg/infrastructure/database"
+	pnlredis "github.com/PinLightTeam/pnl-pkg/infrastructure/redis"
+	pnls3 "github.com/PinLightTeam/pnl-pkg/media/s3"
+	pnlgrpc "github.com/PinLightTeam/pnl-pkg/transport/grpc"
+	pnlhttp "github.com/PinLightTeam/pnl-pkg/transport/http"
 )
-
-type Database struct {
-	Host     string `yaml:"host" env:"DB_HOST" env-default:"localhost"`
-	Port     int    `yaml:"port" env:"DB_PORT" env-default:"5432"`
-	User     string `yaml:"user" env:"DB_USER" env-default:"postgres"`
-	Password string `yaml:"password" env:"DB_PASSWORD"`
-	DBName   string `yaml:"db_name" env:"DB_NAME" env-required:"true"`
-	SSLMode  string `yaml:"ssl_mode" env:"DB_SSL_MODE" env-default:"disable"`
-}
 
 type Kafka struct {
 	Brokers []string `yaml:"brokers" env:"KAFKA_BROKERS" env-default:"localhost:9092"`
@@ -30,19 +22,19 @@ type Kafka struct {
 }
 
 type Config struct {
-	Env           string                `env:"ENV" env-default:"local"`
-	CacheStrategy string                ` yaml:"cacheStrategy" env:"CACHE_STRATEGY" env-required:"true"`
-	Database      Database              `yaml:"database"`
-	Kafka         Kafka                 `yaml:"kafka"`
-	GRPC          servergrpc.Config     `yaml:"grpc"`
-	HTTP          http.Config           `yaml:"http"`
-	Redis         redis.Config          `yaml:"redis"`
-	Storage       storage.StorageConfig `yaml:"storage"`
+	Env           string              `env:"ENV" env-default:"local"`
+	CacheStrategy string              ` yaml:"cacheStrategy" env:"CACHE_STRATEGY" env-required:"true"`
+	Database      pnldb.Config        `yaml:"database"`
+	Kafka         Kafka               `yaml:"kafka"`
+	GRPC          pnlgrpc.Config      `yaml:"grpc"`
+	HTTP          pnlhttp.Config      `yaml:"http"`
+	Redis         pnlredis.Config     `yaml:"redis"`
+	Storage       pnls3.StorageConfig `yaml:"storage"`
 }
 
 func MustLoad() *Config {
-	return pkgconfig.MustLoad[Config](
-		pkgconfig.WithPaths(
+	return pnlconfig.MustLoad[Config](
+		pnlconfig.WithPaths(
 			"./config/config.yaml",
 		),
 	)

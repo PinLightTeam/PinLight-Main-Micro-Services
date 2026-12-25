@@ -1,7 +1,7 @@
 package app
 
 import (
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/producer"
+	pnlproducer "github.com/PinLightTeam/pnl-pkg/transport/kafka/producer"
 	bugcases "github.com/RealTimeMap/RealTimeMap-backend/services/feedback-service/internal/app/use_cases/bug"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/feedback-service/internal/config"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/feedback-service/internal/domain/bug"
@@ -59,11 +59,11 @@ func newPublisher(cfg config.Kafka, logger *zap.Logger) bugcases.EventPublisher 
 		return bugcases.NoOpEventPublisher{}
 	}
 
-	p := producer.New(
-		producer.DefaultConfig().
+	p := pnlproducer.New(
+		pnlproducer.DefaultConfig().
 			WithBrokers(cfg.Brokers...).
 			WithTopic(cfg.ProducerTopic),
-		producer.WithLogger(logger),
+		pnlproducer.WithLogger(logger),
 	)
 	logger.Info("Kafka event publisher initialized",
 		zap.Strings("brokers", cfg.Brokers),

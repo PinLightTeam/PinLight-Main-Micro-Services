@@ -4,32 +4,32 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+	pnlerror "github.com/PinLightTeam/pnl-pkg/errors"
 )
 
 var (
 	ErrMarkNotFound = func(id uint) error {
-		return apperror.NewNotFoundErrorByID("mark_action", id)
+		return pnlerror.NewNotFoundErrorByID("mark_action", id)
 	}
 	// ErrUnknownSortField — панель прислала поле, по которому сортировать
 	// нельзя. Отвечаем ошибкой, а не молча сортируем по умолчанию:
 	// иначе пользователь увидит не тот порядок, который выбрал.
 	ErrUnknownSortField = func(field string) error {
-		return apperror.NewFieldValidationError(
+		return pnlerror.NewFieldValidationError(
 			"sortBy", "unknown sort field", "invalid_value", field,
 		)
 	}
 	// ErrMarkDeleted — метку сначала надо восстановить. Скрывать или
 	// показывать удалённую нечего: её и так нет ни в одной выборке.
 	ErrMarkDeleted = func(id uint) error {
-		return apperror.NewConflictError("markId", "mark is deleted", id)
+		return pnlerror.NewConflictError("markId", "mark is deleted", id)
 	}
 	// ErrNoActiveMarks — случайную метку выбрать не из чего: активных нет.
 	ErrNoActiveMarks = func() error {
-		return apperror.NewNotFoundError("mark_action", "status", "active")
+		return pnlerror.NewNotFoundError("mark_action", "status", "active")
 	}
 	ErrMarkNameTooShort = func(name string) error {
-		return apperror.NewFieldValidationError(
+		return pnlerror.NewFieldValidationError(
 			"markName",
 			"must be at least 3 characters",
 			"value_error.any_str.min_length",
@@ -38,11 +38,11 @@ var (
 	}
 
 	ErrMarkNameTooLong = func(name string) error {
-		return apperror.NewTooLongError("markName", 100, name)
+		return pnlerror.NewTooLongError("markName", 100, name)
 	}
 
 	ErrInvalidDuration = func(duration int) error {
-		return apperror.NewFieldValidationError(
+		return pnlerror.NewFieldValidationError(
 			"duration",
 			"must be one of: 12, 24, 36, 48 hours",
 			"value_error.invalid_choice",
@@ -51,7 +51,7 @@ var (
 	}
 
 	ErrStartAtTooOld = func(maxDays int) error {
-		return apperror.NewFieldValidationError(
+		return pnlerror.NewFieldValidationError(
 			"startAt",
 			fmt.Sprintf("cannot be more than %d days in the past", maxDays),
 			"value_error.date.past_limit",
@@ -60,7 +60,7 @@ var (
 	}
 
 	ErrStartAtTooFuture = func(maxDays int) error {
-		return apperror.NewFieldValidationError(
+		return pnlerror.NewFieldValidationError(
 			"startAt",
 			fmt.Sprintf("cannot be more than %d days in the future", maxDays),
 			"value_error.date.future_limit",
@@ -68,7 +68,7 @@ var (
 		)
 	}
 	ErrEndAtBeforeStart = func(endAt time.Time) error {
-		return apperror.NewFieldValidationError(
+		return pnlerror.NewFieldValidationError(
 			"endAt",
 			"The end time cannot be earlier than the start time.",
 			"value_error.date.conflict",
@@ -76,7 +76,7 @@ var (
 		)
 	}
 	ErrEndAtInPast = func(endAt time.Time) error {
-		return apperror.NewFieldValidationError(
+		return pnlerror.NewFieldValidationError(
 			"endAt",
 			"The end time cannot be in the past.",
 			"value_error.date.conflict",
@@ -84,7 +84,7 @@ var (
 		)
 	}
 	ErrEndAtMaxInFuture = func(maxDays int, endAt time.Time) error {
-		return apperror.NewFieldValidationError(
+		return pnlerror.NewFieldValidationError(
 			"endAt",
 			fmt.Sprintf("The end date cannot be greater than %d days.", maxDays),
 			"value_error.date.conflict",
@@ -92,7 +92,7 @@ var (
 		)
 	}
 	ErrMarkTTLTooShort = func(ttl int) error {
-		return apperror.NewFieldValidationError(
+		return pnlerror.NewFieldValidationError(
 			"endAt",
 			fmt.Sprintf("The minimum total duration of the mark must be %d minutes.", ttl),
 			"value_error.date.conflict",
@@ -103,7 +103,7 @@ var (
 
 var (
 	ErrTooManyPhotos = func(count, max int) error {
-		return apperror.NewFieldValidationError(
+		return pnlerror.NewFieldValidationError(
 			"photos",
 			fmt.Sprintf("maximum %d photos allowed, got %d", max, count),
 			"value_error.list.max_length",
@@ -112,7 +112,7 @@ var (
 	}
 
 	ErrPhotoInvalidMimeType = func(index int, mimeType string) error {
-		return apperror.NewFieldValidationError(
+		return pnlerror.NewFieldValidationError(
 			fmt.Sprintf("photos[%d]", index),
 			"must be image/jpeg, image/png, or image/webp",
 			"value_error.mime_type",
@@ -121,7 +121,7 @@ var (
 	}
 
 	ErrPhotoInvalidImage = func(index int) error {
-		return apperror.NewFieldValidationError(
+		return pnlerror.NewFieldValidationError(
 			fmt.Sprintf("photos[%d]", index),
 			"file is not a valid image",
 			"value_error.image",
@@ -130,7 +130,7 @@ var (
 	}
 
 	ErrCategoryNotActive = func(categoryId int) error {
-		return apperror.NewFieldValidationError(
+		return pnlerror.NewFieldValidationError(
 			"categoryId",
 			"category is not active",
 			"value_error.category.inactive",
@@ -138,21 +138,21 @@ var (
 		)
 	}
 	ErrLikeAlreadySet = func() error {
-		return apperror.NewConflictError("like", "like for this mark_action already set", "")
+		return pnlerror.NewConflictError("like", "like for this mark_action already set", "")
 	}
 )
 
 // Infrastructure domainerrors
 var (
 	ErrDatabaseQuery = func(operation string, cause error) error {
-		return apperror.WrapInternalError(
+		return pnlerror.WrapInternalError(
 			fmt.Sprintf("database %s failed", operation),
 			cause,
 		)
 	}
 
 	ErrStorageOperation = func(operation string, cause error) error {
-		return apperror.WrapInternalError(
+		return pnlerror.WrapInternalError(
 			fmt.Sprintf("storage %s failed", operation),
 			cause,
 		)
@@ -162,6 +162,6 @@ var (
 	// проставить дефолтный EndAt, когда клиент его не прислал. Ошибка клиенту
 	// не адресована, это сигнал о баге валидации.
 	ErrEndAtNotResolved = func() error {
-		return apperror.WrapInternalError("endAt was not resolved by validation", nil)
+		return pnlerror.WrapInternalError("endAt was not resolved by validation", nil)
 	}
 )

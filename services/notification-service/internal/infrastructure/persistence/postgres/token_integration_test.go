@@ -9,14 +9,14 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/dbtest"
+	pnldbtest "github.com/PinLightTeam/pnl-pkg/infrastructure/database"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/notification-service/internal/domain/token"
 )
 
 //	go test ./services/notification-service/... -run Integration -v
 
 func TestIntegrationDeleteByDevice(t *testing.T) {
-	db := dbtest.Open(t, "rtm_notifications")
+	db := pnldbtest.Open(t, "rtm_notifications")
 	require.NoError(t, db.AutoMigrate(&token.Model{}))
 	repo := NewPgUserTokenRepository(db, zap.NewNop())
 	ctx := context.Background()

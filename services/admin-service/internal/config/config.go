@@ -3,11 +3,11 @@ package config
 import (
 	"time"
 
-	pkgconfig "github.com/RealTimeMap/RealTimeMap-backend/pkg/config"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/storage"
-	servergrpc "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/grpc"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
+	pnlpkgconfig "github.com/PinLightTeam/pnl-pkg/config"
+	pnldatabase "github.com/PinLightTeam/pnl-pkg/infrastructure/database"
+	pnlstorage "github.com/PinLightTeam/pnl-pkg/media/s3"
+	pnlservergrpc "github.com/PinLightTeam/pnl-pkg/transport/grpc"
+	pnlhttp "github.com/PinLightTeam/pnl-pkg/transport/http"
 )
 
 // AuthGRPC — UserAdminService auth-бэкенда (Python, run_grpc.py).
@@ -74,7 +74,7 @@ type Monitoring struct {
 	Timeout       time.Duration `yaml:"timeout" env:"MONITORING_TIMEOUT" env-default:"10s"`
 }
 
-// Database — база rtm_admin. Свой тип, а не database.Config: тому нужны
+// Database — база rtm_admin. Свой тип, а не pnldatabase.Config: тому нужны
 // env-теги, чтобы docker-compose переопределял хост без правки файла.
 type Database struct {
 	Host     string `yaml:"host" env:"DB_HOST"`
@@ -85,8 +85,8 @@ type Database struct {
 	SSLMode  string `yaml:"ssl_mode" env:"DB_SSL_MODE" env-default:"disable"`
 }
 
-func (d Database) Config() database.Config {
-	return database.Config{
+func (d Database) Config() pnldatabase.Config {
+	return pnldatabase.Config{
 		Host: d.Host, Port: d.Port, User: d.User, Password: d.Password,
 		DBName: d.DBName, SSLMode: d.SSLMode,
 	}
@@ -109,13 +109,13 @@ type Integrations struct {
 }
 
 type Config struct {
-	Env          string       `env:"ENV" env-default:"local"`
-	Http         http.Config  `yaml:"http"`
-	Auth         AuthGRPC     `yaml:"auth"`
-	MarkStats    MarkStats    `yaml:"markStats"`
-	Gamification Gamification `yaml:"gamification"`
-	MarkAdmin    MarkAdmin    `yaml:"markAdmin"`
-	CommentAdmin CommentAdmin `yaml:"commentAdmin"`
+	Env          string         `env:"ENV" env-default:"local"`
+	Http         pnlhttp.Config `yaml:"http"`
+	Auth         AuthGRPC       `yaml:"auth"`
+	MarkStats    MarkStats      `yaml:"markStats"`
+	Gamification Gamification   `yaml:"gamification"`
+	MarkAdmin    MarkAdmin      `yaml:"markAdmin"`
+	CommentAdmin CommentAdmin   `yaml:"commentAdmin"`
 	// ModerationAdmin — ModerationAdminService moderation-service: тикеты.
 	ModerationAdmin ModerationAdmin `yaml:"moderationAdmin"`
 
@@ -124,19 +124,19 @@ type Config struct {
 	Monitoring        Monitoring        `yaml:"monitoring"`
 
 	// Посты Telegram-канала — единственные собственные данные сервиса
-	// (база rtm_admin). Пустой database.host выключает раздел.
-	Database Database              `yaml:"database"`
-	Storage  storage.StorageConfig `yaml:"storage"`
-	Kafka    Kafka                 `yaml:"kafka"`
+	// (база rtm_admin). Пустой pnldatabase.host выключает раздел.
+	Database Database                 `yaml:"database"`
+	Storage  pnlstorage.StorageConfig `yaml:"storage"`
+	Kafka    Kafka                    `yaml:"kafka"`
 
 	Integrations Integrations `yaml:"integrations"`
 	// GrpcServer — внутренний gRPC для бота. Порт 0 выключает его.
-	GrpcServer servergrpc.Config `yaml:"grpcServer"`
+	GrpcServer pnlservergrpc.Config `yaml:"grpcServer"`
 }
 
 func MustLoad() *Config {
-	return pkgconfig.MustLoad[Config](
-		pkgconfig.WithPaths(
+	return pnlpkgconfig.MustLoad[Config](
+		pnlpkgconfig.WithPaths(
 			"./config/config.yaml",
 		),
 	)

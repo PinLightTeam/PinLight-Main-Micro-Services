@@ -7,21 +7,21 @@ import (
 	"errors"
 	"strings"
 
-	client "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/commentadmin"
+	pnlclient "github.com/PinLightTeam/pnl-pkg/grpcclients/commentadmin"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/comment"
 )
 
 // Comments адаптирует общий клиент к порту use case.
 type Comments struct {
-	client *client.Client
+	client *pnlclient.Client
 }
 
-func NewComments(c *client.Client) *Comments {
+func NewComments(c *pnlclient.Client) *Comments {
 	return &Comments{client: c}
 }
 
 func (c *Comments) List(ctx context.Context, params comment.ListParams) (comment.Page, error) {
-	page, err := c.client.ListComments(ctx, client.ListParams{
+	page, err := c.client.ListComments(ctx, pnlclient.ListParams{
 		Page:        params.Page,
 		PageSize:    params.PageSize,
 		Entity:      params.Entity,
@@ -64,7 +64,7 @@ func (c *Comments) Restore(ctx context.Context, id uint) (comment.Comment, error
 	return toDomain(item), nil
 }
 
-func toDomain(src client.Comment) comment.Comment {
+func toDomain(src pnlclient.Comment) comment.Comment {
 	return comment.Comment{
 		ID:      src.ID,
 		Content: src.Content,
@@ -101,11 +101,11 @@ func wrapErr(err error, id uint) error {
 	switch {
 	case err == nil:
 		return nil
-	case errors.Is(err, client.ErrCommentNotFound):
+	case errors.Is(err, pnlclient.ErrCommentNotFound):
 		return comment.ErrNotFound(id)
-	case errors.Is(err, client.ErrCommentConflict):
-		return comment.ErrConflict(id, detail(err, client.ErrCommentConflict))
-	case errors.Is(err, client.ErrServiceUnavailable):
+	case errors.Is(err, pnlclient.ErrCommentConflict):
+		return comment.ErrConflict(id, detail(err, pnlclient.ErrCommentConflict))
+	case errors.Is(err, pnlclient.ErrServiceUnavailable):
 		return comment.ErrCommentUnavailable(err)
 	default:
 		return err

@@ -9,7 +9,7 @@ import (
 	segmentio "github.com/segmentio/kafka-go"
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/notification-service/internal/app/use_cases/notify"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/notification-service/internal/domain/collapse"
 )
@@ -33,8 +33,8 @@ func message(t *testing.T, eventType string, payload any) segmentio.Message {
 		t.Fatalf("marshal payload: %v", err)
 	}
 
-	body, err := json.Marshal(events.RawEvent{
-		Envelop: events.NewEnvelop(eventType),
+	body, err := json.Marshal(pnlevents.RawEvent{
+		Envelop: pnlevents.NewEnvelop(eventType),
 		Payload: raw,
 	})
 	if err != nil {
@@ -52,7 +52,7 @@ func newHandler() (*Handler, *notifierStub) {
 func TestChatMessageNotifiesEveryRecipientExceptSender(t *testing.T) {
 	h, stub := newHandler()
 
-	msg := message(t, events.ChatMessageCreated, events.ChatMessagePayload{
+	msg := message(t, pnlevents.ChatMessageCreated, pnlevents.ChatMessagePayload{
 		MessageID:    7,
 		ChatID:       42,
 		SenderID:     1,
@@ -87,7 +87,7 @@ func TestChatMessageNotifiesEveryRecipientExceptSender(t *testing.T) {
 func TestGroupChatUsesChatTitleAndPrefixesSender(t *testing.T) {
 	h, stub := newHandler()
 
-	msg := message(t, events.ChatMessageCreated, events.ChatMessagePayload{
+	msg := message(t, pnlevents.ChatMessageCreated, pnlevents.ChatMessagePayload{
 		ChatID:       9,
 		SenderID:     1,
 		SenderName:   "Аня",
@@ -117,7 +117,7 @@ func TestCommentNotifiesParentAuthor(t *testing.T) {
 	h, stub := newHandler()
 
 	parent := uint(5)
-	msg := message(t, events.CommentCreated, events.CommentPayload{
+	msg := message(t, pnlevents.CommentCreated, pnlevents.CommentPayload{
 		CommentID:    11,
 		UserID:       2,
 		Username:     "Боря",
@@ -148,26 +148,26 @@ func TestCommentNotifiesParentAuthor(t *testing.T) {
 func TestCommentSkippedWhenNoRecipient(t *testing.T) {
 	cases := []struct {
 		name    string
-		payload events.CommentPayload
+		payload pnlevents.CommentPayload
 	}{
 		{
 			// Комментарий верхнего уровня: владелец метки в событии не едет,
 			// уведомлять некого.
 			name: "top level comment",
-			payload: events.CommentPayload{
+			payload: pnlevents.CommentPayload{
 				UserID: 2, EntityType: entityMark, EntityID: 77,
 			},
 		},
 		{
 			name: "reply to self",
-			payload: events.CommentPayload{
+			payload: pnlevents.CommentPayload{
 				UserID: 2, EntityType: entityMark, EntityID: 77,
 				ParentUserID: ptr(uint(2)),
 			},
 		},
 		{
 			name: "comment on another entity",
-			payload: events.CommentPayload{
+			payload: pnlevents.CommentPayload{
 				UserID: 2, EntityType: "post", EntityID: 77,
 				ParentUserID: ptr(uint(5)),
 			},
@@ -178,7 +178,7 @@ func TestCommentSkippedWhenNoRecipient(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			h, stub := newHandler()
 
-			if err := h.HandleMessage(context.Background(), message(t, events.CommentCreated, tc.payload)); err != nil {
+			if err := h.HandleMessage(context.Background(), message(t, pnlevents.CommentCreated, tc.payload)); err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
 			if len(stub.cmds) != 0 {
@@ -191,7 +191,7 @@ func TestCommentSkippedWhenNoRecipient(t *testing.T) {
 func TestSubscriptionNotifiesTarget(t *testing.T) {
 	h, stub := newHandler()
 
-	msg := message(t, events.SubscriptionCreated, events.SubscriptionPayload{
+	msg := message(t, pnlevents.SubscriptionCreated, pnlevents.SubscriptionPayload{
 		SubscriberID:   2,
 		TargetID:       5,
 		SubscriberName: "Боря",
@@ -220,7 +220,7 @@ func TestSubscriptionNotifiesTarget(t *testing.T) {
 func TestUnknownEventTypeIsIgnored(t *testing.T) {
 	h, stub := newHandler()
 
-	msg := message(t, events.ProfileUpdated, events.ProfilePayload{UserID: 1})
+	msg := message(t, pnlevents.ProfileUpdated, pnlevents.ProfilePayload{UserID: 1})
 
 	if err := h.HandleMessage(context.Background(), msg); err != nil {
 		t.Fatalf("unknown events must be skipped silently, got %v", err)

@@ -3,13 +3,13 @@ package user
 import (
 	"context"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/user"
 	"go.uber.org/zap"
 )
 
 type ListUsersQuery struct {
-	Pagination  pagination.Params
+	Pagination  pnlpagination.Params
 	Search      string
 	IsActive    *bool
 	IsSuperuser *bool

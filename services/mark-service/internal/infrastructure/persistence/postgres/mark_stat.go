@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/date"
+	pnldate "github.com/PinLightTeam/pnl-pkg/utils/date"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark/category"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark/like"
@@ -61,7 +61,7 @@ func (r *PgMarkStatRepository) GetCountForMonths(ctx context.Context, userID uin
 		counts[row.Month] = row.Count
 	}
 
-	months := date.GetMonthsName()
+	months := pnldate.GetMonthsName()
 
 	activity := make([]mark.MonthlyActivity, 12)
 	for i := 0; i < 12; i++ {

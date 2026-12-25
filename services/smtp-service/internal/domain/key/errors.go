@@ -1,18 +1,18 @@
 package key
 
-import "github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+import pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
 
 var (
 	ApiKeyUnavailable = func() error {
-		return apperror.NewForbiddenError("API key unavailable")
+		return pnlapperror.NewForbiddenError("API key unavailable")
 	}
 	ApiKeyRequired = func() error {
-		return apperror.NewForbiddenError("API key required")
+		return pnlapperror.NewForbiddenError("API key required")
 	}
 	ApiKeyExpired = func() error {
-		return apperror.NewForbiddenError("API key was expired")
+		return pnlapperror.NewForbiddenError("API key was expired")
 	}
 	ApiKeyNotFound = func() error {
-		return apperror.NewNotFoundError("api_key", "X-Api-Key", "Not found")
+		return pnlapperror.NewNotFoundError("api_key", "X-Api-Key", "Not found")
 	}
 )

@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/stats/mark"
+	pnlmark "github.com/PinLightTeam/pnl-pkg/grpcclients/stats/mark"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/domainerrors"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/model"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/repository"
@@ -15,9 +15,9 @@ const topN int = 3
 
 type MarkStatGetter interface {
 	GetUserMarksCount(ctx context.Context, userID uint) (int64, error)
-	GetUserMarksMonthlyActivity(ctx context.Context, userID uint, year int) ([]*mark.MonthlyActivity, error)
-	GetUserMarksHeatMap(ctx context.Context, userID uint, start, end time.Time) ([]*mark.HeatMapItem, error)
-	GetPopularUserCategories(ctx context.Context, userID uint, topN int) ([]*mark.PopularCategory, error)
+	GetUserMarksMonthlyActivity(ctx context.Context, userID uint, year int) ([]*pnlmark.MonthlyActivity, error)
+	GetUserMarksHeatMap(ctx context.Context, userID uint, start, end time.Time) ([]*pnlmark.HeatMapItem, error)
+	GetPopularUserCategories(ctx context.Context, userID uint, topN int) ([]*pnlmark.PopularCategory, error)
 }
 
 type StatService struct {
@@ -70,7 +70,7 @@ func (s *StatService) GetProfileSummaryStat(ctx context.Context, userID uint) (i
 }
 
 // GetUserMonthlyActivity Формирует данные для предоставления графика активности по месяцам в течении текущего года
-func (s *StatService) GetUserMonthlyActivity(ctx context.Context, userID uint) ([]*mark.MonthlyActivity, error) {
+func (s *StatService) GetUserMonthlyActivity(ctx context.Context, userID uint) ([]*pnlmark.MonthlyActivity, error) {
 	s.logger.Info("StatService.GetUserMonthlyActivity", zap.Uint("user_id", userID))
 	year := time.Now().Year()
 	activities, err := s.markStat.GetUserMarksMonthlyActivity(ctx, userID, year)
@@ -82,7 +82,7 @@ func (s *StatService) GetUserMonthlyActivity(ctx context.Context, userID uint) (
 }
 
 // GetUserMarksHeatMap делает запрос к gRPC сервису для получения данных используемых для формирования Тепловой карты активности
-func (s *StatService) GetUserMarksHeatMap(ctx context.Context, userID uint, start, end time.Time) ([]*mark.HeatMapItem, error) {
+func (s *StatService) GetUserMarksHeatMap(ctx context.Context, userID uint, start, end time.Time) ([]*pnlmark.HeatMapItem, error) {
 	s.logger.Info("StatService.GetUserMarksHeatMap", zap.Uint("user_id", userID))
 
 	if err := validateDateRange(start, end); err != nil {
@@ -97,7 +97,7 @@ func (s *StatService) GetUserMarksHeatMap(ctx context.Context, userID uint, star
 	return marks, nil
 }
 
-func (s *StatService) GetPopularCategories(ctx context.Context, userID uint) ([]*mark.PopularCategory, error) {
+func (s *StatService) GetPopularCategories(ctx context.Context, userID uint) ([]*pnlmark.PopularCategory, error) {
 	s.logger.Info("StatService.GetPopularCategories", zap.Uint("user_id", userID))
 
 	categories, err := s.markStat.GetPopularUserCategories(ctx, userID, topN)

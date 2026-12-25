@@ -6,10 +6,10 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
-	ctxhelper "github.com/RealTimeMap/RealTimeMap-backend/pkg/helpers/context"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http/middleware"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/validation"
+	pnlvalidation "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlhttperror "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlauth "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
+	pnlctxhelper "github.com/PinLightTeam/pnl-pkg/transport/http/requestctx"
 	commentcases "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app/use_cases/comment"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/comment"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/permission"
@@ -47,9 +47,9 @@ func NewCommentHandler(g *gin.RouterGroup, deps CommentHandlerDeps) {
 
 	r := g.Group("/marks/:id/comments")
 	{
-		r.GET("", auth.RequirePermission(permission.CommentRead), h.List)
-		r.DELETE("/:commentId", auth.RequirePermission(permission.CommentModerate), h.Remove)
-		r.POST("/:commentId/restore", auth.RequirePermission(permission.CommentModerate), h.Restore)
+		r.GET("", pnlauth.RequirePermission(permission.CommentRead), h.List)
+		r.DELETE("/:commentId", pnlauth.RequirePermission(permission.CommentModerate), h.Remove)
+		r.POST("/:commentId/restore", pnlauth.RequirePermission(permission.CommentModerate), h.Restore)
 	}
 }
 
@@ -75,13 +75,13 @@ type listCommentsQuery struct {
 func (h *CommentHandler) List(c *gin.Context) {
 	var uri commentsURI
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
 	var query listCommentsQuery
 	if err := c.ShouldBindQuery(&query); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -94,7 +94,7 @@ func (h *CommentHandler) List(c *gin.Context) {
 		OnlyRemoved: query.OnlyRemoved,
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -118,7 +118,7 @@ func (h *CommentHandler) List(c *gin.Context) {
 func (h *CommentHandler) Remove(c *gin.Context) {
 	var uri commentURI
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -128,15 +128,15 @@ func (h *CommentHandler) Remove(c *gin.Context) {
 	// Ошибку не глотаем: без имени снявшего запись о модерации теряет
 	// смысл — именно ради неё эта операция и отделена от авторского
 	// удаления.
-	moderatorID, err := ctxhelper.GetUserID(c)
+	moderatorID, err := pnlctxhelper.GetUserID(c)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 
 	item, err := h.useCase.Remove.Handle(c.Request.Context(), uri.CommentID, uint(moderatorID))
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, mapComment(item))
@@ -146,13 +146,13 @@ func (h *CommentHandler) Remove(c *gin.Context) {
 func (h *CommentHandler) Restore(c *gin.Context) {
 	var uri commentURI
 	if err := c.ShouldBindUri(&uri); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlvalidation.AbortWithBindingError(c, err)
 		return
 	}
 
 	item, err := h.useCase.Restore.Handle(c.Request.Context(), uri.CommentID)
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlhttperror.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, mapComment(item))

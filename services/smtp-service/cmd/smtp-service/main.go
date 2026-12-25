@@ -1,12 +1,12 @@
 package main
 
 import (
-	userclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/user"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/logger"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/runner"
-	pkghttp "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/consumer"
+	pnluserclient "github.com/PinLightTeam/pnl-pkg/grpcclients/user"
+	pnldatabase "github.com/PinLightTeam/pnl-pkg/infrastructure/database"
+	pnllogger "github.com/PinLightTeam/pnl-pkg/logger"
+	pnlrunner "github.com/PinLightTeam/pnl-pkg/runner"
+	pnlpkghttp "github.com/PinLightTeam/pnl-pkg/transport/http"
+	pnlconsumer "github.com/PinLightTeam/pnl-pkg/transport/kafka/consumer"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/app"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/config"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/domain/email"
@@ -18,11 +18,11 @@ import (
 
 func main() {
 	cfg := config.MustLoad()
-	log := logger.MustNewByEnv(cfg.Env, "smtp-service")
+	log := pnllogger.MustNewByEnv(cfg.Env, "smtp-service")
 	defer log.Sync()
 
-	db := database.MustNew(cfg.Database.ToPkg(), log)
-	defer database.Close(db)
+	db := pnldatabase.MustNew(cfg.Database.ToPkg(), log)
+	defer pnldatabase.Close(db)
 
 	if err := db.AutoMigrate(&email.Email{}, &email.Event{}, &key.Model{}); err != nil {
 		log.Fatal("failed to run migrations", zap.Error(err))
@@ -33,12 +33,12 @@ func main() {
 		log.Fatal("failed to initialize container", zap.Error(err))
 	}
 
-	httpServer := pkghttp.NewServer(cfg.HTTP, log)
+	httpServer := pnlpkghttp.NewServer(cfg.HTTP, log)
 	httpTransport.RegisterRoutes(httpServer.Router(), container)
 
 	// Клиент UserService: события с одним лишь id адресата (ответ на
 	// комментарий) иначе некуда отправить — email в топик не кладётся.
-	users, err := userclient.NewClient(&userclient.Config{
+	users, err := pnluserclient.NewClient(&pnluserclient.Config{
 		Address: cfg.User.Address,
 		Timeout: cfg.User.Timeout,
 	})
@@ -55,8 +55,8 @@ func main() {
 	// чтобы offset коммитился сразу, а не после SMTP-диалога.
 	kafkaHandler := kafkatransport.NewHandler(container.Emailer, users, container.Emails, cfg.Frontend.BaseURL, log).
 		WithBugReports(cfg.BugReport.Recipients, cfg.BugReport.AdminURL)
-	kafkaConsumer := consumer.New(
-		consumer.DefaultConfig().
+	kafkaConsumer := pnlconsumer.New(
+		pnlconsumer.DefaultConfig().
 			WithBrokers(cfg.Kafka.Brokers...).
 			WithTopics(cfg.Kafka.Topics...).
 			WithGroupID(cfg.Kafka.GroupID),
@@ -64,8 +64,8 @@ func main() {
 		log,
 	)
 
-	// runner.Run останавливает все компоненты одной группой по SIGINT/SIGTERM.
-	if err := runner.Run(log, httpServer, container.Workers, container.Reaper, kafkaConsumer); err != nil {
+	// pnlrunner.Run останавливает все компоненты одной группой по SIGINT/SIGTERM.
+	if err := pnlrunner.Run(log, httpServer, container.Workers, container.Reaper, kafkaConsumer); err != nil {
 		log.Fatal("failed to start smtp service", zap.Error(err))
 	}
 }

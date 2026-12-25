@@ -8,18 +8,17 @@ import (
 	"errors"
 	"time"
 
+	pnlerror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlmarkadmin "github.com/PinLightTeam/pnl-proto/pkg/pb/markadmin"
+	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app/use_cases/attraction_admin"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	pb "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/markadmin"
-	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/app/use_cases/attraction_admin"
 )
 
 type Handler struct {
-	pb.UnimplementedAttractionAdminServiceServer
+	pnlmarkadmin.UnimplementedAttractionAdminServiceServer
 
 	useCase *attraction_admin.Application
 	logger  *zap.Logger
@@ -31,8 +30,8 @@ func NewHandler(useCase *attraction_admin.Application, logger *zap.Logger) *Hand
 
 func (h *Handler) ListAttractions(
 	ctx context.Context,
-	req *pb.ListAttractionsRequest,
-) (*pb.ListAttractionsResponse, error) {
+	req *pnlmarkadmin.ListAttractionsRequest,
+) (*pnlmarkadmin.ListAttractionsResponse, error) {
 	res, err := h.useCase.List.Handle(ctx, attraction_admin.ListAttractionsQuery{
 		Page:     int(req.GetPage()),
 		PageSize: int(req.GetPageSize()),
@@ -47,12 +46,12 @@ func (h *Handler) ListAttractions(
 		return nil, h.wrap("ListAttractions", err)
 	}
 
-	items := make([]*pb.Attraction, 0, len(res.Items))
+	items := make([]*pnlmarkadmin.Attraction, 0, len(res.Items))
 	for _, item := range res.Items {
 		items = append(items, toProto(item))
 	}
 
-	return &pb.ListAttractionsResponse{
+	return &pnlmarkadmin.ListAttractionsResponse{
 		Items:    items,
 		Total:    res.Total,
 		Page:     uint32(res.Page),
@@ -60,7 +59,7 @@ func (h *Handler) ListAttractions(
 	}, nil
 }
 
-func (h *Handler) GetAttraction(ctx context.Context, req *pb.GetAttractionRequest) (*pb.AttractionDetail, error) {
+func (h *Handler) GetAttraction(ctx context.Context, req *pnlmarkadmin.GetAttractionRequest) (*pnlmarkadmin.AttractionDetail, error) {
 	id, err := parseID(req.GetId())
 	if err != nil {
 		return nil, err
@@ -75,8 +74,8 @@ func (h *Handler) GetAttraction(ctx context.Context, req *pb.GetAttractionReques
 
 func (h *Handler) CreateAttraction(
 	ctx context.Context,
-	req *pb.CreateAttractionRequest,
-) (*pb.AttractionDetail, error) {
+	req *pnlmarkadmin.CreateAttractionRequest,
+) (*pnlmarkadmin.AttractionDetail, error) {
 	slides, err := slidesFromProto(req.GetSlides())
 	if err != nil {
 		return nil, err
@@ -100,8 +99,8 @@ func (h *Handler) CreateAttraction(
 
 func (h *Handler) UpdateAttraction(
 	ctx context.Context,
-	req *pb.UpdateAttractionRequest,
-) (*pb.AttractionDetail, error) {
+	req *pnlmarkadmin.UpdateAttractionRequest,
+) (*pnlmarkadmin.AttractionDetail, error) {
 	id, err := parseID(req.GetId())
 	if err != nil {
 		return nil, err
@@ -140,8 +139,8 @@ func (h *Handler) UpdateAttraction(
 
 func (h *Handler) DeleteAttraction(
 	ctx context.Context,
-	req *pb.DeleteAttractionRequest,
-) (*pb.DeleteAttractionResponse, error) {
+	req *pnlmarkadmin.DeleteAttractionRequest,
+) (*pnlmarkadmin.DeleteAttractionResponse, error) {
 	id, err := parseID(req.GetId())
 	if err != nil {
 		return nil, err
@@ -150,7 +149,7 @@ func (h *Handler) DeleteAttraction(
 	if err := h.useCase.Delete.Handle(ctx, id); err != nil {
 		return nil, h.wrap("DeleteAttraction", err)
 	}
-	return &pb.DeleteAttractionResponse{Deleted: true}, nil
+	return &pnlmarkadmin.DeleteAttractionResponse{Deleted: true}, nil
 }
 
 // parseID разбирает uuid. Негодная строка — это проверка ввода, поэтому
@@ -168,7 +167,7 @@ func parseID(raw string) (uuid.UUID, error) {
 // Content приходит строкой: его устройство зависит от типа блока и решается
 // на стороне приложения, поэтому protobuf его не описывает. Негодный JSON
 // отвергаем здесь — дальше он всё равно не запишется в jsonb.
-func slidesFromProto(src []*pb.SlideInput) ([]attraction_admin.SlideInput, error) {
+func slidesFromProto(src []*pnlmarkadmin.SlideInput) ([]attraction_admin.SlideInput, error) {
 	slides := make([]attraction_admin.SlideInput, 0, len(src))
 
 	for _, slide := range src {
@@ -219,8 +218,8 @@ func decodeContent(raw string) (map[string]any, error) {
 	return content, nil
 }
 
-func toProto(a attraction_admin.AttractionResult) *pb.Attraction {
-	return &pb.Attraction{
+func toProto(a attraction_admin.AttractionResult) *pnlmarkadmin.Attraction {
+	return &pnlmarkadmin.Attraction{
 		Id:       a.ID.String(),
 		Slug:     a.Slug,
 		Name:     a.Name,
@@ -238,19 +237,19 @@ func toProto(a attraction_admin.AttractionResult) *pb.Attraction {
 	}
 }
 
-func toDetailProto(d attraction_admin.DetailResult) *pb.AttractionDetail {
-	slides := make([]*pb.Slide, 0, len(d.Slides))
+func toDetailProto(d attraction_admin.DetailResult) *pnlmarkadmin.AttractionDetail {
+	slides := make([]*pnlmarkadmin.Slide, 0, len(d.Slides))
 	for _, slide := range d.Slides {
-		blocks := make([]*pb.SlideBlock, 0, len(slide.Blocks))
+		blocks := make([]*pnlmarkadmin.SlideBlock, 0, len(slide.Blocks))
 		for _, block := range slide.Blocks {
-			blocks = append(blocks, &pb.SlideBlock{
+			blocks = append(blocks, &pnlmarkadmin.SlideBlock{
 				Id:        block.ID.String(),
 				Position:  uint32(block.Position),
 				BlockType: block.BlockType,
 				Content:   encodeContent(block.Content),
 			})
 		}
-		slides = append(slides, &pb.Slide{
+		slides = append(slides, &pnlmarkadmin.Slide{
 			Id:         slide.ID.String(),
 			Position:   uint32(slide.Position),
 			DurationMs: uint32(slide.DurationMs),
@@ -258,7 +257,7 @@ func toDetailProto(d attraction_admin.DetailResult) *pb.AttractionDetail {
 		})
 	}
 
-	return &pb.AttractionDetail{Attraction: toProto(d.Attraction), Slides: slides}
+	return &pnlmarkadmin.AttractionDetail{Attraction: toProto(d.Attraction), Slides: slides}
 }
 
 // encodeContent сериализует содержимое блока обратно в строку. Сбой здесь
@@ -290,17 +289,17 @@ func formatTime(value time.Time) string {
 func (h *Handler) wrap(op string, err error) error {
 	h.logger.Error(op+" error", zap.Error(err))
 
-	var notFound *apperror.NotFoundError
+	var notFound *pnlerror.NotFoundError
 	if errors.As(err, &notFound) {
 		return status.Error(codes.NotFound, err.Error())
 	}
 
-	var conflict *apperror.ConflictError
+	var conflict *pnlerror.ConflictError
 	if errors.As(err, &conflict) {
 		return status.Error(codes.AlreadyExists, err.Error())
 	}
 
-	var validation apperror.DomainError
+	var validation pnlerror.DomainError
 	if errors.As(err, &validation) {
 		return status.Error(codes.InvalidArgument, err.Error())
 	}

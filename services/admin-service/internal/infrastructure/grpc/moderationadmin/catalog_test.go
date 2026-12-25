@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	client "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/moderationadmin"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlclient "github.com/PinLightTeam/pnl-pkg/grpcclients/moderationadmin"
 	"github.com/stretchr/testify/require"
 )
 
@@ -16,12 +16,12 @@ func TestCatalogErrorMapping(t *testing.T) {
 		err    error
 		status int
 	}{
-		{fmt.Errorf("%w: absent", client.ErrCaseNotFound), 404},
-		{fmt.Errorf("%w: invalid title", client.ErrInvalidRequest), 422},
-		{client.ErrForbidden, 403},
-		{client.ErrServiceUnavailable, 503},
+		{fmt.Errorf("%w: absent", pnlclient.ErrCaseNotFound), 404},
+		{fmt.Errorf("%w: invalid title", pnlclient.ErrInvalidRequest), 422},
+		{pnlclient.ErrForbidden, 403},
+		{pnlclient.ErrServiceUnavailable, 503},
 	} {
-		var domain apperror.DomainError
+		var domain pnlapperror.DomainError
 		require.ErrorAs(t, catalogError(tc.err, "verdict template", 9), &domain)
 		require.Equal(t, tc.status, domain.HTTPStatus())
 	}

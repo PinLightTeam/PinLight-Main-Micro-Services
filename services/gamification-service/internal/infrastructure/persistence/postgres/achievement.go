@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/domainerrors"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/model"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/repository"
@@ -176,7 +176,7 @@ func (r *PgAchievementRepository) ListUnlockableByEvent(ctx context.Context, use
 // List возвращает только корневые достижения — те, на которые не ссылается
 // ни одно другое через next_id. Следующий уровень цепочки подгружается в Next,
 // вложенность ограничена одним уровнем: у Next поле Next не заполняется.
-func (r *PgAchievementRepository) List(ctx context.Context, params pagination.Params) ([]*model.Achievement, error) {
+func (r *PgAchievementRepository) List(ctx context.Context, params pnlpagination.Params) ([]*model.Achievement, error) {
 	var objs []*model.Achievement
 	off, lim := params.ForSql()
 	err := r.db.WithContext(ctx).

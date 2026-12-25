@@ -3,7 +3,7 @@ package mark_admin
 import (
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark"
 )
 
@@ -79,7 +79,7 @@ func toMarkResult(src *mark.AdminMark) MarkResult {
 	return res
 }
 
-func toPhotoResults(src types.Photos) []PhotoResult {
+func toPhotoResults(src pnltypes.Photos) []PhotoResult {
 	if len(src) == 0 {
 		return nil
 	}
@@ -106,21 +106,21 @@ func toPhotoResults(src types.Photos) []PhotoResult {
 // вызовами, попадала бы в ответ с разным статусом.
 func toMarkResultAt(src *mark.AdminMark, now time.Time) MarkResult {
 	res := MarkResult{
-		ID:          src.ID,
-		MarkName:    src.MarkName,
-		UserID:      src.UserID,
-		UserName:    src.UserName,
-		CategoryID:  src.CategoryID,
-		CreatedAt:   src.CreatedAt,
-		StartAt:     src.StartAt,
-		EndAt:       src.EndAt,
-		IsTemp: src.IsTemp,
+		ID:         src.ID,
+		MarkName:   src.MarkName,
+		UserID:     src.UserID,
+		UserName:   src.UserName,
+		CategoryID: src.CategoryID,
+		CreatedAt:  src.CreatedAt,
+		StartAt:    src.StartAt,
+		EndAt:      src.EndAt,
+		IsTemp:     src.IsTemp,
 		// Статус считается в момент ответа, а не берётся из колонки:
 		// иначе метка с истёкшим сроком числится действующей.
-		IsEnded:   src.IsEndedAt(now),
-		Status:    statusCode(&src.Mark, now),
-		IsHidden:  src.IsHidden,
-		IsDeleted: src.IsDeleted(),
+		IsEnded:     src.IsEndedAt(now),
+		Status:      statusCode(&src.Mark, now),
+		IsHidden:    src.IsHidden,
+		IsDeleted:   src.IsDeleted(),
 		LikesCount:  src.LikesTotal,
 		SharedCount: src.SharedCount,
 		PhotosCount: uint(len(src.Photos)),

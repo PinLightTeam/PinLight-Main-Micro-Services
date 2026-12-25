@@ -18,11 +18,11 @@ import (
 	segmentio "github.com/segmentio/kafka-go"
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	userclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/user"
-	pkgkafka "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/consumer"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnluserclient "github.com/PinLightTeam/pnl-pkg/grpcclients/user"
+	pnlpkgkafka "github.com/PinLightTeam/pnl-pkg/transport/kafka"
+	pnlconsumer "github.com/PinLightTeam/pnl-pkg/transport/kafka/consumer"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/domain/email"
 )
 
@@ -39,7 +39,7 @@ type Enqueuer interface {
 // исключением: там адрес приходит в событии, потому что в момент отправки
 // приветствия его больше неоткуда взять.
 type UserResolver interface {
-	GetUserByID(ctx context.Context, id int64) (*userclient.User, error)
+	GetUserByID(ctx context.Context, id int64) (*pnluserclient.User, error)
 }
 
 // RecipientEraser удаляет письма на адрес удалённого аккаунта.
@@ -93,7 +93,7 @@ func (h *Handler) HandleMessage(ctx context.Context, msg segmentio.Message) erro
 		EventType string `json:"event_type"`
 	}
 	if err := json.Unmarshal(msg.Value, &envelope); err != nil {
-		return consumer.Skip(fmt.Errorf("unmarshal envelope: %w", err))
+		return pnlconsumer.Skip(fmt.Errorf("unmarshal envelope: %w", err))
 	}
 
 	eventType := envelope.Type
@@ -101,12 +101,12 @@ func (h *Handler) HandleMessage(ctx context.Context, msg segmentio.Message) erro
 		eventType = envelope.EventType
 	}
 	if eventType == "" {
-		eventType = pkgkafka.ExtractMeta(msg).EventType
+		eventType = pnlpkgkafka.ExtractMeta(msg).EventType
 	}
 
 	h.logger.Info("type", zap.String("eventType", eventType))
 	switch eventType {
-	case events.ModerationRejected:
+	case pnlevents.ModerationRejected:
 		return h.handleModerationRejected(ctx, msg)
 	case EventUserRegistered:
 		return h.handleUserRegistered(ctx, msg)
@@ -120,7 +120,7 @@ func (h *Handler) HandleMessage(ctx context.Context, msg segmentio.Message) erro
 		return h.handlePasswordChanged(ctx, msg)
 	case EventUserLoggedIn:
 		return h.handleLoggedIn(ctx, msg)
-	case events.UserDeleted:
+	case pnlevents.UserDeleted:
 		return h.handleUserDeleted(ctx, msg)
 	case EventBugCreated:
 		return h.handleBugCreated(ctx, msg)
@@ -136,12 +136,12 @@ func (h *Handler) handleBugCreated(ctx context.Context, msg segmentio.Message) e
 		return nil
 	}
 
-	payload, err := decodePayload[events.BugCreatedPayload](msg.Value)
+	payload, err := decodePayload[pnlevents.BugCreatedPayload](msg.Value)
 	if err != nil {
-		return consumer.Skip(err)
+		return pnlconsumer.Skip(err)
 	}
 	if payload.BugID == 0 {
-		return consumer.Skip(errors.New("bug.created without bugId"))
+		return pnlconsumer.Skip(errors.New("bug.created without bugId"))
 	}
 
 	bugCode := fmt.Sprintf("BR-%d", payload.BugID)
@@ -234,19 +234,19 @@ func orDash(s string) string {
 // handleUserDeleted удаляет письма удалённого аккаунта: в них адрес, имя и
 // ссылки, то есть персональные данные.
 func (h *Handler) handleUserDeleted(ctx context.Context, msg segmentio.Message) error {
-	event, _, err := events.ParseUserDeleted(msg.Value)
+	event, _, err := pnlevents.ParseUserDeleted(msg.Value)
 	if err != nil {
-		return consumer.Skip(err)
+		return pnlconsumer.Skip(err)
 	}
 	if event.Email == "" {
-		return consumer.Skip(fmt.Errorf("user.deleted for user %d has no email", event.UserID))
+		return pnlconsumer.Skip(fmt.Errorf("user.deleted for user %d has no email", event.UserID))
 	}
 
 	deleted, err := h.eraser.DeleteByRecipient(ctx, event.Email)
 	if err != nil {
 		h.logger.Error("failed to delete emails of deleted user",
 			zap.Uint("user_id", event.UserID), zap.Error(err))
-		return consumer.Retryable(err)
+		return pnlconsumer.Retryable(err)
 	}
 
 	h.logger.Info("emails of deleted user removed",
@@ -257,7 +257,7 @@ func (h *Handler) handleUserDeleted(ctx context.Context, msg segmentio.Message) 
 func (h *Handler) handleUserRegistered(ctx context.Context, msg segmentio.Message) error {
 	event, err := decodeUserRegistered(msg.Value)
 	if err != nil {
-		return consumer.Skip(err)
+		return pnlconsumer.Skip(err)
 	}
 
 	res, err := h.emails.Enqueue(ctx, email.EnqueueInput{
@@ -315,10 +315,10 @@ func (h *Handler) classifyEnqueueError(err error, event UserRegistered) error {
 
 	// Битый адрес, отсутствующий шаблон, нехватка данных — повтором не
 	// лечатся: сообщение в топике не изменится.
-	var domainErr apperror.DomainError
+	var domainErr pnlapperror.DomainError
 	if errors.As(err, &domainErr) && domainErr.HTTPStatus() < 500 {
 		log.Warn("skipping user.registered: email cannot be built from this event")
-		return consumer.Skip(err)
+		return pnlconsumer.Skip(err)
 	}
 
 	// Остальное — недоступность БД: сообщение перечитается.
@@ -326,7 +326,7 @@ func (h *Handler) classifyEnqueueError(err error, event UserRegistered) error {
 	// Retryable останавливает партицию до восстановления, поэтому им нельзя
 	// помечать ошибки данных: топик встал бы навсегда на одном письме.
 	log.Error("failed to queue welcome email, will retry")
-	return consumer.Retryable(err)
+	return pnlconsumer.Retryable(err)
 }
 
 // handleCommentCreated ставит письмо об ответе на комментарий.
@@ -337,7 +337,7 @@ func (h *Handler) classifyEnqueueError(err error, event UserRegistered) error {
 func (h *Handler) handleCommentCreated(ctx context.Context, msg segmentio.Message) error {
 	payload, err := decodeComment(msg.Value)
 	if err != nil {
-		return consumer.Skip(err)
+		return pnlconsumer.Skip(err)
 	}
 
 	// Не ответ — уведомлять некого.
@@ -394,14 +394,14 @@ func (h *Handler) classifyLookupError(err error, userID uint) error {
 	log := h.logger.With(zap.Uint("user_id", userID), zap.Error(err))
 
 	// Пользователя нет — повтор не поможет: событие в топике не изменится.
-	if errors.Is(err, userclient.ErrNotFound) {
+	if errors.Is(err, pnluserclient.ErrNotFound) {
 		log.Warn("skipping comment event: recipient not found")
-		return consumer.Skip(err)
+		return pnlconsumer.Skip(err)
 	}
 
 	// Сервис недоступен — перечитаем сообщение позже.
 	log.Error("failed to resolve comment reply recipient, will retry")
-	return consumer.Retryable(err)
+	return pnlconsumer.Retryable(err)
 }
 
 // classifyEnqueueErrorFor — тот же разбор, что и для регистрации, но для
@@ -409,14 +409,14 @@ func (h *Handler) classifyLookupError(err error, userID uint) error {
 func (h *Handler) classifyEnqueueErrorFor(err error, what string, fields ...zap.Field) error {
 	log := h.logger.With(append(fields, zap.Error(err))...)
 
-	var domainErr apperror.DomainError
+	var domainErr pnlapperror.DomainError
 	if errors.As(err, &domainErr) && domainErr.HTTPStatus() < 500 {
 		log.Warn("skipping " + what + ": email cannot be built from this event")
-		return consumer.Skip(err)
+		return pnlconsumer.Skip(err)
 	}
 
 	log.Error("failed to queue " + what + ", will retry")
-	return consumer.Retryable(err)
+	return pnlconsumer.Retryable(err)
 }
 
 // authorName подставляет запасное имя, если продюсер его не прислал.
@@ -450,9 +450,9 @@ func (h *Handler) frontendPath(path string) string {
 // UserService недоступен, а токены всё равно генерирует auth.
 
 func (h *Handler) handleVerifyRequested(ctx context.Context, msg segmentio.Message) error {
-	event, err := decodePayload[events.UserVerifyRequestedPayload](msg.Value)
+	event, err := decodePayload[pnlevents.UserVerifyRequestedPayload](msg.Value)
 	if err != nil {
-		return consumer.Skip(err)
+		return pnlconsumer.Skip(err)
 	}
 
 	return h.enqueueAccountEmail(ctx, msg, accountEmail{
@@ -473,9 +473,9 @@ func (h *Handler) handleVerifyRequested(ctx context.Context, msg segmentio.Messa
 }
 
 func (h *Handler) handlePasswordForgotten(ctx context.Context, msg segmentio.Message) error {
-	event, err := decodePayload[events.UserPasswordForgottenPayload](msg.Value)
+	event, err := decodePayload[pnlevents.UserPasswordForgottenPayload](msg.Value)
 	if err != nil {
-		return consumer.Skip(err)
+		return pnlconsumer.Skip(err)
 	}
 
 	ttl := ttlOr(event.TTLMinutes, 60)
@@ -501,9 +501,9 @@ func (h *Handler) handlePasswordForgotten(ctx context.Context, msg segmentio.Mes
 }
 
 func (h *Handler) handlePasswordChanged(ctx context.Context, msg segmentio.Message) error {
-	event, err := decodePayload[events.UserPasswordChangedPayload](msg.Value)
+	event, err := decodePayload[pnlevents.UserPasswordChangedPayload](msg.Value)
 	if err != nil {
-		return consumer.Skip(err)
+		return pnlconsumer.Skip(err)
 	}
 
 	changed := orNow(event.ChangedAt)
@@ -526,9 +526,9 @@ func (h *Handler) handlePasswordChanged(ctx context.Context, msg segmentio.Messa
 }
 
 func (h *Handler) handleLoggedIn(ctx context.Context, msg segmentio.Message) error {
-	event, err := decodePayload[events.UserLoggedInPayload](msg.Value)
+	event, err := decodePayload[pnlevents.UserLoggedInPayload](msg.Value)
 	if err != nil {
-		return consumer.Skip(err)
+		return pnlconsumer.Skip(err)
 	}
 
 	signedIn := orNow(event.SignedInAt)
@@ -573,7 +573,7 @@ func (h *Handler) enqueueAccountEmail(ctx context.Context, msg segmentio.Message
 			zap.String("event_type", in.eventType),
 			zap.Uint64("user_id", in.userID),
 		)
-		return consumer.Skip(errors.New("event carries no recipient address"))
+		return pnlconsumer.Skip(errors.New("event carries no recipient address"))
 	}
 
 	res, err := h.emails.Enqueue(ctx, email.EnqueueInput{
@@ -612,10 +612,10 @@ func (h *Handler) enqueueAccountEmail(ctx context.Context, msg segmentio.Message
 
 // traceID достаёт идентификатор трассировки из заголовков сообщения.
 func traceID(msg segmentio.Message) string {
-	if id := pkgkafka.GetHeader(msg, "X-Trace-Id"); id != "" {
+	if id := pnlpkgkafka.GetHeader(msg, "X-Trace-Id"); id != "" {
 		return id
 	}
-	return pkgkafka.GetHeader(msg, "trace_id")
+	return pnlpkgkafka.GetHeader(msg, "trace_id")
 }
 
 // orNow подставляет текущее время вместо нулевого: продюсер может не заполнить

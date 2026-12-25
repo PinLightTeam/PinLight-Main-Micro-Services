@@ -3,12 +3,12 @@ package handlers
 import (
 	"net/http"
 
-	helper "github.com/RealTimeMap/RealTimeMap-backend/pkg/helpers/context"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http/middleware"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/utils"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/validation"
+	pnlerrors "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
+	pnlerrorhandler "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlmiddleware "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
+	pnlrequest "github.com/PinLightTeam/pnl-pkg/transport/http/requestctx"
+	pnlutils "github.com/PinLightTeam/pnl-pkg/utils"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/feedback-service/internal/app/use_cases/bug"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -33,8 +33,8 @@ func NewBugHandler(g *gin.RouterGroup, deps BugHandlerDeps) {
 	}
 	r := g.Group("/bug")
 	{
-		r.POST("/create", auth.AuthOptional(), h.CreateBug)
-		r.GET("/list", auth.AdminOnly(), h.List)
+		r.POST("/create", pnlmiddleware.AuthOptional(), h.CreateBug)
+		r.GET("/list", pnlmiddleware.AdminOnly(), h.List)
 	}
 }
 
@@ -59,16 +59,16 @@ type BugCreateRequest struct {
 }
 
 func (h *BugHandler) CreateBug(c *gin.Context) {
-	userID, _ := helper.GetUserID(c)
+	userID, _ := pnlrequest.GetUserID(c)
 
 	var uID *uint
 	if userID > 0 {
-		uID = utils.Ptr(uint(userID))
+		uID = pnlutils.Ptr(uint(userID))
 	}
 
 	var req BugCreateRequest
 	if err := c.ShouldBind(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlerrors.AbortWithBindingError(c, err)
 		return
 	}
 
@@ -89,14 +89,14 @@ func (h *BugHandler) CreateBug(c *gin.Context) {
 		},
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	c.Status(http.StatusAccepted)
 }
 
 type BugRequestParams struct {
-	pagination.Params
+	pnlpagination.Params
 	Status *string `form:"status" binding:"omitempty"`
 	Tag    *string `form:"tag" binding:"omitempty"`
 }
@@ -104,7 +104,7 @@ type BugRequestParams struct {
 func (h *BugHandler) List(c *gin.Context) {
 	var req BugRequestParams
 	if err := c.ShouldBindQuery(&req); err != nil {
-		validation.AbortWithBindingError(c, err)
+		pnlerrors.AbortWithBindingError(c, err)
 		return
 	}
 	res, err := h.useCase.List.Handle(c.Request.Context(), bug.ListBugCommand{
@@ -113,7 +113,7 @@ func (h *BugHandler) List(c *gin.Context) {
 		Pagination: req.Params,
 	})
 	if err != nil {
-		middleware.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	c.JSON(http.StatusOK, mapToListResponse(res))

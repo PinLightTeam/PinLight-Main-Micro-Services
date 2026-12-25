@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/logger"
+	pnldatabase "github.com/PinLightTeam/pnl-pkg/infrastructure/database"
+	pnllogger "github.com/PinLightTeam/pnl-pkg/logger"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/config"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/domain/email"
 	"github.com/google/uuid"
@@ -32,8 +32,8 @@ func setupRepo(t *testing.T) (email.Repository, email.EventRepository, *gorm.DB,
 		t.Skipf("config not available: %v", err)
 	}
 
-	log := logger.NewNop()
-	db, err := database.New(cfg.Database.ToPkg(), log)
+	log := pnllogger.NewNop()
+	db, err := pnldatabase.New(cfg.Database.ToPkg(), log)
 	if err != nil {
 		t.Skipf("database not available: %v", err)
 	}
@@ -53,7 +53,7 @@ func setupRepo(t *testing.T) (email.Repository, email.EventRepository, *gorm.DB,
 
 		db.Exec(`DELETE FROM email_events WHERE email_id IN (SELECT id FROM emails WHERE `+where+`)`, args...)
 		db.Exec(`DELETE FROM emails WHERE `+where, args...)
-		database.Close(db)
+		pnldatabase.Close(db)
 	})
 
 	return NewPgEmailRepository(db, log), NewPgEmailEventRepository(db, log), db, run

@@ -3,10 +3,9 @@ package attraction
 import (
 	"time"
 
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
-
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
 )
 
 type Status string
@@ -46,12 +45,12 @@ type Model struct {
 	UpdatedAt time.Time
 	DeletedAt gorm.DeletedAt `gorm:"index"`
 
-	Slug     string      `gorm:"not null;size:255;uniqueIndex:idx_attractions_slug,where:deleted_at IS NULL"`
-	Name     string      `gorm:"not null;size:255"`
-	Geom     types.Point `gorm:"type:geometry(POINT,4326);not null;index:idx_attractions_geom,type:gist"`
-	City     string      `gorm:"not null;size:128;index:idx_attractions_city_status,priority:1,where:deleted_at IS NULL"`
-	Category string      `gorm:"not null;size:128"`
-	Status   Status      `gorm:"not null;size:16;default:'draft';index:idx_attractions_city_status,priority:2;check:chk_attractions_status,status IN ('draft','published','archived')"`
+	Slug     string         `gorm:"not null;size:255;uniqueIndex:idx_attractions_slug,where:deleted_at IS NULL"`
+	Name     string         `gorm:"not null;size:255"`
+	Geom     pnltypes.Point `gorm:"type:geometry(POINT,4326);not null;index:idx_attractions_geom,type:gist"`
+	City     string         `gorm:"not null;size:128;index:idx_attractions_city_status,priority:1,where:deleted_at IS NULL"`
+	Category string         `gorm:"not null;size:128"`
+	Status   Status         `gorm:"not null;size:16;default:'draft';index:idx_attractions_city_status,priority:2;check:chk_attractions_status,status IN ('draft','published','archived')"`
 
 	Slides []Slide `gorm:"foreignKey:AttractionID;constraint:OnDelete:CASCADE"`
 }

@@ -1,7 +1,7 @@
 // Package permission — коды прав admin-service. Каждый новый эндпоинт панели добавляет свой код сюда.
 package permission
 
-import "github.com/RealTimeMap/RealTimeMap-backend/pkg/rbac"
+import pnlrbac "github.com/PinLightTeam/pnl-pkg/rbac"
 
 const Service = "admin-service"
 
@@ -64,7 +64,7 @@ var Sections = map[string]string{
 	"integration":  "Интеграции",
 }
 
-var All = []rbac.Permission{
+var All = []pnlrbac.Permission{
 	{Code: UserRead, Description: "Админ-панель: список и карточка пользователей (данные, бан, сессии)"},
 	{Code: UserManage, Description: "Админ-панель: изменение данных профиля пользователя"},
 	{Code: CategoryRead, Description: "Админ-панель: просмотр категорий меток"},

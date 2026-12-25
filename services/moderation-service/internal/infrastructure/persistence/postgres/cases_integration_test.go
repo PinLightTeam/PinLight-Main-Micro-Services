@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/dbtest"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnldbtest "github.com/PinLightTeam/pnl-pkg/infrastructure/database"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/moderation-service/internal/domain/cases"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
@@ -15,7 +15,7 @@ import (
 )
 
 func TestIntegrationCasesCRUD(t *testing.T) {
-	db := dbtest.Open(t, "pl_moderator")
+	db := pnldbtest.Open(t, "pl_moderator")
 	require.NoError(t, db.AutoMigrate(&cases.Model{}))
 
 	repo := NewPgCasesRepository(db, zap.NewNop())
@@ -61,7 +61,7 @@ func TestIntegrationCasesCRUD(t *testing.T) {
 	moderatorID := uint(9)
 	require.NoError(t, repo.Review(ctx, obj.ID, cases.Pending, moderatorID, ""))
 	err = repo.Review(ctx, obj.ID, cases.Pending, moderatorID+1, "")
-	var domainErr apperror.DomainError
+	var domainErr pnlapperror.DomainError
 	require.ErrorAs(t, err, &domainErr)
 	require.Equal(t, 409, domainErr.HTTPStatus())
 
@@ -95,7 +95,7 @@ func TestIntegrationCasesCRUD(t *testing.T) {
 }
 
 func TestIntegrationRejectSerializesAssignment(t *testing.T) {
-	db := dbtest.Open(t, "pl_moderator")
+	db := pnldbtest.Open(t, "pl_moderator")
 	require.NoError(t, db.AutoMigrate(&cases.Model{}))
 	repo := NewPgCasesRepository(db, zap.NewNop())
 	ctx := context.Background()
@@ -126,7 +126,7 @@ func TestIntegrationRejectSerializesAssignment(t *testing.T) {
 
 	close(release)
 	require.NoError(t, <-rejected)
-	var domainErr apperror.DomainError
+	var domainErr pnlapperror.DomainError
 	require.ErrorAs(t, <-assigned, &domainErr)
 	require.Equal(t, 409, domainErr.HTTPStatus())
 
@@ -141,7 +141,7 @@ func TestIntegrationRejectSerializesAssignment(t *testing.T) {
 }
 
 func TestIntegrationVerdictPersistsWithDecision(t *testing.T) {
-	db := dbtest.Open(t, "pl_moderator")
+	db := pnldbtest.Open(t, "pl_moderator")
 	tx := db.Begin()
 	require.NoError(t, tx.Error)
 	t.Cleanup(func() { require.NoError(t, tx.Rollback().Error) })

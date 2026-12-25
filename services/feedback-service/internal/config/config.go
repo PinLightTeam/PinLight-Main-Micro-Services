@@ -1,9 +1,9 @@
 package config
 
 import (
-	pkgconfig "github.com/RealTimeMap/RealTimeMap-backend/pkg/config"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
+	pnlcfg "github.com/PinLightTeam/pnl-pkg/config"
+	pnldb "github.com/PinLightTeam/pnl-pkg/infrastructure/database"
+	pnlhttp "github.com/PinLightTeam/pnl-pkg/transport/http"
 )
 
 // Kafka — шина событий. По ней gamification-service узнаёт о подтверждённых
@@ -20,10 +20,10 @@ type Kafka struct {
 }
 
 type Config struct {
-	Env      string          `env:"ENV" env-default:"local"`
-	Http     http.Config     `yaml:"http"`
-	Database database.Config `yaml:"database"`
-	Kafka    Kafka           `yaml:"kafka"`
+	Env      string         `env:"ENV" env-default:"local"`
+	Http     pnlhttp.Config `yaml:"http"`
+	Database pnldb.Config   `yaml:"database"`
+	Kafka    Kafka          `yaml:"kafka"`
 
 	// ServiceApiKey — ключ, по которому в сервис ходят другие сервисы
 	// платформы (сейчас — таск-менеджер за перечнем багов и обратной
@@ -35,8 +35,8 @@ type Config struct {
 }
 
 func MustLoad() *Config {
-	return pkgconfig.MustLoad[Config](
-		pkgconfig.WithPaths(
+	return pnlcfg.MustLoad[Config](
+		pnlcfg.WithPaths(
 			"./config/config.yaml",
 		),
 	)

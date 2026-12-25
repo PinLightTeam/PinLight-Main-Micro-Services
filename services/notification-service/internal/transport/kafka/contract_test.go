@@ -7,7 +7,7 @@ import (
 
 	segmentio "github.com/segmentio/kafka-go"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
 )
 
 // Сквозной контракт: события собираются конструкторами, которыми их публикует
@@ -21,7 +21,7 @@ func TestChatEventFromProducerIsUnderstoodByHandler(t *testing.T) {
 	h, stub := newHandler()
 
 	// Ровно то, что кладёт в топик ChatPublisher.
-	event := events.NewChatMessageCreated(events.ChatMessagePayload{
+	event := pnlevents.NewChatMessageCreated(pnlevents.ChatMessagePayload{
 		MessageID:    7,
 		ChatID:       42,
 		SenderID:     1,
@@ -53,7 +53,7 @@ func TestChatEventFromProducerIsUnderstoodByHandler(t *testing.T) {
 func TestSubscriptionEventFromProducerIsUnderstoodByHandler(t *testing.T) {
 	h, stub := newHandler()
 
-	event := events.NewSubscriptionCreated(events.SubscriptionPayload{
+	event := pnlevents.NewSubscriptionCreated(pnlevents.SubscriptionPayload{
 		SubscriberID:   2,
 		TargetID:       5,
 		SubscriberName: "Боря",
@@ -82,7 +82,7 @@ func TestCommentEventFromProducerIsUnderstoodByHandler(t *testing.T) {
 	h, stub := newHandler()
 
 	parentUserID := uint(5)
-	event := events.NewCommentCreated(events.NewCommentPayload(
+	event := pnlevents.NewCommentCreated(pnlevents.NewCommentPayload(
 		11,            // commentID
 		2,             // userID
 		77,            // entityID

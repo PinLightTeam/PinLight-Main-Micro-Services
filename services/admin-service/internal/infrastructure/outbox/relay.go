@@ -14,7 +14,7 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/producer"
+	pnlproducer "github.com/PinLightTeam/pnl-pkg/transport/kafka/producer"
 )
 
 type Message struct {
@@ -47,7 +47,7 @@ const (
 
 type Relay struct {
 	store    Store
-	producer *producer.Producer
+	producer *pnlproducer.Producer
 	logger   *zap.Logger
 
 	ctx    context.Context
@@ -55,7 +55,7 @@ type Relay struct {
 	done   chan struct{}
 }
 
-func NewRelay(store Store, p *producer.Producer, logger *zap.Logger) *Relay {
+func NewRelay(store Store, p *pnlproducer.Producer, logger *zap.Logger) *Relay {
 	ctx, cancel := context.WithCancel(context.Background())
 	return &Relay{store: store, producer: p, logger: logger, ctx: ctx, cancel: cancel, done: make(chan struct{})}
 }
@@ -103,7 +103,7 @@ func (r *Relay) send(m Message) error {
 	ctx, cancel := context.WithTimeout(r.ctx, sendTimeout)
 	defer cancel()
 
-	meta := producer.EventMeta{
+	meta := pnlproducer.EventMeta{
 		EventType: m.EventType,
 		UserID:    m.UserID,
 		SourceID:  m.SourceID,

@@ -4,10 +4,10 @@ import (
 	"context"
 	"strings"
 
+	pnllog "github.com/PinLightTeam/pnl-pkg/logger"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/logger/sl"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/attraction"
 )
 
@@ -67,7 +67,7 @@ func (r *AttractionAdminRepository) ListForAdmin(
 	sort attraction.AdminSort,
 	page, pageSize int,
 ) ([]*attraction.AdminAttraction, int64, error) {
-	r.log.Info("list_attractions_for_admin", sl.String("layer", r.layer))
+	r.log.Info("list_attractions_for_admin", pnllog.String("layer", r.layer))
 
 	// Сначала общее число — оно считается по фильтру без LIMIT, иначе
 	// панель увидит размер страницы вместо количества объектов.
@@ -77,7 +77,7 @@ func (r *AttractionAdminRepository) ListForAdmin(
 		Scopes(r.scope(filter)).
 		Where("attractions.deleted_at IS NULL").
 		Count(&total).Error; err != nil {
-		r.log.Error("list_attractions_for_admin count", sl.String("layer", r.layer), zap.Error(err))
+		r.log.Error("list_attractions_for_admin count", pnllog.String("layer", r.layer), zap.Error(err))
 		return nil, 0, err
 	}
 
@@ -121,7 +121,7 @@ func (r *AttractionAdminRepository) ListForAdmin(
 		Offset(offset).
 		Find(&rows).Error
 	if err != nil {
-		r.log.Error("list_attractions_for_admin", sl.String("layer", r.layer), zap.Error(err))
+		r.log.Error("list_attractions_for_admin", pnllog.String("layer", r.layer), zap.Error(err))
 		return nil, 0, err
 	}
 

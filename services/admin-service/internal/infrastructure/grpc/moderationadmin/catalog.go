@@ -4,17 +4,17 @@ import (
 	"context"
 	"errors"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	client "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/moderationadmin"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlclient "github.com/PinLightTeam/pnl-pkg/grpcclients/moderationadmin"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/moderation"
 )
 
 func catalogError(err error, resource string, id uint) error {
-	if errors.Is(err, client.ErrCaseNotFound) {
-		return apperror.NewNotFoundErrorByID(resource, id)
+	if errors.Is(err, pnlclient.ErrCaseNotFound) {
+		return pnlapperror.NewNotFoundErrorByID(resource, id)
 	}
-	if errors.Is(err, client.ErrInvalidRequest) {
-		return apperror.NewFieldValidationError("catalog", detail(err, client.ErrInvalidRequest), "value_error", nil)
+	if errors.Is(err, pnlclient.ErrInvalidRequest) {
+		return pnlapperror.NewFieldValidationError("catalog", detail(err, pnlclient.ErrInvalidRequest), "value_error", nil)
 	}
 	return wrapErr(err, id, 0)
 }

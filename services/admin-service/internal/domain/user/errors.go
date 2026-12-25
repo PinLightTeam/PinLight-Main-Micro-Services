@@ -1,12 +1,12 @@
 package user
 
-import "github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
+import pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
 
 var (
 	ErrUserNotFound = func(id int64) error {
-		return apperror.NewNotFoundErrorByID("user", id)
+		return pnlapperror.NewNotFoundErrorByID("user", id)
 	}
 	ErrAuthUnavailable = func(cause error) error {
-		return apperror.NewServiceUnavailableError("auth-service", cause)
+		return pnlapperror.NewServiceUnavailableError("auth-service", cause)
 	}
 )

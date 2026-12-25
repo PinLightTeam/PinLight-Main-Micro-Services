@@ -3,7 +3,7 @@ package bug
 import (
 	"context"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/feedback-service/internal/domain/bug"
 	"go.uber.org/zap"
 )
@@ -64,7 +64,7 @@ func (h *ReviewBugHandler) Confirm(ctx context.Context, cmd ConfirmBugCommand) (
 	// уходит вовсе.
 	if first && obj.UserID != nil {
 		confirmed := *obj
-		publishAsync(h.logger, events.BugConfirmed, func(ctx context.Context) error {
+		publishAsync(h.logger, pnlevents.BugConfirmed, func(ctx context.Context) error {
 			return h.publisher.PublishBugConfirmed(ctx, &confirmed)
 		})
 	}

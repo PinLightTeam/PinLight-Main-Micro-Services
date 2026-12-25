@@ -1,14 +1,14 @@
 package app
 
 import (
-	pkgprogress "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/progress"
-	pkgmark "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/stats/mark"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/txmanager"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/mediavalidator"
-	pkgredis "github.com/RealTimeMap/RealTimeMap-backend/pkg/redis"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/storage"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http/middleware/cache"
-	kafkaproducer "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/producer"
+	pnlpkgprogress "github.com/PinLightTeam/pnl-pkg/grpcclients/progress"
+	pnlpkgmark "github.com/PinLightTeam/pnl-pkg/grpcclients/stats/mark"
+	pnltxmanager "github.com/PinLightTeam/pnl-pkg/infrastructure/database/txmanager"
+	pnlpkgredis "github.com/PinLightTeam/pnl-pkg/infrastructure/redis"
+	pnlstorage "github.com/PinLightTeam/pnl-pkg/media/s3"
+	pnlmediavalidator "github.com/PinLightTeam/pnl-pkg/media/validator"
+	pnlcache "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/cache"
+	pnlkafkaproducer "github.com/PinLightTeam/pnl-pkg/transport/kafka/producer"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/app/use_cases/chat"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/config"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/chat/services"
@@ -48,17 +48,17 @@ type Container struct {
 	SubscriptionRepo    repository.SubscriptionRepository
 	SubscriptionService *subscription.Service
 
-	Storage storage.Storage
+	Storage pnlstorage.Storage
 
 	ChatCases  *chat.Application
 	ChatSocket *chatsocket.SocketServer
 
-	ProgressClient *pkgprogress.Client
-	MarkStatClient *pkgmark.Client
+	ProgressClient *pnlpkgprogress.Client
+	MarkStatClient *pnlpkgmark.Client
 
 	// Producer держится в контейнере ради Close: writer надо закрыть, чтобы
 	// добить буфер несобранного batch при остановке сервиса.
-	producer *kafkaproducer.Producer
+	producer *pnlkafkaproducer.Producer
 
 	Redis *redis.Client
 
@@ -86,20 +86,20 @@ func (c *Container) Close() error {
 }
 
 func NewContainer(cfg *config.Config, db *gorm.DB, logger *zap.Logger) *Container {
-	store, err := storage.NewS3Storage(cfg.Storage, logger)
+	store, err := pnlstorage.NewS3Storage(cfg.Storage, logger)
 	if err != nil {
 		panic(err)
 	}
-	photoValidator := mediavalidator.NewPhotoValidator()
+	photoValidator := pnlmediavalidator.NewPhotoValidator()
 
 	var (
-		progressClient *pkgprogress.Client
+		progressClient *pnlpkgprogress.Client
 		progressPort   profile.ProgressGetter
-		markStatClient *pkgmark.Client
+		markStatClient *pnlpkgmark.Client
 		markStatPort   profile.MarkStatGetter
 	)
 	if cfg.Gamification.Address != "" {
-		c, err := pkgprogress.NewClient(&cfg.Gamification)
+		c, err := pnlpkgprogress.NewClient(&cfg.Gamification)
 		if err != nil {
 			logger.Warn("gamification client init failed, continuing without progress",
 				zap.Error(err))
@@ -109,7 +109,7 @@ func NewContainer(cfg *config.Config, db *gorm.DB, logger *zap.Logger) *Containe
 		}
 	}
 	if cfg.MarkStat.Address != "" {
-		c, err := pkgmark.NewClient(cfg.MarkStat)
+		c, err := pnlpkgmark.NewClient(cfg.MarkStat)
 		if err != nil {
 			logger.Warn("mark_action client init failed, continuing without progress", zap.Error(err))
 		} else {
@@ -127,7 +127,7 @@ func NewContainer(cfg *config.Config, db *gorm.DB, logger *zap.Logger) *Containe
 		eventPublisher        profile.EventPublisher
 		subscriptionPublisher subscription.EventPublisher
 		chatKafkaPublisher    chat.KafkaPublisher
-		kafkaProducer         *kafkaproducer.Producer
+		kafkaProducer         *pnlkafkaproducer.Producer
 	)
 	switch {
 	case !cfg.Kafka.ProducerEnabled:
@@ -141,11 +141,11 @@ func NewContainer(cfg *config.Config, db *gorm.DB, logger *zap.Logger) *Containe
 		chatKafkaPublisher = chat.NoOpKafkaPublisher{}
 		logger.Error("Kafka producer enabled but no brokers configured, falling back to NoOp publisher")
 	default:
-		kafkaProducer = kafkaproducer.New(
-			kafkaproducer.DefaultConfig().
+		kafkaProducer = pnlkafkaproducer.New(
+			pnlkafkaproducer.DefaultConfig().
 				WithBrokers(cfg.Kafka.Brokers...).
 				WithTopic(cfg.Kafka.ProducerTopic),
-			kafkaproducer.WithLogger(logger),
+			pnlkafkaproducer.WithLogger(logger),
 		)
 		eventPublisher = infrakafka.NewProfilePublisher(kafkaProducer, cfg.Kafka.ProducerTopic, logger)
 		subscriptionPublisher = infrakafka.NewSubscriptionPublisher(kafkaProducer, cfg.Kafka.ProducerTopic, logger)
@@ -160,7 +160,7 @@ func NewContainer(cfg *config.Config, db *gorm.DB, logger *zap.Logger) *Containe
 
 	// Сброс кеша статистики: без него подписка или новый друг не меняли бы
 	// числа на профиле до истечения TTL middleware.
-	statCache := statcache.New(cache.NewRedisCache(redisCli, logger), logger)
+	statCache := statcache.New(pnlcache.NewRedisCache(redisCli, logger), logger)
 
 	profileRepo := postgres.NewPgProfileRepository(db, logger)
 	profileService := profile.NewProfileService(profileRepo, store, photoValidator, progressPort, eventPublisher, logger)
@@ -170,7 +170,7 @@ func NewContainer(cfg *config.Config, db *gorm.DB, logger *zap.Logger) *Containe
 	profileHandler := profilegrpc.NewHandler(profileService, logger)
 
 	blockedUserRepo := postgres.NewPgBlockedUserRepository(db, logger)
-	txm := txmanager.NewTxManager(db)
+	txm := pnltxmanager.NewTxManager(db)
 
 	blockedUserService := blockeduser.NewService(blockedUserRepo, profileRepo, subscriptionRepo, &txm, statCache, logger)
 
@@ -242,6 +242,6 @@ func NewContainer(cfg *config.Config, db *gorm.DB, logger *zap.Logger) *Containe
 	}
 }
 
-func getRedisCli(cfg pkgredis.Config) *redis.Client {
-	return pkgredis.NewRedisCli(cfg)
+func getRedisCli(cfg pnlpkgredis.Config) *redis.Client {
+	return pnlpkgredis.NewRedisCli(cfg)
 }

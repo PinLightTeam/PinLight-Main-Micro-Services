@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/utils"
+	pnlerrors "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlutils "github.com/PinLightTeam/pnl-pkg/utils"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
@@ -76,7 +76,7 @@ func bugWith(id uint, status Status) Model {
 
 func requireConflict(t *testing.T, err error) {
 	t.Helper()
-	var conflict *apperror.ConflictError
+	var conflict *pnlerrors.ConflictError
 	require.ErrorAs(t, err, &conflict)
 }
 
@@ -104,7 +104,7 @@ func TestConfirm(t *testing.T) {
 
 	t.Run("повторное подтверждение ничего не меняет", func(t *testing.T) {
 		b := bugWith(1, Confirmed)
-		b.Review = Review{At: utils.Ptr(fixedNow.Add(-time.Hour)), Comment: "первое"}
+		b.Review = Review{At: pnlutils.Ptr(fixedNow.Add(-time.Hour)), Comment: "первое"}
 		repo := newFakeRepo(b)
 
 		obj, first, err := newTestService(repo).Confirm(ctx, ConfirmParams{BugID: 1, Comment: "второе"})
@@ -173,14 +173,14 @@ func TestReject(t *testing.T) {
 		repo := newFakeRepo(bugWith(1, New))
 
 		_, err := newTestService(repo).Reject(ctx, RejectParams{BugID: 1, Reason: "whatever"})
-		var validation *apperror.FieldValidationError
+		var validation *pnlerrors.FieldValidationError
 		require.ErrorAs(t, err, &validation)
 		assert.Equal(t, New, repo.bugs[1].Status)
 	})
 
 	t.Run("баг, привязанный к задаче, отклонить нельзя", func(t *testing.T) {
 		b := bugWith(1, Confirmed)
-		b.TaskID = utils.Ptr(uint(7))
+		b.TaskID = pnlutils.Ptr(uint(7))
 		repo := newFakeRepo(b)
 
 		_, err := newTestService(repo).Reject(ctx, RejectParams{BugID: 1, Reason: ReasonNotABug})
@@ -202,7 +202,7 @@ func TestReopen(t *testing.T) {
 
 	t.Run("отклонённый баг возвращается на проверку без прежнего решения", func(t *testing.T) {
 		b := bugWith(1, Rejected)
-		b.Review = Review{At: utils.Ptr(fixedNow), RejectReason: ReasonSpam, Comment: "спам"}
+		b.Review = Review{At: pnlutils.Ptr(fixedNow), RejectReason: ReasonSpam, Comment: "спам"}
 		repo := newFakeRepo(b)
 
 		obj, err := newTestService(repo).Reopen(ctx, 1)
@@ -214,7 +214,7 @@ func TestReopen(t *testing.T) {
 
 	t.Run("баг в работе на проверку не вернуть", func(t *testing.T) {
 		b := bugWith(1, InWork)
-		b.TaskID = utils.Ptr(uint(7))
+		b.TaskID = pnlutils.Ptr(uint(7))
 		repo := newFakeRepo(b)
 
 		_, err := newTestService(repo).Reopen(ctx, 1)
@@ -251,7 +251,7 @@ func TestLinkRequiresConfirmation(t *testing.T) {
 
 	t.Run("снятый с задачи баг остаётся подтверждённым", func(t *testing.T) {
 		b := bugWith(1, InWork)
-		b.TaskID = utils.Ptr(uint(7))
+		b.TaskID = pnlutils.Ptr(uint(7))
 		repo := newFakeRepo(b)
 
 		obj, err := newTestService(repo).Unlink(ctx, 7)
@@ -266,7 +266,7 @@ func TestSyncStatusKeepsReview(t *testing.T) {
 
 	t.Run("возврат задачи в new не отправляет баг на повторную проверку", func(t *testing.T) {
 		b := bugWith(1, InWork)
-		b.TaskID = utils.Ptr(uint(7))
+		b.TaskID = pnlutils.Ptr(uint(7))
 		repo := newFakeRepo(b)
 
 		obj, err := newTestService(repo).SyncStatus(ctx, SyncParams{TaskID: 7, Status: New})
@@ -276,11 +276,11 @@ func TestSyncStatusKeepsReview(t *testing.T) {
 
 	t.Run("задача не может отклонить баг", func(t *testing.T) {
 		b := bugWith(1, InWork)
-		b.TaskID = utils.Ptr(uint(7))
+		b.TaskID = pnlutils.Ptr(uint(7))
 		repo := newFakeRepo(b)
 
 		_, err := newTestService(repo).SyncStatus(ctx, SyncParams{TaskID: 7, Status: Rejected})
-		var validation *apperror.FieldValidationError
+		var validation *pnlerrors.FieldValidationError
 		require.ErrorAs(t, err, &validation)
 		assert.Equal(t, InWork, repo.bugs[1].Status)
 	})

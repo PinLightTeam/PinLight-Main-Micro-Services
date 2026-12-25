@@ -1,12 +1,12 @@
 package main
 
 import (
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/logger"
-	adminintegrationpb "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/adminintegration"
-	adminpostpb "github.com/RealTimeMap/RealTimeMap-backend/pkg/pb/adminpost"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/runner"
-	grpcserver "github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/grpc"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/http"
+	pnllogger "github.com/PinLightTeam/pnl-pkg/logger"
+	pnlrunner "github.com/PinLightTeam/pnl-pkg/runner"
+	pnlgrpcserver "github.com/PinLightTeam/pnl-pkg/transport/grpc"
+	pnlhttp "github.com/PinLightTeam/pnl-pkg/transport/http"
+	pnladminintegrationpb "github.com/PinLightTeam/pnl-proto/pkg/pb/adminintegration"
+	pnladminpostpb "github.com/PinLightTeam/pnl-proto/pkg/pb/adminpost"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/config"
 	grpcTransport "github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/transport/grpc"
@@ -17,7 +17,7 @@ import (
 
 func main() {
 	cfg := config.MustLoad()
-	log := logger.MustNewByEnv(cfg.Env, "admin-service")
+	log := pnllogger.MustNewByEnv(cfg.Env, "admin-service")
 	defer log.Sync()
 
 	container, err := app.NewContainer(cfg, log)
@@ -26,10 +26,10 @@ func main() {
 	}
 	defer container.Close()
 
-	httpServer := http.NewServer(cfg.Http, log)
+	httpServer := pnlhttp.NewServer(cfg.Http, log)
 	httpTransport.RegisterRoutes(httpServer.Router(), container)
 
-	servers := []runner.Server{httpServer}
+	servers := []pnlrunner.Server{httpServer}
 	if container.OutboxRelay != nil {
 		servers = append(servers, container.OutboxRelay)
 	}
@@ -39,13 +39,13 @@ func main() {
 
 	// gRPC нужен только боту: без порта или без обоих разделов его нет.
 	if cfg.GrpcServer.Port != 0 && (container.IntegrationCases != nil || container.PostCases != nil) {
-		grpcServer, err := grpcserver.NewServer(cfg.GrpcServer, log, func(s *grpc.Server) {
+		grpcServer, err := pnlgrpcserver.NewServer(cfg.GrpcServer, log, func(s *grpc.Server) {
 			if container.IntegrationCases != nil {
-				adminintegrationpb.RegisterIntegrationServiceServer(s,
+				pnladminintegrationpb.RegisterIntegrationServiceServer(s,
 					grpcTransport.NewIntegrationHandler(container.IntegrationCases.Get, log))
 			}
 			if container.PostCases != nil {
-				adminpostpb.RegisterPostDeliveryServiceServer(s,
+				pnladminpostpb.RegisterPostDeliveryServiceServer(s,
 					grpcTransport.NewPostDeliveryHandler(container.PostCases.ReportDelivery, log))
 			}
 		})
@@ -55,7 +55,7 @@ func main() {
 		servers = append(servers, grpcServer)
 	}
 
-	if err := runner.Run(log, servers...); err != nil {
+	if err := pnlrunner.Run(log, servers...); err != nil {
 		log.Fatal("Failed to start admin service", zap.Error(err))
 	}
 }

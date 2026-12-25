@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/logger"
+	pnllogger "github.com/PinLightTeam/pnl-pkg/logger"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/domain/email"
 	"github.com/google/uuid"
 )
@@ -267,7 +267,7 @@ func newPool(repo *queueRepo, events *recordingEvents, sender email.Sender, tune
 
 	return NewPool(cfg, repo, events, nil,
 		func() (email.Sender, error) { return sender, nil },
-		logger.NewNop())
+		pnllogger.NewNop())
 }
 
 func TestWorkerSendsQueuedEmail(t *testing.T) {
@@ -456,7 +456,7 @@ func TestWorkerPostponesOnRateLimit(t *testing.T) {
 		Backoff:      []time.Duration{time.Millisecond},
 	}
 	pool := NewPool(cfg, repo, &recordingEvents{}, fixedLimiter{delay: time.Hour},
-		func() (email.Sender, error) { return sender, nil }, logger.NewNop())
+		func() (email.Sender, error) { return sender, nil }, pnllogger.NewNop())
 
 	runPool(t, pool, func() bool {
 		s := repo.snapshot(e.ID)
@@ -577,7 +577,7 @@ func TestPoolStopsWhenSenderCannotBeCreated(t *testing.T) {
 	pool := NewPool(Config{Count: 2, PollInterval: 10 * time.Millisecond},
 		repo, &recordingEvents{}, nil,
 		func() (email.Sender, error) { return nil, errors.New("bad smtp config") },
-		logger.NewNop())
+		pnllogger.NewNop())
 
 	done := make(chan error, 1)
 	go func() { done <- pool.Run() }()

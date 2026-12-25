@@ -3,9 +3,9 @@ package mark_admin
 import (
 	"context"
 
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/mark"
 )
 
@@ -17,7 +17,7 @@ type Reader interface {
 
 // adminPageConfig — границы страницы для панели. Шире публичных:
 // админ листает список, а не карту, и 100 строк за раз ему полезны.
-var adminPageConfig = pagination.NewConfig(20, 1, 100)
+var adminPageConfig = pnlpagination.NewConfig(20, 1, 100)
 
 // ListMarksQuery — что именно показать. Пустые поля не фильтруют.
 type ListMarksQuery struct {
@@ -52,7 +52,7 @@ func NewListMarksHandler(reader Reader, logger *zap.Logger) *ListMarksHandler {
 func (h *ListMarksHandler) Handle(ctx context.Context, query ListMarksQuery) (ListResult, error) {
 	// Страница приводится к допустимым границам здесь, а не в транспорте:
 	// иначе каждый новый вход в сценарий пришлось бы чинить отдельно.
-	params := pagination.Params{Page: query.Page, PageSize: query.PageSize}
+	params := pnlpagination.Params{Page: query.Page, PageSize: query.PageSize}
 	params.ApplyDefaults(adminPageConfig)
 
 	filter := mark.AdminFilter{

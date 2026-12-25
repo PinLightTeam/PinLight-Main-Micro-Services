@@ -3,10 +3,10 @@ package handlers
 import (
 	"net/http"
 
-	helper "github.com/RealTimeMap/RealTimeMap-backend/pkg/helpers/context"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
-	errorhandler "github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/error"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/pagination"
+	pnlpagination "github.com/PinLightTeam/pnl-pkg/pagination"
+	pnlerrorhandler "github.com/PinLightTeam/pnl-pkg/transport/http/httperror"
+	pnlauth "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
+	pnlhelper "github.com/PinLightTeam/pnl-pkg/transport/http/requestctx"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/domain/service/blockeduser"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/social-service/internal/transport/http/dto"
 	"github.com/gin-gonic/gin"
@@ -31,31 +31,31 @@ func RegisterBlockedUserHandler(g *gin.RouterGroup, deps BlockedDeps) {
 	}
 	blockedGroup := g.Group("/friends")
 	{
-		blockedGroup.POST("/block", auth.AuthRequired(), h.BlockUserHandle)
-		blockedGroup.POST("/block/", auth.AuthRequired(), h.BlockUserHandle)
+		blockedGroup.POST("/block", pnlauth.AuthRequired(), h.BlockUserHandle)
+		blockedGroup.POST("/block/", pnlauth.AuthRequired(), h.BlockUserHandle)
 
-		blockedGroup.POST("/unblock", auth.AuthRequired(), h.UnBlockUserHandle)
-		blockedGroup.POST("/unblock/", auth.AuthRequired(), h.UnBlockUserHandle)
+		blockedGroup.POST("/unblock", pnlauth.AuthRequired(), h.UnBlockUserHandle)
+		blockedGroup.POST("/unblock/", pnlauth.AuthRequired(), h.UnBlockUserHandle)
 
-		blockedGroup.GET("/blocked", auth.AuthRequired(), h.GetBlockedUsersHandle)
-		blockedGroup.GET("/blocked/", auth.AuthRequired(), h.GetBlockedUsersHandle)
+		blockedGroup.GET("/blocked", pnlauth.AuthRequired(), h.GetBlockedUsersHandle)
+		blockedGroup.GET("/blocked/", pnlauth.AuthRequired(), h.GetBlockedUsersHandle)
 	}
 }
 
 func (h *BlockedUserHandler) BlockUserHandle(c *gin.Context) {
-	uData, err := helper.GetUserInfo(c)
+	uData, err := pnlhelper.GetUserInfo(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	var req dto.BlockedUserRequest
 	if err := c.ShouldBind(&req); err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	err = h.service.BlockUser(c.Request.Context(), uint(uData.UserID), req.UserID)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -63,19 +63,19 @@ func (h *BlockedUserHandler) BlockUserHandle(c *gin.Context) {
 }
 
 func (h *BlockedUserHandler) UnBlockUserHandle(c *gin.Context) {
-	uData, err := helper.GetUserInfo(c)
+	uData, err := pnlhelper.GetUserInfo(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	var req dto.BlockedUserRequest
 	if err := c.ShouldBind(&req); err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	err = h.service.UnBlockUser(c.Request.Context(), uint(uData.UserID), req.UserID)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
@@ -83,18 +83,18 @@ func (h *BlockedUserHandler) UnBlockUserHandle(c *gin.Context) {
 }
 
 func (h *BlockedUserHandler) GetBlockedUsersHandle(c *gin.Context) {
-	uData, err := helper.GetUserInfo(c)
+	uData, err := pnlhelper.GetUserInfo(c)
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 	var req dto.BlockedSearchParams
 	if err := c.ShouldBind(&req); err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
-	params := &blockeduser.BlockedSearchParams{Pagination: pagination.Params{
+	params := &blockeduser.BlockedSearchParams{Pagination: pnlpagination.Params{
 		Page:     req.Page,
 		PageSize: req.PageSize,
 	}}
@@ -102,11 +102,11 @@ func (h *BlockedUserHandler) GetBlockedUsersHandle(c *gin.Context) {
 	profiles, count, err := h.service.GetBlockedUsersProfile(c.Request.Context(), uint(uData.UserID), params)
 
 	if err != nil {
-		errorhandler.HandleError(c, err, h.logger)
+		pnlerrorhandler.HandleError(c, err, h.logger)
 		return
 	}
 
 	items := dto.NewSearchProfileItems(profiles)
-	c.JSON(http.StatusOK, pagination.NewResponse(items, params.Pagination, count))
+	c.JSON(http.StatusOK, pnlpagination.NewResponse(items, params.Pagination, count))
 
 }

@@ -3,9 +3,9 @@ package attraction
 import (
 	"context"
 
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 	"go.uber.org/zap"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
 	srv "github.com/RealTimeMap/RealTimeMap-backend/services/mark-service/internal/domain/attraction"
 )
 
@@ -31,7 +31,7 @@ type CreateAttractionCommand struct {
 	City     string
 	Category string
 	Publish  bool
-	Geom     types.Point
+	Geom     pnltypes.Point
 	Slides   []CreateSlideCommand
 }
 

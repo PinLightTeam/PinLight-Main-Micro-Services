@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/logger"
+	pnllogger "github.com/PinLightTeam/pnl-pkg/logger"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/domain/email"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/domain/template"
 	"github.com/gin-gonic/gin"
@@ -158,7 +158,7 @@ func newRouter(t *testing.T) (*gin.Engine, *memoryRepo, *memoryEvents) {
 
 	repo := newMemoryRepo()
 	events := &memoryEvents{}
-	log := logger.NewNop()
+	log := pnllogger.NewNop()
 	svc := email.NewService(repo, events, template.NewRenderer(staticTemplates{}), 5, log)
 
 	h := &EmailHandler{emails: repo, events: events, emailer: svc, logger: log}

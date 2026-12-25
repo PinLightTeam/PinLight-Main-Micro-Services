@@ -6,8 +6,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/consumer"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
+	pnlconsumer "github.com/PinLightTeam/pnl-pkg/transport/kafka/consumer"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/moderation-service/internal/domain/cases"
 	"github.com/segmentio/kafka-go"
 	"github.com/stretchr/testify/require"
@@ -41,7 +41,7 @@ func TestHandleMessageEnqueuesCreatedEntities(t *testing.T) {
 	}{
 		{
 			name: "comment",
-			event: events.NewCommentCreated(events.NewCommentPayload(
+			event: pnlevents.NewCommentCreated(pnlevents.NewCommentPayload(
 				81, 7, 42, "mark_action", "alice", nil, nil, "Looks good",
 			)),
 			entityType: commentEntityType,
@@ -51,7 +51,7 @@ func TestHandleMessageEnqueuesCreatedEntities(t *testing.T) {
 		},
 		{
 			name: "mark",
-			event: events.NewMarkCreate(events.MarkPayload{
+			event: pnlevents.NewMarkCreate(pnlevents.MarkPayload{
 				MarkID:             42,
 				OwnerID:            7,
 				MarkName:           "Park",
@@ -91,7 +91,7 @@ func TestHandleMessageEnqueuesCreatedEntities(t *testing.T) {
 func TestHandleMessageSkipsUnrelatedEvents(t *testing.T) {
 	creator := &fakeCaseCreator{}
 	handler := NewHandler(creator, zap.NewNop())
-	body, err := json.Marshal(events.NewCommentUpdated(events.CommentPayload{}))
+	body, err := json.Marshal(pnlevents.NewCommentUpdated(pnlevents.CommentPayload{}))
 	require.NoError(t, err)
 
 	require.NoError(t, handler.HandleMessage(context.Background(), kafka.Message{Value: body}))
@@ -101,25 +101,25 @@ func TestHandleMessageSkipsUnrelatedEvents(t *testing.T) {
 func TestHandleMessageRetriesPersistenceFailures(t *testing.T) {
 	creator := &fakeCaseCreator{err: errors.New("database unavailable")}
 	handler := NewHandler(creator, zap.NewNop())
-	body, err := json.Marshal(events.NewCommentCreated(events.NewCommentPayload(
+	body, err := json.Marshal(pnlevents.NewCommentCreated(pnlevents.NewCommentPayload(
 		81, 7, 42, "mark_action", "alice", nil, nil, "Looks good",
 	)))
 	require.NoError(t, err)
 
 	err = handler.HandleMessage(context.Background(), kafka.Message{Value: body})
-	require.ErrorIs(t, err, consumer.ErrRetryable)
+	require.ErrorIs(t, err, pnlconsumer.ErrRetryable)
 }
 
 func TestHandleMessageSkipsMalformedCreateEvent(t *testing.T) {
 	creator := &fakeCaseCreator{}
 	handler := NewHandler(creator, zap.NewNop())
-	body, err := json.Marshal(events.NewCommentCreated(events.CommentPayload{
+	body, err := json.Marshal(pnlevents.NewCommentCreated(pnlevents.CommentPayload{
 		CommentID: 81,
 		UserID:    7,
 	}))
 	require.NoError(t, err)
 
 	err = handler.HandleMessage(context.Background(), kafka.Message{Value: body})
-	require.ErrorIs(t, err, consumer.ErrSkip)
+	require.ErrorIs(t, err, pnlconsumer.ErrSkip)
 	require.Zero(t, creator.calls)
 }

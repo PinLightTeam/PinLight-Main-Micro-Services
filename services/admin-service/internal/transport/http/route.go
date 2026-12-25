@@ -5,13 +5,13 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/middleware/auth"
+	pnlauth "github.com/PinLightTeam/pnl-pkg/transport/http/middleware/auth"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/app"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/transport/http/handlers"
 )
 
 func RegisterRoutes(g *gin.Engine, di *app.Container) {
-	api := g.Group("/api/v2/admin", auth.NotBanned(), auth.WithPermissions())
+	api := g.Group("/api/v2/admin", pnlauth.NotBanned(), pnlauth.WithPermissions())
 
 	handlers.NewMeHandler(api, handlers.MeHandlerDeps{
 		Logger:  di.Logger,

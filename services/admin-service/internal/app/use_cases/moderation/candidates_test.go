@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	profileclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/profile"
-	userclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/user"
+	pnlapperror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnlprofileclient "github.com/PinLightTeam/pnl-pkg/grpcclients/profile"
+	pnluserclient "github.com/PinLightTeam/pnl-pkg/grpcclients/user"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/admin-service/internal/domain/user"
 	"github.com/stretchr/testify/require"
 )
@@ -23,24 +23,24 @@ func (candidateUsersStub) ListUsers(_ context.Context, f user.ListFilter) (user.
 
 type candidateAccessStub struct{ err error }
 
-func (s candidateAccessStub) GetUserAccess(_ context.Context, id int64) (*userclient.Access, error) {
+func (s candidateAccessStub) GetUserAccess(_ context.Context, id int64) (*pnluserclient.Access, error) {
 	if s.err != nil {
 		return nil, s.err
 	}
 	switch id {
 	case 1:
-		return &userclient.Access{Roles: []string{"moderator@chat:1"}}, nil
+		return &pnluserclient.Access{Roles: []string{"moderator@chat:1"}}, nil
 	case 2:
-		return &userclient.Access{Roles: []string{"admin"}}, nil
+		return &pnluserclient.Access{Roles: []string{"admin"}}, nil
 	default:
-		return &userclient.Access{Roles: []string{"user"}}, nil
+		return &pnluserclient.Access{Roles: []string{"user"}}, nil
 	}
 }
 
 type candidateProfilesStub struct{}
 
-func (candidateProfilesStub) GetUserProfileByIDs(_ context.Context, ids []uint) ([]*profileclient.UserProfile, error) {
-	return []*profileclient.UserProfile{{ID: ids[0], Username: "moderator"}, {ID: 3}}, nil
+func (candidateProfilesStub) GetUserProfileByIDs(_ context.Context, ids []uint) ([]*pnlprofileclient.UserProfile, error) {
+	return []*pnlprofileclient.UserProfile{{ID: ids[0], Username: "moderator"}, {ID: 3}}, nil
 }
 
 func TestCandidatesFilterRolesAndExposeNextPage(t *testing.T) {
@@ -54,7 +54,7 @@ func TestCandidatesFilterRolesAndExposeNextPage(t *testing.T) {
 func TestCandidatesFailClosedWhenAccessUnavailable(t *testing.T) {
 	h := NewCandidatesHandler(candidateUsersStub{}, candidateAccessStub{err: errors.New("offline")}, candidateProfilesStub{})
 	_, err := h.Handle(context.Background(), "", 1)
-	var domainErr apperror.DomainError
+	var domainErr pnlapperror.DomainError
 	require.ErrorAs(t, err, &domainErr)
 	require.Equal(t, 503, domainErr.HTTPStatus())
 }

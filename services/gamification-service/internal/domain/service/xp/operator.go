@@ -3,7 +3,7 @@ package xp
 import (
 	"context"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/database/txmanager"
+	pnldbtx "github.com/PinLightTeam/pnl-pkg/infrastructure/database/txmanager"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/model"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/repository"
 	"github.com/RealTimeMap/RealTimeMap-backend/services/gamification-service/internal/domain/service/level"
@@ -16,12 +16,12 @@ type XPOperator struct {
 	progressRepo  repository.UserProgressRepository
 
 	levelService *level.Service
-	tx           txmanager.TxManager
+	tx           pnldbtx.TxManager
 
 	logger *zap.Logger
 }
 
-func NewXPOperator(operationRepo repository.XPOperationRepository, progressRepo repository.UserProgressRepository, levelService *level.Service, tx txmanager.TxManager, logger *zap.Logger) *XPOperator {
+func NewXPOperator(operationRepo repository.XPOperationRepository, progressRepo repository.UserProgressRepository, levelService *level.Service, tx pnldbtx.TxManager, logger *zap.Logger) *XPOperator {
 	return &XPOperator{
 		operationRepo: operationRepo,
 		progressRepo:  progressRepo,

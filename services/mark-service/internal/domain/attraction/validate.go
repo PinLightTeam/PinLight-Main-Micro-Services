@@ -5,8 +5,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/apperror"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/types"
+	pnlerror "github.com/PinLightTeam/pnl-pkg/errors"
+	pnltypes "github.com/PinLightTeam/pnl-pkg/types"
 )
 
 // Лимиты совпадают с size у колонок
@@ -20,7 +20,7 @@ const (
 var slugRegex = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 
 func validateCreate(p CreateAttractionParams) error {
-	var errs []apperror.DomainError
+	var errs []pnlerror.DomainError
 
 	errs = appendSlug(errs, p.Slug)
 	errs = appendString(errs, "name", p.Name, maxNameLen)
@@ -30,14 +30,14 @@ func validateCreate(p CreateAttractionParams) error {
 	errs = append(errs, validateSlides(p.Slides)...)
 
 	if len(errs) > 0 {
-		return apperror.NewMultipleErrors(errs...)
+		return pnlerror.NewMultipleErrors(errs...)
 	}
 	return nil
 }
 
 // validateUpdate проверяет только переданные поля
 func validateUpdate(p UpdateAttractionParams) error {
-	var errs []apperror.DomainError
+	var errs []pnlerror.DomainError
 
 	if p.Slug != nil {
 		errs = appendSlug(errs, *p.Slug)
@@ -62,12 +62,12 @@ func validateUpdate(p UpdateAttractionParams) error {
 	}
 
 	if len(errs) > 0 {
-		return apperror.NewMultipleErrors(errs...)
+		return pnlerror.NewMultipleErrors(errs...)
 	}
 	return nil
 }
 
-func appendSlug(errs []apperror.DomainError, slug string) []apperror.DomainError {
+func appendSlug(errs []pnlerror.DomainError, slug string) []pnlerror.DomainError {
 	errs = appendString(errs, "slug", slug, maxSlugLen)
 	if slug != "" && !slugRegex.MatchString(slug) {
 		errs = append(errs, ErrSlugInvalid(slug))
@@ -75,15 +75,15 @@ func appendSlug(errs []apperror.DomainError, slug string) []apperror.DomainError
 	return errs
 }
 
-func appendGeom(errs []apperror.DomainError, geom types.Point) []apperror.DomainError {
+func appendGeom(errs []pnlerror.DomainError, geom pnltypes.Point) []pnlerror.DomainError {
 	if lon, lat := geom.Lon(), geom.Lat(); lon < -180 || lon > 180 || lat < -90 || lat > 90 {
 		return append(errs, ErrGeomInvalid(lon, lat))
 	}
 	return errs
 }
 
-func validateSlides(slides []CreateSlideParams) []apperror.DomainError {
-	var errs []apperror.DomainError
+func validateSlides(slides []CreateSlideParams) []pnlerror.DomainError {
+	var errs []pnlerror.DomainError
 
 	positions := make(map[uint]struct{}, len(slides))
 	for i, sp := range slides {
@@ -103,8 +103,8 @@ func validateSlides(slides []CreateSlideParams) []apperror.DomainError {
 	return errs
 }
 
-func validateBlocks(slideField string, blocks []CreateSlideBlockParams) []apperror.DomainError {
-	var errs []apperror.DomainError
+func validateBlocks(slideField string, blocks []CreateSlideBlockParams) []pnlerror.DomainError {
+	var errs []pnlerror.DomainError
 
 	positions := make(map[uint]struct{}, len(blocks))
 	for i, bp := range blocks {
@@ -125,7 +125,7 @@ func validateBlocks(slideField string, blocks []CreateSlideBlockParams) []apperr
 	return errs
 }
 
-func appendString(errs []apperror.DomainError, field, value string, max int) []apperror.DomainError {
+func appendString(errs []pnlerror.DomainError, field, value string, max int) []pnlerror.DomainError {
 	switch {
 	case strings.TrimSpace(value) == "":
 		return append(errs, ErrRequired(field))

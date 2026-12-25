@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	userclient "github.com/RealTimeMap/RealTimeMap-backend/pkg/clients/user"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/consumer"
-	"github.com/RealTimeMap/RealTimeMap-backend/pkg/transport/kafka/events"
+	pnluserclient "github.com/PinLightTeam/pnl-pkg/grpcclients/user"
+	pnlconsumer "github.com/PinLightTeam/pnl-pkg/transport/kafka/consumer"
+	pnlevents "github.com/PinLightTeam/pnl-pkg/transport/kafka/events"
 	domain "github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/domain/template"
 	templates "github.com/RealTimeMap/RealTimeMap-backend/services/smtp-service/internal/infrastructure/template"
 	"github.com/segmentio/kafka-go"
@@ -19,9 +19,9 @@ import (
 func TestModerationRejectionQueuesIdempotentEscapedEmail(t *testing.T) {
 	for _, entity := range []string{"mark", "comment"} {
 		enq := &recordingEnqueuer{}
-		users := &stubUsers{byID: map[int64]*userclient.User{7: {Email: "author@example.com", Username: "Author"}}}
+		users := &stubUsers{byID: map[int64]*pnluserclient.User{7: {Email: "author@example.com", Username: "Author"}}}
 		h := newHandlerWithUsers(enq, users)
-		event := events.NewModerationRejected(events.ModerationRejectedPayload{CaseID: 12, EntityID: 42, EntityType: entity, AuthorID: 7, Verdict: "Причина <script>alert(1)</script>"}, time.Now())
+		event := pnlevents.NewModerationRejected(pnlevents.ModerationRejectedPayload{CaseID: 12, EntityID: 42, EntityType: entity, AuthorID: 7, Verdict: "Причина <script>alert(1)</script>"}, time.Now())
 		raw, err := json.Marshal(event)
 		require.NoError(t, err)
 		msg := kafka.Message{Value: raw}
@@ -41,8 +41,8 @@ func TestModerationRejectionQueuesIdempotentEscapedEmail(t *testing.T) {
 		require.NotContains(t, out.HTML, "<script>")
 		require.Contains(t, out.HTML, "&lt;script&gt;")
 		users.err = errors.New("auth unavailable")
-		require.ErrorIs(t, h.HandleMessage(context.Background(), msg), consumer.ErrRetryable)
-		users.err = userclient.ErrNotFound
-		require.ErrorIs(t, h.HandleMessage(context.Background(), msg), consumer.ErrSkip)
+		require.ErrorIs(t, h.HandleMessage(context.Background(), msg), pnlconsumer.ErrRetryable)
+		users.err = pnluserclient.ErrNotFound
+		require.ErrorIs(t, h.HandleMessage(context.Background(), msg), pnlconsumer.ErrSkip)
 	}
 }
